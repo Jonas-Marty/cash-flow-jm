@@ -1827,6 +1827,10 @@ export type Database = {
       };
       ai_usage_chats: { Args: { p_from: string; p_to: string; p_tz?: string }; Returns: number };
       clear_ai_audit_log: { Args: never; Returns: number };
+      account_history: {
+        Args: { p_account_id: string; p_from: string; p_to: string };
+        Returns: Json;
+      };
       account_balances_as_of: {
         Args: { p_date: string };
         Returns: {

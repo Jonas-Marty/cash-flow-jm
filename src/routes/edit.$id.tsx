@@ -9,12 +9,14 @@ export const Route = createFileRoute("/edit/$id")({
     search: Record<string, unknown>,
   ): {
     back?: Record<string, unknown>;
-    backTo?: "envelopes";
+    backTo?: "envelopes" | "reconcile";
   } => ({
     ...(search.back && typeof search.back === "object"
       ? { back: search.back as Record<string, unknown> }
       : {}),
-    ...(search.backTo === "envelopes" ? { backTo: "envelopes" as const } : {}),
+    ...(search.backTo === "envelopes" || search.backTo === "reconcile"
+      ? { backTo: search.backTo }
+      : {}),
   }),
   component: EditTransactionRoute,
 });

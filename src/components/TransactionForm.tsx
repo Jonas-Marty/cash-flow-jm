@@ -149,7 +149,7 @@ export function TransactionForm({
   prefill?: AddPrefill;
   backSearch?: Record<string, unknown>;
   /** Where save and cancel return to; `backSearch` is that page's search. */
-  backTo?: "transactions" | "envelopes";
+  backTo?: "transactions" | "envelopes" | "reconcile";
 }) {
   const { t: tr, locale, lang } = useI18n();
   const dateFmt = useDateFormat();
@@ -183,7 +183,12 @@ export function TransactionForm({
   };
   const goBack = () =>
     navigate({
-      to: backTo === "envelopes" ? "/envelopes" : "/transactions",
+      to:
+        backTo === "envelopes"
+          ? "/envelopes"
+          : backTo === "reconcile"
+            ? "/reconcile"
+            : "/transactions",
       search: (backSearch ?? {}) as never,
     });
   const qc = useQueryClient();

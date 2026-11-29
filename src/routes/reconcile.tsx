@@ -1,6 +1,8 @@
 import { formatAmountInput } from "@/lib/amountInput";
 import * as React from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import * as z from "zod";
 import { useQuery, useQueryClient, useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2, CheckCircle2, AlertTriangle, Wand2 } from "lucide-react";
@@ -39,6 +41,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { DateInput } from "@/components/DateInput";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AccountHistory } from "@/components/reconcile/AccountHistory";
 import { useI18n } from "@/i18n";
 import { AttachmentsSection } from "@/components/AttachmentsSection";
 import { type DraftAttachment } from "@/components/AttachmentsSection";
@@ -58,7 +62,15 @@ import {
   type AccountStatement,
 } from "@/lib/finance";
 
+const searchSchema = z.object({
+  /** `history` opens the daily balances ("Verlauf"); the statement list otherwise. */
+  tab: fallback(z.string(), "").default(""),
+  /** Account id; absent means all accounts (the history then shows the first one). */
+  account: fallback(z.string(), "").default(""),
+});
+
 export const Route = createFileRoute("/reconcile")({
+  validateSearch: zodValidator(searchSchema),
   component: ReconcileRoute,
 });
 
@@ -66,8 +78,16 @@ function ReconcileRoute() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const accountsQ = useQuery({ queryKey: ["accounts"], queryFn: fetchAccounts });
-  const [accountFilter, setAccountFilter] = React.useState<string>("all");
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/reconcile" });
+  const tab = search.tab === "history" ? "history" : "statements";
+  const accountFilter = search.account || "all";
+  const setSearch = (patch: Partial<typeof search>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+  const setAccountFilter = (v: string) => setSearch({ account: v === "all" ? "" : v });
   const accounts = (accountsQ.data ?? []).filter((a) => !a.archived);
+  const historyAccount =
+    accounts.find((a) => a.id === accountFilter) ?? (tab === "history" ? accounts[0] : undefined);
   const accountById = React.useMemo(() => {
     const m = new Map<string, Account>();
     for (const a of accounts) m.set(a.id, a);
@@ -113,14 +133,27 @@ function ReconcileRoute() {
           </Button>
         </div>
 
+        <Tabs
+          value={tab}
+          onValueChange={(v) => setSearch({ tab: v === "history" ? "history" : "" })}
+        >
+          <TabsList>
+            <TabsTrigger value="statements">{t("reconcile.tab.statements")}</TabsTrigger>
+            <TabsTrigger value="history">{t("reconcile.tab.history")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+
         <div className="flex items-center gap-2">
           <Label className="text-xs text-muted-foreground">{t("reconcile.filter.account")}</Label>
-          <Select value={accountFilter} onValueChange={setAccountFilter}>
-            <SelectTrigger className="h-9 w-64">
+          <Select
+            value={tab === "history" ? (historyAccount?.id ?? "") : accountFilter}
+            onValueChange={setAccountFilter}
+          >
+            <SelectTrigger className="h-9 w-64 max-w-full flex-1 sm:flex-none">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
+              {tab !== "history" && <SelectItem value="all">{t("common.all")}</SelectItem>}
               {accounts.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   {a.name}
@@ -130,42 +163,46 @@ function ReconcileRoute() {
           </Select>
         </div>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">{t("reconcile.list.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {statements.length === 0 ? (
-              <p className="px-6 py-8 text-center text-sm text-muted-foreground">
-                {t("reconcile.empty")}
-              </p>
-            ) : (
-              <div className="divide-y">
-                {statements.map((s, i) => {
-                  const acc = accountById.get(s.account_id);
-                  const sym = acc?.currency_symbol ?? "";
-                  const computed = balanceQs[i]?.data ?? 0;
-                  const loading = balanceQs[i]?.isLoading;
-                  const diff = Number(s.statement_balance) - computed;
-                  const isZero = Math.abs(diff) < 0.005;
-                  return (
-                    <StatementRow
-                      key={s.id}
-                      s={s}
-                      accountName={acc?.name ?? "—"}
-                      sym={sym}
-                      computed={computed}
-                      diff={diff}
-                      isZero={isZero}
-                      loading={!!loading}
-                      onChanged={refresh}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {tab === "history" ? (
+          historyAccount && <AccountHistory account={historyAccount} backSearch={search} />
+        ) : (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">{t("reconcile.list.title")}</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {statements.length === 0 ? (
+                <p className="px-6 py-8 text-center text-sm text-muted-foreground">
+                  {t("reconcile.empty")}
+                </p>
+              ) : (
+                <div className="divide-y">
+                  {statements.map((s, i) => {
+                    const acc = accountById.get(s.account_id);
+                    const sym = acc?.currency_symbol ?? "";
+                    const computed = balanceQs[i]?.data ?? 0;
+                    const loading = balanceQs[i]?.isLoading;
+                    const diff = Number(s.statement_balance) - computed;
+                    const isZero = Math.abs(diff) < 0.005;
+                    return (
+                      <StatementRow
+                        key={s.id}
+                        s={s}
+                        accountName={acc?.name ?? "—"}
+                        sym={sym}
+                        computed={computed}
+                        diff={diff}
+                        isZero={isZero}
+                        loading={!!loading}
+                        onChanged={refresh}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <AddStatementDialog
