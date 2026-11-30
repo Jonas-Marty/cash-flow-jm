@@ -167,32 +167,33 @@ export function AttachmentsSection(props: Props) {
       ) : (
         <ul className="divide-y rounded-md border">
           {items.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-              <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
+            <li key={a.id} className="flex min-w-0 items-center gap-2 px-3 py-2 text-sm">
+              <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               <a
                 href={a.link_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-w-0 flex-1 truncate hover:underline"
-                title={a.link_url}
+                className="w-0 min-w-0 flex-1 truncate hover:underline"
+                title={a.display_name}
               >
                 {a.display_name}
               </a>
-              <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
                 {a.source}
               </span>
               <a
                 href={a.link_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground"
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+                title={a.link_url}
               >
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <button
                 type="button"
                 onClick={() => (isDraft ? onDeleteDraft(a._draftIdx) : onDelete(a.id))}
-                className="text-muted-foreground hover:text-destructive"
+                className="shrink-0 text-muted-foreground hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
