@@ -60,6 +60,8 @@ A lens that pre-filters and pre-fills the app — for example a trip, a project,
 
 **Example:** You create a scope called *Glastonbury 2025* with a planned budget of CHF 1,200, funded from your *Fun* category. During the festival you record tickets, camping gear, food and drinks — all tagged with the scope. When you get home, you close the scope: the app moves CHF 1,180 (what you actually spent) from *Fun* into *Glastonbury 2025*. Now you see the entire festival cost as one line, and your *Fun* envelope was reduced accordingly. Then you switch back to the default scope and your normal household budget returns.
 
+A closed scope then holds exactly 0. If you later add or delete a booking in it, or change the amount, type or category of one of its bookings, the app reopens the scope; the form and the list tell you before you save. Closing it again settles only the new total, nothing twice. Description, date and note can be changed without that consequence.
+
 ## IOU / reimbursable [#iou-reimbursable]
 
 A transaction flagged because someone owes you (or you owe someone). Open IOUs stay visible until you close them — by recording repayments until the amount is covered, by writing the rest off, or by cancelling.
@@ -90,9 +92,11 @@ A template that posts a transaction on a schedule (rent, salary, subscriptions).
 
 ## Reconciliation [#reconciliation]
 
-The Reconcile screen breaks your account total down into the envelopes holding it: rolling envelopes, this month's remainder on the others, income not yet received, money you are owed, and anything unallocated. The last line is what none of those explain — it should read zero.
+Reconciling means comparing the balance your bank reports for an account on a given day with the balance the app works out from your bookings. You enter the bank's balance as a statement on the **Reconcile** page; the app shows the difference and, on the *History* tab, the day it appeared.
 
-**Example:** Your real bank statement says your checking account holds CHF 3,240. The app says CHF 3,440. You recorded a transfer to savings but forgot the matching incoming side, so the app believes in 200 francs that do not exist. Once you fix it, the two sides agree again.
+**Example:** On 30 June your e-banking says your checking account holds CHF 3,240. The app works out CHF 3,440. On *History*, the statement from 15 June still matches, and from 18 June the bank is 200 off: that day you recorded a transfer to savings but booked it from the wrong account. Once you fix it, the two sides agree again.
+
+Whether your **envelopes** add up to your accounts is a different question. The Budgets page answers it under *Unallocated*.
 
 ## Sweep / savings target [#sweep-savings-target]
 

@@ -20,3 +20,5 @@ Erfasse jede Buchung über alle Konten hinweg, plane mit monatlichen Umschlägen
 
 Klick auf dein Avatar oben rechts (Desktop) bzw. **Mehr → Einstellungen** auf dem Handy. Theme und Sprache findest du im Avatar-Menü.
 
+Ganz oben in den **Einstellungen** stehen dieselben Schalter, dazu unter *Sprache & Format* das **Datumsformat** (z. B. `dd.MM.yyyy` oder `yyyy-MM-dd`). Es gilt überall: in Listen, in jedem Datumsfeld und im Buchungsformular.
+

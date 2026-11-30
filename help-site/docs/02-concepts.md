@@ -59,6 +59,8 @@ Ein Filter, der die App vorbelegt — z. B. eine Reise, ein Projekt, ein gemeins
 
 **Beispiel:** Du erstellst einen Scope *Glastonbury 2025* mit einem geplanten Budget von 1,200 CHF, finanziert aus deiner Kategorie *Freizeit*. Während dem Festival erfasst du Tickets, Camping-Ausrüstung, Essen und Getränke — alles mit dem Scope markiert. Wenn du zurück bist, schliesst du den Scope: die App verschiebt 1,180 CHF (was du tatsächlich ausgegeben hast) von *Freizeit* nach *Glastonbury 2025*. Jetzt siehst du die gesamten Festival-Kosten als eine Zeile, und dein *Freizeit*-Umschlag wurde entsprechend reduziert. Dann schaltest du zurück auf den Standard-Scope — und dein normales Haushaltsbudget ist wieder da.
 
+Ein abgeschlossener Scope steht danach auf genau 0. Erfasst oder löschst du später noch eine Buchung darin, oder änderst du Betrag, Typ oder Kategorie einer seiner Buchungen, öffnet die App den Scope wieder; Formular und Liste sagen dir das vorher. Beim nächsten Abschliessen wird nur noch der neue Gesamtbetrag verrechnet, nichts doppelt. Beschreibung, Datum und Notiz kannst du ohne diese Folge ändern.
+
 ## IOU / erstattungsfähig [#iou-reimbursable]
 
 Eine Buchung, die markiert wurde, weil dir jemand Geld schuldet (oder umgekehrt). Offene IOUs bleiben sichtbar, bis du sie schliesst — durch Rückzahlungen, bis der Betrag gedeckt ist, durch Abschreiben, oder durch Stornieren.
@@ -89,9 +91,11 @@ Eine Vorlage, die Buchungen nach Zeitplan erzeugt (Miete, Gehalt, Abos). Einzeln
 
 ## Abgleich [#reconciliation]
 
-Die Abgleich-Seite zerlegt deine Kontosumme in die Umschläge, die sie halten: übertragende Umschläge, der Rest des laufenden Monats auf den übrigen Umschlägen, noch nicht eingetroffenes Einkommen, Geld das dir geschuldet wird, und alles nicht Zugewiesene. Die letzte Zeile ist das, was keiner davon erklärt — sie sollte null sein.
+Abgleichen heisst: den Saldo, den deine Bank für ein Konto an einem Tag nennt, mit dem Saldo vergleichen, den die App aus deinen Buchungen ausrechnet. Du trägst den Bank-Saldo auf der Seite **Abgleich** als Auszug ein; die App zeigt die Differenz und im Tab *Verlauf*, an welchem Tag sie entstanden ist.
 
-**Beispiel:** Dein echter Kontoauszug sagt, dein Giro hat 3,240 CHF. Die App zeigt 3,440 CHF. Du hast einen Übertrag aufs Sparbuch gebucht, aber die Gegenbuchung vergessen — also kennt die App 200 CHF, die es nicht gibt. Nach der Korrektur stimmen beide Seiten wieder überein.
+**Beispiel:** Dein E-Banking sagt am 30. Juni, dein Giro hat 3,240 CHF. Die App rechnet 3,440 CHF. Im *Verlauf* stimmt der Auszug vom 15. Juni noch, ab dem 18. Juni weicht die Bank um 200 ab: An diesem Tag hast du einen Übertrag aufs Sparbuch erfasst, ihn aber versehentlich vom Giro auf das falsche Konto gebucht. Nach der Korrektur stimmen beide Seiten wieder überein.
+
+Ob deine **Umschläge** zusammen mit den Konten aufgehen, ist eine andere Frage. Sie beantwortet die Budgets-Seite unter *Nicht zugeordnet*.
 
 ## Sweep / Sparziel [#sweep-savings-target]
 

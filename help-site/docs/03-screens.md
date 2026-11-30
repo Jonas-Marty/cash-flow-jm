@@ -19,6 +19,12 @@ Umbuchungen zwischen deinen Konten sind in der Tabelle markiert: statt eines Bud
 
 Formular für neue Buchungen. Typ (Ausgabe / Einnahme / Übertrag), Betrag, Datum, Konto und Kategorie. Optional: Gegenpartei, Scope, Tags, Anhänge, Notizen und das *erstattungsfähig*-Flag für IOUs. Vorschläge füllen Felder automatisch.
 
+Die Karte **Auswirkung** zeigt, was Speichern verändert, bevor du speicherst: Kontosaldo, Vermögen, das Budget der Kategorie (verbleibend oder angespart) und bei einer Auslage, was dir jemand schuldet. Die Zahlen rechnet die Datenbank in einem Probelauf aus, und es erscheint nur, was sich bewegt. Fällt eine Buchung in einen abgeschlossenen Monat, bekommt dieser Monat eine eigene Zeile und darunter, eingerückt, den Restbetrag, der dadurch anders in sein Sparziel fliesst.
+
+Beim **Bearbeiten** hat die Karte zwei Blöcke: **Diese Änderung** ist, was Speichern gegenüber dem jetzigen Stand bewirkt (vor der ersten Änderung *Noch keine Änderung*), **Diese Buchung** ist ihr ganzer Effekt, als würdest du sie neu erfassen. Kennt die App den Grund, warum so nicht gespeichert werden kann, steht er statt der Zahlen da, und Speichern wartet. Lässt sich die Auswirkung aus einem anderen Grund nicht berechnen, liegt das meist an der App: Speichern geht trotzdem.
+
+Bei einer **Umbuchung** in derselben Währung kannst du **Mehr erhalten als bezahlt** wählen, etwa für eine Geschenkkarte über 1000, die 960 gekostet hat. Du gibst den erhaltenen Betrag ein und wählst, an welches Budget mit Übertrag der Mehrwert geht. Weniger erhalten als bezahlt geht nicht: Diese Differenz ist eine Gebühr und wird als eigene Buchung erfasst.
+
 ## Budgets (/envelopes) [#envelopes-envelopes]
 
 Monatsansicht deiner Umschläge, so kompakt, dass du auf einen Blick siehst, wo du im Plan bist. Mit den Pfeilen wechselst du den Monat, über den Monatsnamen wählst du direkt einen aus. Rollover und Sweep-Ziele konfigurierst du in **Einstellungen → Sparen & Sweeps**.
@@ -59,6 +65,10 @@ Jede dieser Aktionen lässt sich rückgängig machen — über die Schaltfläche
 
 Gepunktet unterstrichene Werte sind **noch nicht festgelegt**: für diesen Monat ist nichts gespeichert, und die Zahl zeigt, was er vom Vormonat erben würde. Bearbeiten kannst du sie ganz normal. Ein künftiger Monat zählt erst dann in die Prognose, wenn du ihn festgelegt hast.
 
+**Nicht zugeordnet** ist Geld auf deinen Konten, das noch keinem Budget gehört. Aufgeklappt zeigt es, woraus es besteht: Anfangsbestände der Konten, Buchungen ohne Kategorie, Umbuchungen mit Differenz, Einnahmen, die der Plan nicht verteilt, Restbeträge ohne Ziel und was du schon Budgets zugeordnet hast. **Einem Budget zuordnen** öffnet *Umschichten* mit dem Betrag. Weichen Konten und Budgets je voneinander ab, sagt eine Warnung um wie viel; das ist ein Fehler der App und sollte gemeldet werden.
+
+Die dritte Ansicht, **Zuteilungen**, listet jede Bewegung zwischen Budgets im Monat: den Monatsplan, die Restbeträge, die in jedes Sparziel fliessen, und jede Umschichtung. Chips filtern nach Art, die Budget-Auswahl zeigt nur ein Budget. Der **Verlauf** eines Umschlags zeigt dieselben Bewegungen über alle Monate, mit einem laufenden Saldo, der aufgeht.
+
 *Stand per* bestimmt, auf welchen Tag sich die Salden beziehen. Das Feld folgt dem gewählten Monat: ein vergangener Monat zeigt den Stand an seinem letzten Tag, der laufende Monat zeigt heute, ein künftiger Monat zeigt eine **Prognose** auf sein Ende. Du kannst jederzeit ein eigenes Datum setzen.
 
 ## Auswertungen (/insights) [#insights-insights]
@@ -84,9 +94,24 @@ Was du in einer Zeile änderst, wird laufend gespeichert — du kannst eine Zeil
 
 Beschreibung und Bemerkung schlagen beim Tippen vor, was du schon verwendet hast, wie im Formular *Hinzufügen*: frühere Beschreibungen, und nach `#` deine Tags.
 
+Kommt ein Eintrag ohne Kategorie an, schlägt die App vor, wie er gebucht werden könnte: zuerst aus deinen Buchungen des letzten Jahres, sonst über die KI-Aufgabe *Vorschläge für offene Buchungen*. Die Vorschläge stehen als gestrichelte Chips unter den Feldern, für Beschreibung, Kategorie, Bemerkung, Tags und Ort je ein eigener. Das Symbol sagt woher: die Uhr für *Schon einmal so gebucht*, ✨ für einen KI-Vorschlag (mit Sicherheit in Prozent, wenn du darauf zeigst). Ein Tipp auf den Chip übernimmt nur diesen Wert, **Vorschläge übernehmen** alle auf einmal; von selbst ändert die App nichts. **Vorschläge holen** prüft alle Einträge noch einmal.
+
 ## Abgleich (/reconcile) [#reconcile-reconcile]
 
-Zerlegt deine Kontosumme in die Umschläge, die sie halten: übertragende Umschläge, der Rest des laufenden Monats auf den übrigen Umschlägen, noch nicht eingetroffenes Einkommen, Geld das dir geschuldet wird, und alles nicht Zugewiesene. Die letzte Zeile ist das, was keiner davon erklärt — sie sollte null sein. Ist sie es nicht, fehlt irgendwo tatsächlich eine Zuordnung.
+Hier prüfst du, ob die App für ein Konto denselben Saldo kennt wie deine Bank. Oben wählst du das Konto, darunter gibt es zwei Tabs. Nicht zu verwechseln mit dem **Auszug-Import**, wo du einen ganzen Auszug Zeile für Zeile einliest.
+
+**Auszüge** listet die Bank-Salden, die du mit **Auszug erfassen** eingetragen hast (Konto, Datum, Saldo laut Auszug, optional Notiz und Anhänge) oder die über die API kamen. Jede Zeile zeigt den Saldo laut Auszug, den **berechneten** Saldo der App am selben Tag und die **Differenz**.
+- Ist die Differenz null, schliesst **Als abgeglichen markieren** den Auszug ab.
+- Bleibt eine Differenz, die du nicht findest, legt **Ausgleichsbuchung** eine Einnahme oder Ausgabe über genau diesen Betrag am Datum des Auszugs an, in der Kategorie *Reconciliation adjustment*. Löschst du den Auszug später, fragt die App, ob die Ausgleichsbuchung bleiben soll.
+- Der berechnete Saldo zählt hier auch fällige, noch nicht gebuchte wiederkehrende Buchungen mit. Der *Verlauf* zählt nur gebuchte, deshalb können die beiden am selben Tag auseinanderliegen.
+
+**Verlauf** zeigt die **Tagessalden** eines Kontos: eine Zeile pro Tag mit Buchungen, nicht verbuchten Posten oder einem erfassten Auszug, neueste zuerst, 60 Tage auf einmal. **Ältere laden** holt die nächsten 60, ganz unten steht der Anfangssaldo.
+- Die Spalten sind **Veränderung** (die Buchungen des Tages zusammen), **Saldo Ende Tag** und **Bank (Auszug)** mit der Abweichung oder *Stimmt*.
+- Ein Tag, an dem die Bank abweicht, ist rot hinterlegt. Der **rote Balken** am linken Rand markiert den Tag, an dem sie abzuweichen beginnt, nach einem Auszug, der noch stimmte. Dort suchst du den Fehler.
+- Ein Tipp auf einen Tag zeigt seine Buchungen. Jede öffnet das Buchungsformular, und nach dem Speichern bist du wieder hier.
+- Es zählen nur **gebuchte** Buchungen, wie bei den Kontosalden. Offene Bestätigungen (unter *Offen*) und fällige Daueraufträge stehen mit ⚠ an ihrem Tag. Zeigst du auf das ⚠ (auf dem Handy: antippen), siehst du alle bis zu diesem Tag nicht verbuchten Posten, den Saldo verbucht und den **Saldo inkl. nicht verbucht**.
+
+Wie du damit einen Fehler findest, steht unter [Kontostand mit der Bank abgleichen](./05-workflows.md#checking-a-balance-against-the-bank).
 
 ## Scopes (/scopes) [#scopes-scopes]
 
@@ -95,7 +120,8 @@ Anlegen, bearbeiten und wechseln von Scopes (Reisen, Projekte, gemeinsame Hausha
 ## Einstellungen (/settings) [#settings-settings]
 
 Sämtliche Konfiguration:
-- **Konten** — deine realen Konten.
+- **Einstellungen** — Sprache, Datumsformat, Erscheinungsbild und Währung.
+- **Konten** — deine realen Konten. Archivieren geht nur mit einem leeren Konto; hat es noch Geld, fragt die App, wohin der Rest geht: auf ein anderes Konto in derselben Währung, oder als Ausgabe bzw. Einnahme in eine Kategorie (etwa eine abgelaufene Geschenkkarte oder eine erlassene Schuld).
 - **Kategorien & Budgets** — Wofür und wie viel. Mit eigenem Monatswechsler: die Beträge gehören zum gewählten Monat. Hat ein Umschlag im laufenden Monat Buchungen oder ein Budget, fragt die App vor dem **Archivieren** nach: Er verschwindet aus der Budget-Übersicht und dem Monatseditor, seine Buchungen bleiben, und das Budget dieses Monats wird am Monatsende wie bisher abgerechnet.
 - **Sparen & Sweeps** — wohin Restbudget am Monatsende fließt.
 - **Wiederkehrende Regeln** — automatisches Posten.
