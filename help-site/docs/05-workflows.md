@@ -1,6 +1,6 @@
 ---
 title: "Typische Abläufe"
-description: "Durchgespielte Abläufe: geteilte Ausgabe und Rückzahlung, Import per API, Monatsabschluss, wiederkehrende Rechnungen und Nextcloud."
+description: "Durchgespielte Abläufe: geteilte Ausgabe und Rückzahlung, Import per API, Monatsabschluss, ein Konto mit dem E-Banking abgleichen, wiederkehrende Rechnungen und Nextcloud."
 sidebar:
   icon: list-ordered
 ---
@@ -22,6 +22,8 @@ Pro Ausgabe entscheidest du:
 
 Die Kategorie der Einnahme ergibt sich aus diesen Entscheidungen; betreffen sie verschiedene Kategorien, wird die Einnahme automatisch aufgeteilt. Eine aufgeteilte Einnahme hat pro Zeile eine eigene Auswahl.
 
+**Später ändern:** Bearbeitest du die Einnahme, zeigt sie unter **Erstattete Auslagen** die gedeckten Auslagen mit ihren Beträgen, die du ändern kannst, und darunter die offenen. Mehr als die Einnahme kann nicht zugeordnet werden. Bearbeitest du eine Auslage, zeigt sie unter **Rückzahlungen**, wie viel schon zurückkam, und jede Rückzahlung mit **Aufheben**; die Auslage ist danach wieder offen.
+
 ## Buchungen per API importieren [#importing-transactions-via-the-api]
 
 1. In **Einstellungen → API-Tokens** ein Token erstellen.
@@ -30,10 +32,20 @@ Die Kategorie der Einnahme ergibt sich aus diesen Entscheidungen; betreffen sie 
 
 ## Monatsabschluss [#monthly-close]
 
-1. **Abgleich** öffnen und prüfen, ob die Umschläge weiterhin mit den Konten übereinstimmen.
+1. Für jedes Konto den Saldo laut Bank auf **Abgleich** erfassen und prüfen, dass er stimmt (siehe unten). Auf **Budgets** zeigt *Nicht zugeordnet*, ob noch Geld keinem Budget gehört.
 2. Restbeträge werden automatisch übertragen — sobald ein Monat vorbei ist, fließt der Rest (oder die Überschreitung) jedes Monatsumschlags in seine Sammelkategorie. Es gibt nichts zu klicken.
 3. **Auswertungen → Übersicht** und **Trends** prüfen.
 4. Budgets für den nächsten Monat anpassen.
+
+## Kontostand mit der Bank abgleichen [#checking-a-balance-against-the-bank]
+
+1. Im E-Banking den Saldo eines Kontos an einem Tag ablesen, am besten am Ende eines Auszugs.
+2. **Abgleich → Auszug erfassen**: Konto, Datum und Saldo eintragen. Im Tab *Auszüge* steht die Differenz zum berechneten Saldo.
+3. Ist sie null: **Als abgeglichen markieren**, fertig.
+4. Sonst in den Tab **Verlauf** wechseln. Der rote Balken zeigt den ersten Tag, an dem die Bank abweicht. Erfasse dafür ruhig auch ältere Salden aus dem E-Banking: Je mehr Tage einen Auszug haben, desto genauer grenzt der Balken den Fehler ein.
+5. Den Tag aufklappen und die Buchungen mit der Bank vergleichen. Typisch sind eine fehlende Buchung, ein falscher Betrag, ein falsches Datum oder ein falsches Konto. Steht ein ⚠ da, ist etwas noch nicht gebucht: eine offene Bestätigung unter *Offen* oder ein fälliger Dauerauftrag.
+6. Buchung öffnen, korrigieren, speichern. Du landest wieder im Verlauf und siehst, ob die Zeile jetzt *Stimmt*.
+7. Findest du die Differenz nicht, bucht **Ausgleichsbuchung** im Tab *Auszüge* sie als eigene Buchung, damit es ab dort wieder stimmt.
 
 ## Wiederkehrende Rechnungen [#recurring-bills]
 

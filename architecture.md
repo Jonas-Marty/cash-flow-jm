@@ -460,11 +460,14 @@ date of an unposted occurrence — see §3.6.
 | Object | Type | Purpose |
 |---|---|---|
 | `account_balances` | view | Per-account computed balance. |
+| `account_balances_as_of(p_date DATE)` | function | Every account's balance on a date. Unlike `account_balances` and `account_history`, it also counts recurring occurrences that are due and still `pending` (their rule's amount, or the estimate for a variable one). Feeds the Statements tab on `/reconcile`. |
+| `account_statements` | table | Bank balances recorded per account and day (`source`: `manual`, or whoever posted it through `/api/public/account-statements`; unique per account, day and source). `status` is `open`, `matched` (only when the difference is zero) or `compensated`, with `compensation_transaction_id` pointing at the *Reconciliation adjustment* booking; deleting that booking reopens the statement. |
 | `category_month_spending(p_month DATE)` | function | Per-envelope row for the given month: `allocated`, `spent_or_received`, `variance`, plus group metadata (`group_id`, `group_name`, `kind`, `rolls_over`, sort orders). |
 | `category_savings_balance(p_as_of DATE)` | function | Balance of every `rolls_over = true` envelope as of a date, with its provenance: `from_allocations`, `from_transactions`, `from_reallocations`, `from_sweeps`. |
 | `set_month_budgets(p_month DATE, p_scope TEXT, p_amounts JSONB)` | function | Saves several envelopes' budgets for one month in one transaction, each through `set_category_budget` with the same scope. Used by the month editor on `/envelopes`. |
 | `ensure_month_budgets(p_month DATE)` | function | Idempotently copies the most recent prior budget into the given month for every active non-scope category. Called by the UI before reading month rows. |
-| `envelope_reconciliation(p_as_of DATE)` | function | Every term of the balance-sheet identity (§3.3.1) plus `residual`, which must be 0.00. |
+| `envelope_reconciliation(p_as_of DATE)` | function | Every term of the balance-sheet identity (§3.3.1) plus `residual`, which must be 0.00. Shown under *Nicht zugeordnet* on `/envelopes` and in Settings → Savings & sweeps, not on `/reconcile`. |
+| `preview_transaction_impact(p_ops JSONB, p_entry_ids UUID[])` | function | Trial run behind the Auswirkung card on the transaction form: three snapshots (now, without the edited rows, after saving) of balances, net worth, budgets, open reimbursables and closed months' sweeps, rolled back. A refusal comes back as an `error` row; the form blocks saving only for refusals it recognises. |
 | `account_history(p_account_id, p_from, p_to)` | function | One account's posted entries in a range, its posted balance before it, every unposted item (pending confirmations, due recurring occurrences) up to `p_to`, and recorded statements. Feeds the Verlauf tab on `/reconcile` (day-end balances vs. e-banking). |
 | `sync_transaction_tags()` | trigger function | Re-derives `transaction_tags` from the note on insert/update. |
 | `update_updated_at_column()` | trigger function | Sets `updated_at = now()` on update; attached to all mutable tables. |
@@ -478,7 +481,7 @@ date of an unposted occurrence — see §3.6.
 | `ai_usage_chats(p_from DATE, p_to DATE, p_tz TEXT)` | function | Distinct chat conversations in the period. |
 | `clear_ai_audit_log()` | function | Blanks `payload` and `error_message` of the caller's AI log rows and stamps `cleared_at`; the figures stay for `ai_usage`. |
 
-RLS: every public table has a permissive `open_all` policy (single-user mode). When auth is added these become `auth.uid() = user_id`.
+RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all` policies were dropped when sign-in arrived); see §6. Functions that must read across that line (`ai_usage`, `account_balances_as_of`, …) are `SECURITY DEFINER` and filter on `auth.uid()` themselves.
 
 ## 5. UI route map
 
@@ -490,6 +493,15 @@ RLS: every public table has a permissive `open_all` policy (single-user mode). W
 | `/envelopes` | `src/routes/envelopes.tsx` | Month overview: one line per envelope in its group, opening into figures, a five-month chart and the month's entries; the month editor panel (`MonthBudgetEditor`); `?view=grid` for the twelve-month table, `?view=allocations` for the month's moves. |
 | `/settings` | `src/routes/settings.tsx` | Currency, accounts, groups, envelopes (with group + savings toggle), monthly budget edits; `?aiConn=&aiModel=&aiKind=` filters the AI log. |
 | `/ai-usage` | `src/routes/ai-usage.tsx` | Token usage from the AI log for a period, grouped by connection (with its models), model or feature; figures in `src/lib/aiUsage.ts`. |
+| `/edit/$id` | `src/routes/edit.$id.tsx` | The transaction form for an existing entry; `backTo` returns to the page it was opened from (e.g. `reconcile`). |
+| `/pending` | `src/routes/pending.tsx` | Tabs Offen / Offene IOUs / Abgelehnt / Bestätigt. The Offen table autosaves drafts and keeps each row's original for "Original wiederherstellen"; suggestions per §3.11. |
+| `/reconcile` | `src/routes/reconcile.tsx` | Account reconciliation against the bank: `?tab=` empty for Statements (`account_statements`, computed via `account_balances_as_of`), `history` for Verlauf (`AccountHistory`, `account_history`, day rows in `src/lib/accountHistory.ts`). |
+| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. |
+| `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
+| `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
+| `/links` | `src/routes/links.tsx` | Named links between transactions. |
+| `/assistant` | `src/routes/assistant.tsx` | AI chat. |
+| `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
 
@@ -514,6 +526,36 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-11-30 — Help describes the real /reconcile
+
+- The help site (both locales) described `/reconcile` as the envelope
+  breakdown of `envelope_reconciliation`, which lives under *Nicht zugeordnet*
+  on `/envelopes`. Screens, the reconciliation concept and the FAQ entry (anchor
+  `#why-is-my-reconciliation-drift-not-zero` kept) now describe the Statements
+  and Verlauf tabs; a new workflow walks through checking a balance against the
+  bank. Also documented: the Auswirkung card, suggestion chips on `/pending`,
+  *Nicht zugeordnet* and Zuteilungen, transfer gains, archiving accounts,
+  reopening closed scopes, changing an income's links later, and the date format.
+- This file: per-user RLS instead of the old `open_all` note, the full route
+  map, and `account_balances_as_of`, `account_statements` and
+  `preview_transaction_impact` in §4.
+
+### 2026-11-29 — Verlauf: day-end balances against the bank
+
+- `/reconcile?tab=history` lists one account's days with a posted entry, an
+  unposted item or a recorded statement, newest first, 60 days per page:
+  the day's net change, the posted end-of-day balance and the statement with
+  its difference. The first day the bank differs after a matching statement
+  gets a red bar (`divergesHere` in `src/lib/accountHistory.ts`).
+- Balances are posted-only, like `account_balances`. Pending confirmations and
+  due recurring occurrences carry a ⚠ on their day; its popover sums every
+  unposted item up to that day. The Statements tab still computes through
+  `account_balances_as_of`, which counts due occurrences, so the two tabs can
+  differ on the same day.
+- `account_history(p_account_id, p_from, p_to)` returns entries, start
+  balance, unposted items and statements in one call (migration
+  `20261129100000_account_history`).
 
 ### 2026-11-24 — An income picks the expenses it repays
 

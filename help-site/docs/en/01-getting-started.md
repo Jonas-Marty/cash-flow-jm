@@ -20,3 +20,5 @@ Track every transaction across your accounts, plan spending with monthly envelop
 
 Click your avatar in the top-right (desktop) or open **More → Settings** on mobile. Theme and language live in the avatar menu.
 
+The top of **Settings** has the same switches, and under *Language & format* the **date format** (for example `dd.MM.yyyy` or `yyyy-MM-dd`). It applies everywhere: in lists, in every date field and in the booking form.
+
