@@ -22,7 +22,7 @@ export default defineConfig({
       // non-empty and absolute does, which is what helpUrl.test.ts asserts.
       VITE_HELP_URL: "https://help.test.invalid",
     },
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "scripts/dev/seed/**/*.test.ts"],
     exclude: ["src/__tests__/integration/**", "node_modules/**", "dist/**"],
   },
 });
