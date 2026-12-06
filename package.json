@@ -18,7 +18,8 @@
     "dev:tools": "bash scripts/dev/tools.sh",
     "dev:screenshot": "bash scripts/dev/tools.sh node scripts/dev/screenshot.mjs",
     "dev:clone-db": "bash scripts/dev/clone-prod-db.sh",
-    "dev:reset-db": "bash scripts/dev/reset-dev-db.sh"
+    "dev:reset-db": "bash scripts/dev/reset-dev-db.sh",
+    "dev:seed-demo": "bash scripts/dev/seed-demo.sh"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",

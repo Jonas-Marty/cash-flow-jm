@@ -527,6 +527,30 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-06 — Synthetic demo data instead of a prod copy on dev
+
+- `scripts/dev/seed-demo.sh` fills a database with a made-up household so dev
+  no longer needs a copy of production (audit finding L1: the public dev stack
+  held prod's password hashes, API token hashes and AI keys). Users
+  `admin@`, `lea@` and `max@demo.invalid`; Lea has 18 months of books, Max a
+  small second set so a row of Lea's on his screens is an RLS leak.
+- The generator (`scripts/dev/seed/generate.ts`) is pure TypeScript emitting one
+  SQL script: a seeded random source, UUIDv5 ids, every date an offset from
+  `--today`. Same seed and day give the same SQL. Rows without rules attached
+  are inserted directly; recurring rules are posted by `process_recurring_rules`
+  and, for manual and variable rules, a temporary helper that mirrors
+  `apply_recurring_rule_backfill` with an amount per occurrence.
+- It runs in one transaction that commits only if `envelope_reconciliation`'s
+  residual is 0.00 on the 1st and 15th of every month, and refuses any database
+  whose `app.environment` setting is not dev, demo or test. Production never
+  has it; the script sets it on the dev stack after the compose-project checks.
+  Re-running replaces only `*@demo.invalid` users.
+- Migration `20261206100000_plan_gap_effective_kind`: the first run found that
+  the plan gap counted a rolling envelope in an income group as planned income,
+  so the residual drifted by twice its allocation every month. It now follows
+  the effective kind (§3.3) like the rest of the function. Only books with such
+  an envelope (income group, `rolls_over` on) were affected.
+
 ### 2026-11-30 — Help describes the real /reconcile
 
 - The help site (both locales) described `/reconcile` as the envelope

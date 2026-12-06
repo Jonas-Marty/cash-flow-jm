@@ -2,7 +2,7 @@
 # Throw the dev Supabase stack away, volumes and all.
 #
 # The point of the dev environment is that this is cheap: redeploy in Dokploy
-# afterwards and re-run scripts/dev/clone-prod-db.sh.
+# afterwards and fill it with scripts/dev/seed-demo.sh.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # shellcheck source=scripts/dev/lib.sh
@@ -21,4 +21,4 @@ if [ "$ASSUME_YES" -eq 0 ]; then
 fi
 
 docker compose -p "$DEV_PROJECT_NAME" down -v --remove-orphans
-info "gone. Redeploy 'cash-flow-dev-supabase' in Dokploy, then re-run scripts/dev/clone-prod-db.sh"
+info "gone. Redeploy 'cash-flow-dev-supabase' in Dokploy, then run scripts/dev/seed-demo.sh"
