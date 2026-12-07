@@ -34,7 +34,7 @@ export function devConfig() {
 }
 
 /**
- * A fresh session for `email`, or for the only dev user when `email` is not
+ * A fresh session for `email`, or for lea@demo.invalid (else the only dev user) when `email` is not
  * given: GoTrue's admin API issues a magic link and it is verified right
  * away, server to server. No e-mail is sent.
  */
@@ -59,6 +59,9 @@ export async function mintDevSession(email = process.env.DEV_LOGIN_EMAIL ?? null
       headers: admin,
     });
     const real = users.filter((u) => u.email);
+    // The demo household (scripts/dev/seed-demo.sh) is the one to look at.
+    const demo = real.find((u) => u.email === "lea@demo.invalid");
+    if (demo) real.splice(0, real.length, demo);
     if (real.length !== 1) {
       throw new Error(
         `dev has ${real.length} users; pick one with --email (${real.map((u) => u.email).join(", ")})`,
