@@ -527,6 +527,16 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-07 — Dev holds no production data
+
+- The prod copy on dev is retired (audit finding L1). `clone-prod-db.sh` now
+  refuses to run unless `ALLOW_PROD_CLONE=yes`, for a database nobody outside
+  can reach; `dev:clone-db` is gone. Dev is filled by `seed-demo.sh`.
+- The dev stack defaults to `GOTRUE_DISABLE_SIGNUP=true`, and a fresh dev
+  database marks itself `app.environment = 'dev'`
+  (`docker/dev-supabase/db/environment.sql`), the setting the seed requires.
+- `dev-session.mjs` signs in as `lea@demo.invalid` when no `--email` is given.
+
 ### 2026-12-07 — Demo data: every scenario
 
 - `scripts/dev/seed/scenarios.ts` adds what everyday spending never produces:
