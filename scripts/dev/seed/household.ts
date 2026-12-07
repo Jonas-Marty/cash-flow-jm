@@ -244,7 +244,7 @@ const ACCOUNTS: Account[] = [
 
 const SYMBOL = { CHF: "CHF", EUR: "€", USD: "$" } as const;
 
-const PLACES = [
+export const PLACES = [
   { label: "Migros Zürich HB", lat: 47.377917, lon: 8.540354 },
   { label: "Coop Bahnhofbrücke", lat: 47.376512, lon: 8.542488 },
   { label: "Migros Limmatplatz", lat: 47.384601, lon: 8.531046 },

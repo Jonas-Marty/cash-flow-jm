@@ -36,11 +36,13 @@ describe("demo seed", () => {
 
   it("places no booked date after the anchor day", () => {
     const dates = [...sql.matchAll(/'(\d{4}-\d{2}-\d{2})'/g)].map((m) => m[1]);
-    // Two future dates on purpose: next month's decided budgets, and the end of
-    // an instalment plan that runs two more months.
+    // Future dates on purpose: next month's decided budgets, the end of an
+    // instalment plan that runs two more months, and two planned link dates.
     const allowed = new Set([
       monthStart(TODAY, 1),
       dayOf(monthStart(TODAY, 2), Number(addDays(TODAY, 4).slice(8))),
+      addDays(TODAY, 12),
+      addDays(TODAY, 42),
     ]);
     expect(dates.filter((d) => d > TODAY && !allowed.has(d))).toEqual([]);
     expect(dates.filter((d) => d < monthStart(TODAY, -18))).toEqual([]);
@@ -71,6 +73,20 @@ describe("demo seed", () => {
     }
   });
 
+  it("drives the stateful features through the app's own functions", () => {
+    for (const fn of [
+      "public.set_reimbursement_links(",
+      "public.apply_refund_links(",
+      "public.apply_recurring_rule_backfill(",
+      "pg_temp.seed_close_scope(",
+      "public.process_recurring_rules(",
+    ]) {
+      expect(sql).toContain(fn);
+    }
+    expect(counts.pending_transactions).toBeGreaterThanOrEqual(20);
+    expect(counts.ai_audit_logs).toBeGreaterThan(50);
+  });
+
   it("keeps ids stable across seeds", () => {
     expect(uuid("lea:account:ubs")).toBe(uuid("lea:account:ubs"));
     expect(generate({ today: TODAY, seed: 5 }).sql).toContain(uuid("lea:account:ubs"));
@@ -79,6 +95,6 @@ describe("demo seed", () => {
   it("rejects bad options", () => {
     expect(() => generate({ today: "2026-02-30" })).toThrow();
     expect(() => generate({ today: TODAY, scale: 0 })).toThrow();
-    expect(() => generate({ today: TODAY, months: 1 })).toThrow();
+    expect(() => generate({ today: TODAY, months: 6 })).toThrow();
   });
 });

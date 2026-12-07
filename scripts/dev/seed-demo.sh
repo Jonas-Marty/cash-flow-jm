@@ -8,7 +8,7 @@
 #   --today    anchor day the data is built around (default: today in Zurich)
 #   --seed     random seed (default 1); same seed + same day = same data
 #   --scale    multiplies everyday spending, for performance work (default 1)
-#   --months   months of history before the current one (default 18)
+#   --months   months of history before the current one (12-36, default 18)
 #   --yes      do not ask before marking the database as dev
 #
 # Env:
@@ -89,7 +89,9 @@ run_psql -tAc "select '   ' || u.email || coalesce('  (' || string_agg(r.role::t
                 where u.email like '%@demo.invalid' group by u.email order by u.email"
 if [ "$GENERATED" -eq 1 ]; then
   info "password (generated, shown once): $DEMO_PASSWORD"
+  info "Lea's API token: cfjm_demo_$DEMO_PASSWORD"
 else
   info "password: \$DEMO_PASSWORD"
+  info "Lea's API token: cfjm_demo_\$DEMO_PASSWORD"
 fi
 info "done"
