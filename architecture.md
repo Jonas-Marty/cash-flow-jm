@@ -186,6 +186,7 @@ Budgets live in `category_budgets(category_id, month, amount)`. Each row = the b
 - Scopes are rejected by the RPC, matching `ensure_month_budgets`: they are funded from their funding envelope at close and take no part in the monthly plan.
 - `ensure_month_budgets(month)` **fills every gap up to the current month**, idempotently. Each missing month inherits from *its own* nearest prior row — so an interior gap gets what applied at the time, not today's figure — falling back to `categories.allocated_budget` where the envelope has no history at all. The range is bounded by each envelope's own first budgeted month, so a category created last week does not acquire a year of rows. Every envelope except scopes gets one, rolling ones included, since that allocation is the money they live on.
 - **Gaps in elapsed months are a correctness bug, not cosmetics.** `category_savings_balance` sums allocations over `cb.month <= p_as_of` and computes each elapsed month's sweep from `allocated - spent`; a missing row therefore contributes neither, understating every rolling envelope's balance and pushing `envelope_reconciliation`'s residual off zero. Away from 22 July until 3 December, the old one-month-at-a-time seeding left August through November missing.
+- **Before an envelope's first row, a month counts as budget 0.** The range above starts at each envelope's first budgeted month, but bookings can be older: a back-dated or imported entry, or a `/reconcile` compensation dated in an earlier month into *Reconciliation adjustment*, which `ensureReconcileCategory` creates on first use. `monthly_envelope_months(p_to)` lists every month a monthly envelope has a row **or** a booking in, with allocation 0 where there is no row; `envelope_reconciliation`, `category_savings_balance`, `category_ledger` and the Auswirkung preview all start from it. Such a month is overspent by what was booked and swept like any other, and no row is written, so the grid still shows it as undecided.
 - **Nothing is ever materialised past the current month.** Looking at a month is not deciding it, and the budget grid shows twelve at once. The cap lives in the function, so `ensure_month_budgets` is safe to call with any month and there is one rule rather than a second client-side copy of it. A future month with no row is *undecided*; the grid renders what it would inherit in italics so a blank is never read as zero.
 - Both views resolve a rowless month the same way. `category_month_spending` used to COALESCE straight to `allocated_budget`, which disagreed with the grid's copy-forward for future months; it now takes the nearest prior row first.
 - `set_category_budgets_bulk(p_edits jsonb)` applies many cells as one transaction and one audit entry — fill-right and copy-a-column are one decision each, not twelve. It enforces the same three guards as the single-cell RPC, before any write, so a bad batch is rejected whole. An edit whose `amount` is JSON `null` **clears** the cell: undo has to be able to restore a month to undecided, and writing back the value it happened to inherit would decide it.
@@ -526,6 +527,18 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-12-07 — Monthly envelopes: no budget row means budget 0
+
+- A booking in a month a monthly envelope had no budget row for reached no term
+  of `envelope_reconciliation` and no sweep, so the check on /envelopes was off
+  by its amount. Seen with a statement compensation dated in an elapsed month
+  (*Reconciliation adjustment* only has rows from its creation on); back-dated
+  and imported entries hit any monthly envelope the same way. Fixed in the
+  database (§3, budget rows) rather than by backfilling 0 rows, which would
+  have shown those months as decided in the grid.
+- `scripts/dev/test-sql.sh` runs `supabase/tests/*.sql` on a scratch Postgres
+  built from the seed stub and every migration: the first database tests.
 
 ### 2026-12-06 — Synthetic demo data instead of a prod copy on dev
 
