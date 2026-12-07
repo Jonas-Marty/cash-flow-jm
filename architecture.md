@@ -527,6 +527,34 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-07 — Demo data: every scenario
+
+- `scripts/dev/seed/scenarios.ts` adds what everyday spending never produces:
+  scopes open (and active), closed, reopened by a late bill, and closed again;
+  IOUs open, partly repaid, settled, written off (also overpaid) and cancelled;
+  refunds through `apply_refund_links` (category removed, my share written off,
+  my share split off, income kept on a category); a split rule whose second
+  slice Nina owes; 20 pending rows with history, AI and place suggestions plus a
+  transfer, a rejected and a confirmed one; a bill proposal; Verlauf statements
+  matched, compensated, off by a missing payment, and yesterday's e-banking
+  balance that already includes what waits in `/pending`; a finished and an
+  unfinished statement import; links of every kind, one planned; link
+  attachments, one with a very long name and one on a statement; two switched-off
+  AI connections with 60 days of usage, a fallback and failures; two
+  conversations; an inactive webhook; Lea's login and audit history.
+- Lea's API token is `cfjm_demo_<demo password>`, so whoever can log in can also
+  try the public API, and nobody else.
+- Scopes are closed by `pg_temp.seed_close_scope`, `close_scope`'s arithmetic
+  with a date: `close_scope` dates the close from the clock.
+- **Known gap, left open:** a statement compensation booked in an elapsed month
+  breaks the balance-sheet identity. `ensureReconcileCategory` creates
+  *Reconciliation adjustment* with no budget history and `ensure_month_budgets`
+  only fills from the current month, so the compensation sits in no term of
+  `envelope_reconciliation` and the residual is off by its amount. The seed
+  gives that category budget rows (0) so its own check passes.
+- `--months` is now 12–36: the scenarios reach ten months back and need budget
+  rows there for the same reason.
+
 ### 2026-12-06 — Synthetic demo data instead of a prod copy on dev
 
 - `scripts/dev/seed-demo.sh` fills a database with a made-up household so dev

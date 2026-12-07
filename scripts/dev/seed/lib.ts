@@ -100,7 +100,7 @@ export function lit(v: SqlValue): string {
 /** Money rounded to cents, as a number. */
 export const r2 = (n: number) => Math.round(n * 100) / 100;
 
-/** Multi-row INSERT. Columns are the union of the rows' keys, missing ones NULL. */
+/** Multi-row INSERT. Columns are the union of the rows' keys; a row without one gets its DEFAULT. */
 export function insert(table: string, rows: Record<string, SqlValue>[], chunk = 500): string {
   if (rows.length === 0) return "";
   const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
@@ -108,7 +108,7 @@ export function insert(table: string, rows: Record<string, SqlValue>[], chunk = 
   for (let i = 0; i < rows.length; i += chunk) {
     const values = rows
       .slice(i, i + chunk)
-      .map((r) => `  (${cols.map((c) => lit(r[c])).join(", ")})`)
+      .map((r) => `  (${cols.map((c) => (c in r ? lit(r[c]) : "DEFAULT")).join(", ")})`)
       .join(",\n");
     out.push(`INSERT INTO ${table} (${cols.join(", ")}) VALUES\n${values};`);
   }
