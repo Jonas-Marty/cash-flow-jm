@@ -17,7 +17,8 @@ import {
   userId,
   type SeedOptions,
 } from "./household";
-import { isIsoDate, monthStart } from "./lib";
+import { insert, isIsoDate, monthStart } from "./lib";
+import { buildLeaScenarios, leaAuditHistory } from "./scenarios";
 
 export const ALLOWED_ENVIRONMENTS = ["dev", "demo", "test"];
 
@@ -103,6 +104,37 @@ BEGIN
   END LOOP;
 END $fn$;`;
 
+// close_scope dates its reallocation and closed_at from the clock; the seed needs
+// scopes closed months ago. Same arithmetic as close_scope, with a date.
+const SCOPE_CLOSE = `CREATE FUNCTION pg_temp.seed_close_scope(p_scope uuid, p_on date)
+RETURNS void LANGUAGE plpgsql AS $fn$
+DECLARE s public.categories; v numeric;
+BEGIN
+  SELECT * INTO s FROM public.categories WHERE id = p_scope AND is_scope AND closed_at IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'seed: scope % missing or closed', p_scope; END IF;
+  v := round(public.scope_balance(p_scope), 2);
+  IF v <> 0 THEN
+    INSERT INTO public.category_reallocations
+      (user_id, from_category_id, to_category_id, amount, occurred_on, note, closes_scope)
+    VALUES (s.user_id, CASE WHEN v < 0 THEN s.funding_category_id ELSE p_scope END,
+            CASE WHEN v < 0 THEN p_scope ELSE s.funding_category_id END, abs(v), p_on, 'Scope close', true);
+  END IF;
+  UPDATE public.categories SET closed_at = (p_on + time '18:00') AT TIME ZONE 'Europe/Zurich' WHERE id = p_scope;
+END $fn$;
+
+-- What the books say an account held at the end of a day, posted entries only
+-- (the Verlauf tab's balance).
+CREATE FUNCTION pg_temp.posted_balance(p_account uuid, p_on date)
+RETURNS numeric LANGUAGE sql STABLE AS $fn$
+  SELECT a.opening_balance
+       + coalesce((SELECT sum(CASE WHEN t.type = 'income' THEN t.amount ELSE -t.amount END)
+                     FROM public.transactions t WHERE t.source_account_id = a.id AND t.occurred_on <= p_on), 0)
+       + coalesce((SELECT sum(coalesce(t.destination_amount, t.amount))
+                     FROM public.transactions t WHERE t.destination_account_id = a.id
+                      AND t.type = 'transfer' AND t.occurred_on <= p_on), 0)
+    FROM public.accounts a WHERE a.id = p_account
+$fn$;`;
+
 function users(): string {
   const rows = DEMO_USERS.map((u) => {
     const id = userId(u.key);
@@ -163,10 +195,12 @@ export function generate(options: Partial<SeedOptions> & { today: string }) {
   if (!isIsoDate(o.today)) throw new Error(`--today must be yyyy-mm-dd, got ${o.today}`);
   if (!(o.scale >= 1 && Number.isInteger(o.scale)))
     throw new Error("--scale must be a whole number ≥ 1");
-  if (!(o.months >= 3 && o.months <= 36)) throw new Error("--months must be between 3 and 36");
+  // The scenarios reach ten months back and need budget history there.
+  if (!(o.months >= 12 && o.months <= 36)) throw new Error("--months must be between 12 and 36");
 
   const out = new Out();
   buildLea(o, out);
+  buildLeaScenarios(o, out);
   buildMax(o, out);
 
   const sql = [
@@ -180,10 +214,12 @@ export function generate(options: Partial<SeedOptions> & { today: string }) {
     RESET,
     users(),
     RULE_HISTORY,
+    SCOPE_CLOSE,
     ...out.parts,
     verify(o),
     // The seed's own writes are not history anyone made; drop them from the audit log.
     `DELETE FROM public.audit_logs WHERE user_id IN (${DEMO_USERS.map((u) => `'${userId(u.key)}'`).join(", ")});`,
+    insert("public.audit_logs", leaAuditHistory(o)),
     `COMMIT;`,
     ``,
   ].join("\n\n");
