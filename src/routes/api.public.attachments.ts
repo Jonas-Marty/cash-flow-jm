@@ -15,6 +15,8 @@ const bodySchema = z.object({
   link_url: z.string().url().max(2000),
   display_name: z.string().trim().min(1).max(255),
   source: z.string().trim().min(1).max(50).optional(),
+  external_id: z.string().min(1).max(100).optional(),
+  external_path: z.string().max(2000).optional(),
 });
 
 function json(body: unknown, status = 200) {
@@ -62,7 +64,8 @@ export const Route = createFileRoute("/api/public/attachments")({
         if (!parsed.success) {
           return json({ error: "Invalid input", details: parsed.error.flatten() }, 400);
         }
-        const { transaction_id, link_url, display_name, source } = parsed.data;
+        const { transaction_id, link_url, display_name, source, external_id, external_path } =
+          parsed.data;
 
         // Verify transaction belongs to the same user
         const { data: tx, error: txErr } = await supabaseAdmin
@@ -73,6 +76,24 @@ export const Route = createFileRoute("/api/public/attachments")({
         if (txErr) return json({ error: "Database error" }, 500);
         if (!tx || tx.user_id !== auth.userId) return json({ error: "Transaction not found" }, 404);
 
+        const returning =
+          "id, transaction_id, link_url, display_name, source, added_at, external_id, external_path";
+
+        // Idempotency: same transaction + external_id returns the existing row.
+        if (external_id) {
+          const { data: existing, error: exErr } = await supabaseAdmin
+            .from("transaction_attachments")
+            .select(returning)
+            .eq("user_id", auth.userId)
+            .eq("transaction_id", transaction_id)
+            .eq("external_id", external_id)
+            .order("added_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          if (exErr) return json({ error: "Database error" }, 500);
+          if (existing) return json({ attachment: existing, deduplicated: true }, 200);
+        }
+
         const { data: ins, error: insErr } = await supabaseAdmin
           .from("transaction_attachments")
           .insert({
@@ -81,8 +102,10 @@ export const Route = createFileRoute("/api/public/attachments")({
             source: source ?? "nextcloud",
             display_name,
             link_url,
+            external_id: external_id ?? null,
+            external_path: external_path ?? null,
           })
-          .select("id, transaction_id, link_url, display_name, source, added_at")
+          .select(returning)
           .single();
         if (insErr) {
           log.error({
