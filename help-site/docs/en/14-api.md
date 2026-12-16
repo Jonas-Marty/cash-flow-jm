@@ -50,6 +50,10 @@ There is one exception: **you may send a better location afterwards.** A phone a
 
 Deletion works through the same combination. A line that has already been **confirmed** can no longer be deleted (status 409): it has become a real transaction, and that belongs to you, not to the client.
 
+## Searching transactions and linking files [#search-and-attach]
+
+`GET /api/public/transactions` searches your confirmed transactions by date range (required, at most 400 days), amount, text and account; a split transaction comes back as one entry with the summed amount. `POST /api/public/attachments` accepts an `external_id` (e.g. the Nextcloud file ID) and then links the same file to the same transaction only once, so retrying is safe.
+
 ## Nothing is booked without asking [#nothing-is-booked]
 
 Anything coming in through the API lands under **Pending** and waits. Category, description and note can be suggested — from your own history or by the AI assistant — but nothing is booked until you confirm. See [Pending transactions](/screens#pending-pending).
