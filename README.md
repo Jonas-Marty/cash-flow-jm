@@ -369,8 +369,8 @@ real browser before it reaches production.
 ```
 
 Production is never involved: the dev stack has its own JWT secret, its own
-anon/service keys and its own database volume. The only thing it takes from
-production is a copy of the data, and only ever by reading it.
+anon/service keys, its own database volume and its own data, the synthetic
+demo household from `scripts/dev/seed-demo.sh`. Sign-up is off.
 
 ### First-time setup
 
@@ -382,7 +382,9 @@ production is a copy of the data, and only ever by reading it.
    repository, branch `dev`, compose path `./docker-compose.dev-supabase.yml`,
    paste that env, deploy, then add the domain
    `dev-cash-flow-supabase.wi-wo.ch` → service `envoy`, port `8000`.
-4. `bash scripts/dev/clone-prod-db.sh` — copies production into it.
+4. `bash scripts/dev/seed-demo.sh` — fills it with the demo household and prints
+   the logins (`lea@demo.invalid` has the data; set `DEMO_PASSWORD` to choose
+   the password).
 5. Create a second **Compose** resource `cash-flow-dev-app`, branch `dev`,
    compose path `./docker-compose.yml`, **auto-deploy on**, domain
    `dev-cash-flow.wi-wo.ch` → service `app`, port `3000`, with:
@@ -398,8 +400,8 @@ production is a copy of the data, and only ever by reading it.
    | `METRICS_TOKEN` | a fresh one — do **not** point cron at dev |
    | `LOG_SERVICE_NAME` | `cash-flow-dev` |
 
-Log in on dev with your production credentials: password hashes survive the
-clone, sessions do not.
+Log in on dev as `lea@demo.invalid` (or `admin@demo.invalid` for admin views)
+with the password the seed printed.
 
 Every page on dev, sign-in included, carries a yellow strip and `DEV` in the
 tab title (`DevEnvBanner`). It shows whenever the build's `VITE_SUPABASE_URL`
@@ -411,8 +413,8 @@ stack — so a dev tab is never mistaken for production.
 ```bash
 git switch dev && git push          # dev auto-deploys, then merge to main
 
-bun run dev:clone-db                # re-copy production into dev
-bun run dev:clone-db -- --with-storage --migrate
+bun run dev:seed-demo               # reseed the demo users (others untouched)
+bun run dev:seed-demo -- --scale 4  # four times the everyday spending
 bun run dev:reset-db                # throw the dev database away
 
 # Browser toolbox (Playwright + bun in a container; the host has neither)

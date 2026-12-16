@@ -19,6 +19,12 @@ Transfers between your accounts are marked in the table: *Transfer* stands where
 
 The form to record a new transaction. Pick type (expense / income / transfer), amount, date, account and category. Optional fields: counterparty, scope, tags, attachments, notes, and the *reimbursable* flag for IOUs. Smart suggestions pre-fill based on past entries.
 
+The **Impact** card shows what saving will change before you save: the account balance, net worth, the category's budget (remaining or saved up) and, for a reimbursable, what someone owes you. The database works the figures out in a trial run, and only what moves is shown. When a booking falls into a closed month, that month gets its own row and, indented below it, the leftover that now flows differently into its savings target.
+
+When **editing**, the card has two blocks: **This edit** is what saving changes compared with now (*No changes yet* before your first change), **This entry** is its whole effect, as if you were recording it new. When the app knows why it can't be saved like this, the reason replaces the figures and saving waits. When the impact can't be calculated for any other reason, that is most likely the app's fault: you can still save.
+
+For a **transfer** in one currency you can pick **Received more than paid**, for example for a gift card worth 1000 that cost 960. You enter the amount received and choose which rolling budget the gain goes to. Receiving less than you paid is not allowed: that difference is a fee and is recorded as its own booking.
+
 ## Envelopes (/envelopes) [#envelopes-envelopes]
 
 Your monthly budget view, compact enough to see at a glance where you stand against the plan. The arrows step through months, and the month name opens a picker. Configure rollover and sweep targets in **Settings → Savings & sweeps**.
@@ -59,6 +65,10 @@ Each of these can be undone — from the **Undo** button above the table, for as
 
 Figures with a dotted underline are **not decided yet**: nothing is stored for that month, and the number shows what it would inherit from the month before. They edit like any other cell. A future month only counts towards the projection once you have set it.
 
+**Unallocated** is money in your accounts that no budget holds yet. Expanded, it shows what it is made of: account opening balances, transactions without a category, transfers with a difference, income the plan does not hand out, leftovers with no target, and what you have already assigned to budgets. **Assign to a budget** opens *Reallocate* with the amount filled in. Should accounts and budgets ever differ, a warning says by how much; that is a bug in the app and worth reporting.
+
+The third view, **Allocations**, lists every movement between budgets in the month: the monthly plan, the leftovers flowing into each savings target, and every reallocation. Chips filter by kind, and the budget picker narrows it to one budget. An envelope's **History** shows the same movements across all months, with a running balance that adds up.
+
 *Balances as of* sets the date the balances are read at. It follows the month you are viewing: a past month reads at its last day, the current month reads today, and a future month reads as a **projection** to its end. You can always set a date of your own.
 
 ## Insights (/insights) [#insights-insights]
@@ -84,9 +94,24 @@ What you change in a row is saved as you go, so you can open a row in the bookin
 
 Description and remarks suggest what you have used before as you type, like the Add form: earlier descriptions, and after `#` your tags.
 
+When an entry arrives without a category, the app suggests how it could be booked: first from your bookings of the past year, otherwise through the AI task *Suggestions for pending transactions*. Suggestions sit as dashed chips under the fields, one each for description, category, remark, tags and place. The icon says where it came from: the clock for *Booked like this before*, ✨ for an AI guess (with its confidence in percent when you point at it). Tapping a chip takes just that value, **Apply suggestions** takes them all at once; the app changes nothing by itself. **Suggest details** checks every entry again.
+
 ## Reconcile (/reconcile) [#reconcile-reconcile]
 
-Breaks your account total down into the envelopes holding it: rolling envelopes, this month's remainder on monthly envelopes, income not yet received, money you are owed, and anything unallocated. The last line is what none of those explain — it should read zero. If it does not, something is genuinely unaccounted for.
+This is where you check that the app knows the same balance for an account as your bank does. Pick the account at the top; below are two tabs. Not to be confused with the **Statements** import page, where you read in a whole statement line by line.
+
+**Statements** lists the bank balances you entered with **Add statement** (account, date, balance on the statement, optionally a note and attachments) or that came in through the API. Each row shows the statement balance, the balance the app **computed** for the same day, and the **difference**.
+- When the difference is zero, **Mark as matched** closes the statement.
+- When a difference remains that you can't find, **Post compensation** records an income or expense of exactly that amount on the statement's date, in the category *Reconciliation adjustment*. If you delete the statement later, the app asks whether to keep the compensation.
+- The computed balance here also counts recurring bookings that are due but not posted yet. *History* counts posted bookings only, so the two can differ on the same day.
+
+**History** shows an account's **daily balances**: one row per day with bookings, unposted items or a recorded statement, newest first, 60 days at a time. **Load older** fetches the next 60, and the opening balance is at the very bottom.
+- The columns are **Change** (the day's bookings together), **End-of-day balance** and **Bank (statement)** with the difference or *Matches*.
+- A day where the bank differs has a red background. The **red bar** on the left edge marks the day it starts to differ, after a statement that still matched. That is where to look for the mistake.
+- Tapping a day shows its bookings. Each opens the booking form, and saving brings you back here.
+- Only **posted** bookings count, as in the account balances. Pending confirmations (under *Pending*) and due standing orders carry a ⚠ on their day. Point at the ⚠ (tap it on a phone) to see every unposted item up to that day, the posted balance and the **balance incl. unposted**.
+
+How to track down a mistake with it is under [Checking a balance against the bank](./05-workflows.md#checking-a-balance-against-the-bank).
 
 ## Scopes (/scopes) [#scopes-scopes]
 
@@ -95,7 +120,8 @@ Create, edit and switch your scopes (trips, projects, shared households). The ac
 ## Settings (/settings) [#settings-settings]
 
 All configuration:
-- **Accounts** — your real-world accounts.
+- **Preferences** — language, date format, appearance and currency.
+- **Accounts** — your real-world accounts. Only an empty account can be archived; if it still holds money, the app asks where the rest goes: to another account in the same currency, or as an expense or income into a category (an expired gift card, say, or a forgiven debt).
 - **Categories & envelopes** — what you spend on and your monthly plan. It has its own month stepper: the amounts belong to the month you pick. When an envelope has bookings or a budget in the current month, **archiving** it asks first: it leaves the budget overview and the month editor, its bookings stay, and this month's budget is still settled at month end as before.
 - **Savings & sweeps** — where leftover budget goes at month-end.
 - **Recurring rules** — auto-posting transactions.

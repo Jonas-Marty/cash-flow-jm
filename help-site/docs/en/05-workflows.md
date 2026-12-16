@@ -1,6 +1,6 @@
 ---
 title: "Common workflows"
-description: "Worked end-to-end recipes: a shared expense and getting repaid, importing via the API, monthly close, recurring bills and Nextcloud."
+description: "Worked end-to-end recipes: a shared expense and getting repaid, importing via the API, monthly close, checking an account against e-banking, recurring bills and Nextcloud."
 sidebar:
   icon: list-ordered
 ---
@@ -22,6 +22,8 @@ For each expense you decide:
 
 The income's category follows from these choices; if they involve different categories, the income is split automatically. A split income has its own picks per line.
 
+**Changing it later:** Edit the income and **Reimbursables covered** shows the reimbursables it covers, with amounts you can change, and the open ones below. You can't assign more than the income. Edit a reimbursable and **Repayments** shows how much has come back, with **Unlink** on each repayment; the reimbursable is then open again.
+
 ## Importing transactions via the API [#importing-transactions-via-the-api]
 
 1. In **Settings → API tokens**, create a token.
@@ -30,10 +32,20 @@ The income's category follows from these choices; if they involve different cate
 
 ## Monthly close [#monthly-close]
 
-1. Open **Reconcile** and check that envelopes still add up to your accounts.
+1. Record each account's bank balance on **Reconcile** and check that it matches (see below). On **Envelopes**, *Unallocated* shows whether any money still belongs to no budget.
 2. Leftovers sweep themselves — once a month is over, whatever is left in (or overspent from) each monthly envelope moves to its sweep target automatically. Nothing to click.
 3. Review **Insights → Overview** and **Trends** to spot anomalies.
 4. Adjust next month's envelopes if needed.
+
+## Checking a balance against the bank [#checking-a-balance-against-the-bank]
+
+1. Read an account's balance on a given day in your e-banking, ideally at the end of a statement.
+2. **Reconcile → Add statement**: enter the account, date and balance. The *Statements* tab shows the difference to the computed balance.
+3. If it is zero: **Mark as matched**, and you are done.
+4. Otherwise switch to the **History** tab. The red bar shows the first day where the bank differs. Feel free to record older balances from your e-banking as well: the more days have a statement, the closer the bar narrows the mistake down.
+5. Expand that day and compare its bookings with the bank. Typical causes are a missing booking, a wrong amount, a wrong date or the wrong account. A ⚠ means something is not posted yet: a pending confirmation under *Pending* or a due standing order.
+6. Open the booking, fix it, save. You land back on History and see whether the row now says *Matches*.
+7. If you can't find the difference, **Post compensation** on the *Statements* tab books it as its own entry, so the account matches from there on.
 
 ## Recurring bills [#recurring-bills]
 

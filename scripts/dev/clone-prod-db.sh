@@ -8,7 +8,18 @@
 #   scripts/dev/clone-prod-db.sh [--yes] [--with-storage] [--migrate] [--keep-dump]
 #
 # Env: DEV_PROJECT (dev compose project, autodetected), PROD_DB_CONTAINER.
+#
+# Retired for the public dev stack: it carries production's password hashes,
+# API token hashes and AI keys to a host anyone can reach (security audit, L1).
+# Use scripts/dev/seed-demo.sh there. Kept only for a database that is not
+# reachable from outside, and only with ALLOW_PROD_CLONE=yes.
 set -euo pipefail
+[ "${ALLOW_PROD_CLONE:-}" = "yes" ] || {
+  printf '\033[31merror:\033[0m %s\n' \
+    "copying production into dev is retired; use scripts/dev/seed-demo.sh" \
+    "(for a database nobody outside can reach: ALLOW_PROD_CLONE=yes $0 ...)" >&2
+  exit 1
+}
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 # shellcheck source=scripts/dev/lib.sh
 source scripts/dev/lib.sh

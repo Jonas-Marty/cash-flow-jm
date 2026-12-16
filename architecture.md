@@ -186,6 +186,7 @@ Budgets live in `category_budgets(category_id, month, amount)`. Each row = the b
 - Scopes are rejected by the RPC, matching `ensure_month_budgets`: they are funded from their funding envelope at close and take no part in the monthly plan.
 - `ensure_month_budgets(month)` **fills every gap up to the current month**, idempotently. Each missing month inherits from *its own* nearest prior row — so an interior gap gets what applied at the time, not today's figure — falling back to `categories.allocated_budget` where the envelope has no history at all. The range is bounded by each envelope's own first budgeted month, so a category created last week does not acquire a year of rows. Every envelope except scopes gets one, rolling ones included, since that allocation is the money they live on.
 - **Gaps in elapsed months are a correctness bug, not cosmetics.** `category_savings_balance` sums allocations over `cb.month <= p_as_of` and computes each elapsed month's sweep from `allocated - spent`; a missing row therefore contributes neither, understating every rolling envelope's balance and pushing `envelope_reconciliation`'s residual off zero. Away from 22 July until 3 December, the old one-month-at-a-time seeding left August through November missing.
+- **Before an envelope's first row, a month counts as budget 0.** The range above starts at each envelope's first budgeted month, but bookings can be older: a back-dated or imported entry, or a `/reconcile` compensation dated in an earlier month into *Reconciliation adjustment*, which `ensureReconcileCategory` creates on first use. `monthly_envelope_months(p_to)` lists every month a monthly envelope has a row **or** a booking in, with allocation 0 where there is no row; `envelope_reconciliation`, `category_savings_balance`, `category_ledger` and the Auswirkung preview all start from it. Such a month is overspent by what was booked and swept like any other, and no row is written, so the grid still shows it as undecided.
 - **Nothing is ever materialised past the current month.** Looking at a month is not deciding it, and the budget grid shows twelve at once. The cap lives in the function, so `ensure_month_budgets` is safe to call with any month and there is one rule rather than a second client-side copy of it. A future month with no row is *undecided*; the grid renders what it would inherit in italics so a blank is never read as zero.
 - Both views resolve a rowless month the same way. `category_month_spending` used to COALESCE straight to `allocated_budget`, which disagreed with the grid's copy-forward for future months; it now takes the nearest prior row first.
 - `set_category_budgets_bulk(p_edits jsonb)` applies many cells as one transaction and one audit entry — fill-right and copy-a-column are one decision each, not twelve. It enforces the same three guards as the single-cell RPC, before any write, so a bad batch is rejected whole. An edit whose `amount` is JSON `null` **clears** the cell: undo has to be able to restore a month to undecided, and writing back the value it happened to inherit would decide it.
@@ -460,11 +461,14 @@ date of an unposted occurrence — see §3.6.
 | Object | Type | Purpose |
 |---|---|---|
 | `account_balances` | view | Per-account computed balance. |
+| `account_balances_as_of(p_date DATE)` | function | Every account's balance on a date. Unlike `account_balances` and `account_history`, it also counts recurring occurrences that are due and still `pending` (their rule's amount, or the estimate for a variable one). Feeds the Statements tab on `/reconcile`. |
+| `account_statements` | table | Bank balances recorded per account and day (`source`: `manual`, or whoever posted it through `/api/public/account-statements`; unique per account, day and source). `status` is `open`, `matched` (only when the difference is zero) or `compensated`, with `compensation_transaction_id` pointing at the *Reconciliation adjustment* booking; deleting that booking reopens the statement. |
 | `category_month_spending(p_month DATE)` | function | Per-envelope row for the given month: `allocated`, `spent_or_received`, `variance`, plus group metadata (`group_id`, `group_name`, `kind`, `rolls_over`, sort orders). |
 | `category_savings_balance(p_as_of DATE)` | function | Balance of every `rolls_over = true` envelope as of a date, with its provenance: `from_allocations`, `from_transactions`, `from_reallocations`, `from_sweeps`. |
 | `set_month_budgets(p_month DATE, p_scope TEXT, p_amounts JSONB)` | function | Saves several envelopes' budgets for one month in one transaction, each through `set_category_budget` with the same scope. Used by the month editor on `/envelopes`. |
 | `ensure_month_budgets(p_month DATE)` | function | Idempotently copies the most recent prior budget into the given month for every active non-scope category. Called by the UI before reading month rows. |
-| `envelope_reconciliation(p_as_of DATE)` | function | Every term of the balance-sheet identity (§3.3.1) plus `residual`, which must be 0.00. |
+| `envelope_reconciliation(p_as_of DATE)` | function | Every term of the balance-sheet identity (§3.3.1) plus `residual`, which must be 0.00. Shown under *Nicht zugeordnet* on `/envelopes` and in Settings → Savings & sweeps, not on `/reconcile`. |
+| `preview_transaction_impact(p_ops JSONB, p_entry_ids UUID[])` | function | Trial run behind the Auswirkung card on the transaction form: three snapshots (now, without the edited rows, after saving) of balances, net worth, budgets, open reimbursables and closed months' sweeps, rolled back. A refusal comes back as an `error` row; the form blocks saving only for refusals it recognises. |
 | `account_history(p_account_id, p_from, p_to)` | function | One account's posted entries in a range, its posted balance before it, every unposted item (pending confirmations, due recurring occurrences) up to `p_to`, and recorded statements. Feeds the Verlauf tab on `/reconcile` (day-end balances vs. e-banking). |
 | `sync_transaction_tags()` | trigger function | Re-derives `transaction_tags` from the note on insert/update. |
 | `update_updated_at_column()` | trigger function | Sets `updated_at = now()` on update; attached to all mutable tables. |
@@ -478,7 +482,7 @@ date of an unposted occurrence — see §3.6.
 | `ai_usage_chats(p_from DATE, p_to DATE, p_tz TEXT)` | function | Distinct chat conversations in the period. |
 | `clear_ai_audit_log()` | function | Blanks `payload` and `error_message` of the caller's AI log rows and stamps `cleared_at`; the figures stay for `ai_usage`. |
 
-RLS: every public table has a permissive `open_all` policy (single-user mode). When auth is added these become `auth.uid() = user_id`.
+RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all` policies were dropped when sign-in arrived); see §6. Functions that must read across that line (`ai_usage`, `account_balances_as_of`, …) are `SECURITY DEFINER` and filter on `auth.uid()` themselves.
 
 ## 5. UI route map
 
@@ -490,6 +494,15 @@ RLS: every public table has a permissive `open_all` policy (single-user mode). W
 | `/envelopes` | `src/routes/envelopes.tsx` | Month overview: one line per envelope in its group, opening into figures, a five-month chart and the month's entries; the month editor panel (`MonthBudgetEditor`); `?view=grid` for the twelve-month table, `?view=allocations` for the month's moves. |
 | `/settings` | `src/routes/settings.tsx` | Currency, accounts, groups, envelopes (with group + savings toggle), monthly budget edits; `?aiConn=&aiModel=&aiKind=` filters the AI log. |
 | `/ai-usage` | `src/routes/ai-usage.tsx` | Token usage from the AI log for a period, grouped by connection (with its models), model or feature; figures in `src/lib/aiUsage.ts`. |
+| `/edit/$id` | `src/routes/edit.$id.tsx` | The transaction form for an existing entry; `backTo` returns to the page it was opened from (e.g. `reconcile`). |
+| `/pending` | `src/routes/pending.tsx` | Tabs Offen / Offene IOUs / Abgelehnt / Bestätigt. The Offen table autosaves drafts and keeps each row's original for "Original wiederherstellen"; suggestions per §3.11. |
+| `/reconcile` | `src/routes/reconcile.tsx` | Account reconciliation against the bank: `?tab=` empty for Statements (`account_statements`, computed via `account_balances_as_of`), `history` for Verlauf (`AccountHistory`, `account_history`, day rows in `src/lib/accountHistory.ts`). |
+| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. |
+| `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
+| `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
+| `/links` | `src/routes/links.tsx` | Named links between transactions. |
+| `/assistant` | `src/routes/assistant.tsx` | AI chat. |
+| `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
 
@@ -514,6 +527,110 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-12-07 — Dev holds no production data
+
+- The prod copy on dev is retired (audit finding L1). `clone-prod-db.sh` now
+  refuses to run unless `ALLOW_PROD_CLONE=yes`, for a database nobody outside
+  can reach; `dev:clone-db` is gone. Dev is filled by `seed-demo.sh`.
+- The dev stack defaults to `GOTRUE_DISABLE_SIGNUP=true`, and a fresh dev
+  database marks itself `app.environment = 'dev'`
+  (`docker/dev-supabase/db/environment.sql`), the setting the seed requires.
+- `dev-session.mjs` signs in as `lea@demo.invalid` when no `--email` is given.
+
+### 2026-12-07 — Monthly envelopes: no budget row means budget 0
+
+- A booking in a month a monthly envelope had no budget row for reached no term
+  of `envelope_reconciliation` and no sweep, so the check on /envelopes was off
+  by its amount. Seen with a statement compensation dated in an elapsed month
+  (*Reconciliation adjustment* only has rows from its creation on); back-dated
+  and imported entries hit any monthly envelope the same way. Fixed in the
+  database (§3, budget rows) rather than by backfilling 0 rows, which would
+  have shown those months as decided in the grid.
+- `scripts/dev/test-sql.sh` runs `supabase/tests/*.sql` on a scratch Postgres
+  built from the seed stub and every migration: the first database tests.
+
+### 2026-12-07 — Demo data: every scenario
+
+- `scripts/dev/seed/scenarios.ts` adds what everyday spending never produces:
+  scopes open (and active), closed, reopened by a late bill, and closed again;
+  IOUs open, partly repaid, settled, written off (also overpaid) and cancelled;
+  refunds through `apply_refund_links` (category removed, my share written off,
+  my share split off, income kept on a category); a split rule whose second
+  slice Nina owes; 20 pending rows with history, AI and place suggestions plus a
+  transfer, a rejected and a confirmed one; a bill proposal; Verlauf statements
+  matched, compensated, off by a missing payment, and yesterday's e-banking
+  balance that already includes what waits in `/pending`; a finished and an
+  unfinished statement import; links of every kind, one planned; link
+  attachments, one with a very long name and one on a statement; two switched-off
+  AI connections with 60 days of usage, a fallback and failures; two
+  conversations; an inactive webhook; Lea's login and audit history.
+- Lea's API token is `cfjm_demo_<demo password>`, so whoever can log in can also
+  try the public API, and nobody else.
+- Scopes are closed by `pg_temp.seed_close_scope`, `close_scope`'s arithmetic
+  with a date: `close_scope` dates the close from the clock.
+- **Known gap, left open:** a statement compensation booked in an elapsed month
+  breaks the balance-sheet identity. `ensureReconcileCategory` creates
+  *Reconciliation adjustment* with no budget history and `ensure_month_budgets`
+  only fills from the current month, so the compensation sits in no term of
+  `envelope_reconciliation` and the residual is off by its amount. The seed
+  gives that category budget rows (0) so its own check passes.
+- `--months` is now 12–36: the scenarios reach ten months back and need budget
+  rows there for the same reason.
+
+### 2026-12-06 — Synthetic demo data instead of a prod copy on dev
+
+- `scripts/dev/seed-demo.sh` fills a database with a made-up household so dev
+  no longer needs a copy of production (audit finding L1: the public dev stack
+  held prod's password hashes, API token hashes and AI keys). Users
+  `admin@`, `lea@` and `max@demo.invalid`; Lea has 18 months of books, Max a
+  small second set so a row of Lea's on his screens is an RLS leak.
+- The generator (`scripts/dev/seed/generate.ts`) is pure TypeScript emitting one
+  SQL script: a seeded random source, UUIDv5 ids, every date an offset from
+  `--today`. Same seed and day give the same SQL. Rows without rules attached
+  are inserted directly; recurring rules are posted by `process_recurring_rules`
+  and, for manual and variable rules, a temporary helper that mirrors
+  `apply_recurring_rule_backfill` with an amount per occurrence.
+- It runs in one transaction that commits only if `envelope_reconciliation`'s
+  residual is 0.00 on the 1st and 15th of every month, and refuses any database
+  whose `app.environment` setting is not dev, demo or test. Production never
+  has it; the script sets it on the dev stack after the compose-project checks.
+  Re-running replaces only `*@demo.invalid` users.
+- Migration `20261206100000_plan_gap_effective_kind`: the first run found that
+  the plan gap counted a rolling envelope in an income group as planned income,
+  so the residual drifted by twice its allocation every month. It now follows
+  the effective kind (§3.3) like the rest of the function. Only books with such
+  an envelope (income group, `rolls_over` on) were affected.
+
+### 2026-11-30 — Help describes the real /reconcile
+
+- The help site (both locales) described `/reconcile` as the envelope
+  breakdown of `envelope_reconciliation`, which lives under *Nicht zugeordnet*
+  on `/envelopes`. Screens, the reconciliation concept and the FAQ entry (anchor
+  `#why-is-my-reconciliation-drift-not-zero` kept) now describe the Statements
+  and Verlauf tabs; a new workflow walks through checking a balance against the
+  bank. Also documented: the Auswirkung card, suggestion chips on `/pending`,
+  *Nicht zugeordnet* and Zuteilungen, transfer gains, archiving accounts,
+  reopening closed scopes, changing an income's links later, and the date format.
+- This file: per-user RLS instead of the old `open_all` note, the full route
+  map, and `account_balances_as_of`, `account_statements` and
+  `preview_transaction_impact` in §4.
+
+### 2026-11-29 — Verlauf: day-end balances against the bank
+
+- `/reconcile?tab=history` lists one account's days with a posted entry, an
+  unposted item or a recorded statement, newest first, 60 days per page:
+  the day's net change, the posted end-of-day balance and the statement with
+  its difference. The first day the bank differs after a matching statement
+  gets a red bar (`divergesHere` in `src/lib/accountHistory.ts`).
+- Balances are posted-only, like `account_balances`. Pending confirmations and
+  due recurring occurrences carry a ⚠ on their day; its popover sums every
+  unposted item up to that day. The Statements tab still computes through
+  `account_balances_as_of`, which counts due occurrences, so the two tabs can
+  differ on the same day.
+- `account_history(p_account_id, p_from, p_to)` returns entries, start
+  balance, unposted items and statements in one call (migration
+  `20261129100000_account_history`).
 
 ### 2026-11-24 — An income picks the expenses it repays
 

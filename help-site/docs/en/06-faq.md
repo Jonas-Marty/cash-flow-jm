@@ -9,9 +9,13 @@ sidebar:
 
 This was a known bug and is now fixed: the UI only confirms success if the database actually updated. If it still happens, take note of the transaction id and check whether the row is reachable for your user (RLS / scope).
 
-## Why is the last line on Reconcile not zero? [#why-is-my-reconciliation-drift-not-zero]
+## Why does Reconcile show a difference? [#why-is-my-reconciliation-drift-not-zero]
 
-The Reconcile screen breaks your account total down into the envelopes holding it. The last line is whatever none of them explain, and it should read zero. When it does not, there is usually money in your accounts that no envelope owns yet: opening balances you have not distributed yet (Settings → Budgets → "Distribute…", or straight from "Unallocated" on the Budgets page), or transactions with no category. Check those two first.
+Because the app works out a different balance for that account on that day than the bank reports. Usually a booking is missing, or one has the wrong amount, date or account. On the **History** tab the red bar marks the first day the bank differs; look there. The steps are under [Checking a balance against the bank](./05-workflows.md#checking-a-balance-against-the-bank).
+
+If *Statements* and *History* show different figures for the same day, due standing orders that are not posted yet are the reason: *Statements* counts them, *History* does not and marks them with ⚠.
+
+If you are after money that no envelope holds, look under *Unallocated* on the Budgets page: usually opening balances you have not distributed yet (Settings → Budgets → "Distribute…"), or transactions with no category.
 
 ## Where do skipped recurring occurrences go? [#where-do-skipped-recurring-occurrences-go]
 

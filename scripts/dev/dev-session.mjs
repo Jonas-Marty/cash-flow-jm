@@ -1,16 +1,14 @@
 // Sign in to the DEV stack as an existing user, without a password, and save
 // the session where the browser scripts pick it up.
 //
-//   node scripts/dev/dev-session.mjs                      # the only dev user
+//   node scripts/dev/dev-session.mjs                      # lea@demo.invalid, else the only user
 //   node scripts/dev/dev-session.mjs --email a@b.ch       # a specific one
 //   node scripts/dev/dev-session.mjs --origin http://127.0.0.1:5180
 //
-// Why: the dev database is a scrubbed clone of production (clone-prod-db.sh),
-// so its users sign in through Authentik or with their production password —
-// neither of which a script has. A test account would vanish with the next
-// clone. Instead this asks the dev GoTrue's admin API for a magic link and
+// Why: a script has no password, and the demo users' one is random unless
+// DEMO_PASSWORD was set when dev was seeded (seed-demo.sh). Instead this asks the dev GoTrue's admin API for a magic link and
 // verifies it right away, server to server (lib-session.mjs): no e-mail is
-// sent, no password is needed, and it works again after every clone.
+// sent, no password is needed, and it works again after every reseed.
 //
 // Output: a Playwright storage state (default screenshots/.auth-state.json,
 // which screenshot.mjs and smoke.mjs load) holding the session in the

@@ -9,9 +9,13 @@ sidebar:
 
 War ein bekannter Bug und ist behoben: die UI meldet jetzt nur Erfolg, wenn das Update in der Datenbank tatsächlich gelaufen ist. Falls es erneut auftritt, notiere die Buchungs-ID und prüfe, ob die Zeile für deinen User erreichbar ist (RLS / Scope).
 
-## Warum ist die letzte Zeile im Abgleich nicht null? [#why-is-my-reconciliation-drift-not-zero]
+## Warum zeigt der Abgleich eine Differenz? [#why-is-my-reconciliation-drift-not-zero]
 
-Die Abgleich-Seite zerlegt deine Kontosumme in die Umschläge, die sie halten. Die letzte Zeile ist der Rest, den keiner davon erklärt, und sie sollte null sein. Ist sie es nicht, steht meist Geld auf den Konten, das noch keinem Umschlag gehört: Anfangsbestände, die du noch nicht verteilt hast (Einstellungen → Budgets → „Verteilen…“, oder direkt unter „Nicht zugeordnet“ auf der Budgets-Seite), oder Buchungen ohne Kategorie. Prüfe zuerst diese beiden.
+Weil die App für dieses Konto an diesem Tag einen anderen Saldo ausrechnet, als die Bank nennt. Meist fehlt eine Buchung, oder eine hat den falschen Betrag, das falsche Datum oder das falsche Konto. Im Tab **Verlauf** markiert der rote Balken den ersten Tag, an dem die Bank abweicht; dort suchst du. Der Ablauf Schritt für Schritt steht unter [Kontostand mit der Bank abgleichen](./05-workflows.md#checking-a-balance-against-the-bank).
+
+Zeigen *Auszüge* und *Verlauf* am selben Tag Verschiedenes, liegt es an fälligen Daueraufträgen, die noch nicht gebucht sind: *Auszüge* zählt sie mit, der *Verlauf* nicht und markiert sie mit ⚠.
+
+Geht es dir um Geld, das keinem Umschlag gehört, schau auf der Budgets-Seite unter *Nicht zugeordnet*: meist Anfangsbestände, die du noch nicht verteilt hast (Einstellungen → Budgets → „Verteilen…“), oder Buchungen ohne Kategorie.
 
 ## Wo landen übersprungene wiederkehrende Vorkommen? [#where-do-skipped-recurring-occurrences-go]
 
