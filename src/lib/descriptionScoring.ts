@@ -3,7 +3,8 @@ import type { Transaction } from "./finance";
 const HALF_LIFE_DAYS = 30;
 const MS_PER_DAY = 86_400_000;
 
-function decay(occurredOn: string, now: number): number {
+/** How much a use on `occurredOn` still counts: 1 today, half after about 3 weeks. */
+export function recencyWeight(occurredOn: string, now: number): number {
   const age = (now - new Date(occurredOn).getTime()) / MS_PER_DAY;
   if (age < 0) return 1;
   return Math.exp(-age / HALF_LIFE_DAYS);
@@ -48,7 +49,7 @@ export function scoreDescriptions(
     const p = t.description;
     const lower = p.toLowerCase();
     if (q && !lower.includes(q)) continue;
-    let w = decay(t.occurred_on, now);
+    let w = recencyWeight(t.occurred_on, now);
     if (q) {
       if (lower === q) w *= 2.5;
       else if (lower.startsWith(q)) w *= 1.8;
