@@ -34,7 +34,7 @@ Auch offene Buchungen können einen Ort tragen, wenn ein API-Client ihn mitschic
 
 Drei Wege:
 
-1. **Ortssuche** — du tippst *Coop Bahnhof*, wählst einen Treffer.
+1. **Ortssuche** — du tippst *Coop Bahnhof*, wählst einen Treffer. Zuoberst stehen bis zu vier Orte aus deinen letzten 500 Buchungen, deren Adresse oder Beschreibung passt, darunter die Treffer von OpenStreetMap. Mehrere Wörter müssen alle vorkommen, in beliebiger Reihenfolge; *"Coop Bern"* in Anführungszeichen sucht genau diese Wortfolge.
 2. **Rückwärtssuche** — du erfasst einen Punkt oder verschiebst den Pin, und die App fragt die Adresse dazu ab.
 3. **Aus deiner eigenen Historie** — schickt ein Gerät Koordinaten ohne Bezeichnung, sucht die App in deinen letzten 200 Buchungen nach einem Ort, der zur Beschreibung passt und nah genug liegt. Nah genug heisst: die gemeldete Genauigkeit, mindestens aber 150 m und höchstens 500 m.
 

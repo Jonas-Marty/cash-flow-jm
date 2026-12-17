@@ -72,3 +72,14 @@ describe("scoreDescriptions", () => {
     ).toBe("Migros");
   });
 });
+
+describe("scoreDescriptions word search", () => {
+  it("treats words as AND and quotes as a phrase", () => {
+    const rows = [tx({ description: "Coop Bern" }), tx({ description: "Bern Coop" })];
+    expect(names(scoreDescriptions(rows, "bern coop", {}, NOW)).sort()).toEqual([
+      "Bern Coop",
+      "Coop Bern",
+    ]);
+    expect(names(scoreDescriptions(rows, '"coop bern"', {}, NOW))).toEqual(["Coop Bern"]);
+  });
+});

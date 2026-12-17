@@ -63,3 +63,11 @@ describe("searchPastPlaces", () => {
     expect(searchPastPlaces(rows, "coop", 4, NOW)).toHaveLength(4);
   });
 });
+
+describe("searchPastPlaces word search", () => {
+  it("matches words in any order, a quoted phrase only as written", () => {
+    const rows = [at(47, "Bahnhofplatz, Bern", { description: "Coop" })];
+    expect(searchPastPlaces(rows, "bern bahnhof", 4, NOW)).toHaveLength(1);
+    expect(searchPastPlaces(rows, '"bern bahnhof"', 4, NOW)).toHaveLength(0);
+  });
+});

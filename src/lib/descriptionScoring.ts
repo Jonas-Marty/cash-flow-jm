@@ -1,4 +1,5 @@
 import type { Transaction } from "./finance";
+import { matchQuality, searchTokens } from "./searchQuery";
 
 const HALF_LIFE_DAYS = 30;
 const MS_PER_DAY = 86_400_000;
@@ -32,7 +33,8 @@ export type ScoredDescription = {
 };
 
 /**
- * Past descriptions that contain the query (case ignored), best first. Each
+ * Past descriptions that match the query (every word, or a "quoted phrase";
+ * see `searchQuery.ts`), best first. Each
  * use counts less the older it is, more for an exact or prefix match, and
  * more when it was made with the account or category now on the form.
  */
@@ -42,18 +44,15 @@ export function scoreDescriptions(
   ctx: DescriptionContext = {},
   now = Date.now(),
 ): ScoredDescription[] {
-  const q = query.trim().toLowerCase();
+  const tokens = searchTokens(query);
   const map = new Map<string, ScoredDescription>();
   for (const t of transactions) {
     if (!t.description) continue;
     const p = t.description;
     const lower = p.toLowerCase();
-    if (q && !lower.includes(q)) continue;
-    let w = recencyWeight(t.occurred_on, now);
-    if (q) {
-      if (lower === q) w *= 2.5;
-      else if (lower.startsWith(q)) w *= 1.8;
-    }
+    const quality = matchQuality(p, tokens);
+    if (quality === 0) continue;
+    let w = recencyWeight(t.occurred_on, now) * quality;
     if (ctx.sourceAccountId && t.source_account_id === ctx.sourceAccountId) {
       w *= DESC_ACCOUNT_BOOST;
     }
