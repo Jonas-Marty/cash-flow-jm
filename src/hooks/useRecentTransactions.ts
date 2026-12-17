@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchTransactions } from "@/lib/finance";
 
 /**
- * The last 200 transactions, which description and tag suggestions are
+ * The last 500 transactions, which description and tag suggestions are
  * ranked from (how often, how recently, in what context).
  *
  * Shared by every screen that suggests as you type: the add form, the pending
@@ -12,7 +12,7 @@ import { fetchTransactions } from "@/lib/finance";
  */
 export function useRecentTransactions() {
   return useQuery({
-    queryKey: ["transactions", "recent", 200],
-    queryFn: () => fetchTransactions(200),
+    queryKey: ["transactions", "recent", 500],
+    queryFn: () => fetchTransactions(500),
   });
 }
