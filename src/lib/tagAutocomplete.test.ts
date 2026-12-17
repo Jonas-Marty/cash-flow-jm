@@ -95,6 +95,20 @@ describe("suggestTags", () => {
     ]);
   });
 
+  it("offers a tag with words in between for a dashed query, after direct matches", () => {
+    const tags = ["coop-ag-bern", "bern-coop", "coop-bern-bahnhof", "coop"];
+    expect(suggestTags(tags, { start: 0, end: 9, query: "coop-bern" }, new Set())).toEqual([
+      "coop-bern-bahnhof",
+      "coop-ag-bern",
+    ]);
+  });
+
+  it("ignores accents", () => {
+    expect(suggestTags(["zurich-hb"], { start: 0, end: 6, query: "zürich" }, new Set())).toEqual([
+      "zurich-hb",
+    ]);
+  });
+
   it("offers nothing when no tag is being typed", () => {
     expect(suggestTags(ranked, null, new Set())).toEqual([]);
   });

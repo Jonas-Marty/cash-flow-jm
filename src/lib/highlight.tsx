@@ -1,18 +1,8 @@
 import * as React from "react";
 
-export const normalize = (s: string): string =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
+import { normalize } from "./searchQuery";
 
-export function tokenize(query: string): string[] {
-  return query
-    .trim()
-    .split(/\s+/)
-    .map((t) => t.replace(/^#/, ""))
-    .filter(Boolean);
-}
+export { normalize, tokenize } from "./searchQuery";
 
 export function highlightTokens(text: string, tokens: string[]): React.ReactNode {
   if (!text || tokens.length === 0) return text;

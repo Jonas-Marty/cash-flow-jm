@@ -1,12 +1,14 @@
 import type { Suggestion, SuggestionContext, SuggestionProvider } from "../types";
 import { locationFromRow } from "@/lib/location";
+import { MATCH_EXACT, MATCH_PREFIX, matchQuality, searchTokens } from "@/lib/searchQuery";
 
 export const descriptionProvider: SuggestionProvider = {
   id: "description_match",
   enabled: () => true,
   async suggest(ctx: SuggestionContext): Promise<Suggestion[]> {
-    const q = ctx.description.trim().toLowerCase();
-    if (q.length < 2) return [];
+    if (ctx.description.trim().length < 2) return [];
+    const tokens = searchTokens(ctx.description);
+    if (tokens.length === 0) return [];
 
     // Group by description, pick the most recent transaction for each matching description
     const seen = new Map<
@@ -17,7 +19,7 @@ export const descriptionProvider: SuggestionProvider = {
       if (t.type !== ctx.type) continue;
       if (!t.description) continue;
       const p = t.description.toLowerCase();
-      if (!p.includes(q)) continue;
+      if (matchQuality(t.description, tokens) === 0) continue;
       const existing = seen.get(p);
       if (!existing) {
         seen.set(p, { tx: t, count: 1 });
@@ -30,7 +32,8 @@ export const descriptionProvider: SuggestionProvider = {
     const out: Suggestion[] = [];
     for (const { tx, count } of seen.values()) {
       const p = (tx.description ?? "").toLowerCase();
-      const score = p === q ? 0.55 : p.startsWith(q) ? 0.4 : 0.25;
+      const quality = matchQuality(tx.description, tokens);
+      const score = quality === MATCH_EXACT ? 0.55 : quality === MATCH_PREFIX ? 0.4 : 0.25;
       const cat = ctx.categories.find((c) => c.id === tx.category_id);
       out.push({
         id: `description:${p}`,

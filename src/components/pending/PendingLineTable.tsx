@@ -520,6 +520,10 @@ export function PendingLineTable({
                     value={d.description}
                     placeholder={t("pending.row.untitled")}
                     transactions={history}
+                    ctx={{
+                      sourceAccountId: d.source_account_id || undefined,
+                      categoryId: d.category_id || undefined,
+                    }}
                     onChange={(v) => patch(p.id, { description: v }, { debounce: true })}
                   />
                   {suggestsDescription(p, d) ? (

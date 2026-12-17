@@ -34,7 +34,7 @@ Pending transactions can carry a place too, if an API client sends one. Confirmi
 
 Three ways:
 
-1. **Place search** — you type *Coop Bahnhof* and pick a result.
+1. **Place search** — you type *Coop Bahnhof* and pick a result. Up to four places from your last 500 transactions whose address or description matches come first, then the OpenStreetMap results. Several words must all appear, in any order; *"Coop Bern"* in quotes searches for exactly that phrase.
 2. **Reverse lookup** — you capture a point or drag the pin, and the app looks up the address for it.
 3. **From your own history** — when a device sends coordinates with no label, the app looks through your last 200 transactions for a place whose description matches and which is close enough. Close enough means the reported accuracy, but never less than 150 m and never more than 500 m.
 

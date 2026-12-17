@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { searchPlaces, reverseGeocode } from "@/utils/geocode.functions";
 import type { LocationHistoryEntry } from "@/lib/locationSuggest";
+import { searchPastPlaces } from "@/lib/placeSearch";
+import { useRecentTransactions } from "@/hooks/useRecentTransactions";
 import {
   formatAccuracy,
   formatCoords,
@@ -83,6 +85,13 @@ export function LocationSection({
   const [resolving, setResolving] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
   const reverseSeq = React.useRef(0);
+  // The user's own places come first in the search, straight from the last
+  // 500 transactions (no OSM call); OSM fills in the rest.
+  const history = useRecentTransactions().data;
+  const pastPlaces = React.useMemo(
+    () => searchPastPlaces(history ?? [], query, 4),
+    [history, query],
+  );
 
   /**
    * A hand-placed point must never keep the address of the previous pick —
@@ -402,9 +411,46 @@ export function LocationSection({
                 <Search className="h-4 w-4" />
               </Button>
             </div>
-            {searchErr ? <p className="text-xs text-destructive">{searchErr}</p> : null}
-            {results.length > 0 ? (
-              <div className="max-h-40 space-y-1 overflow-auto rounded-md border p-1">
+            {searchErr && pastPlaces.length === 0 ? (
+              <p className="text-xs text-destructive">{searchErr}</p>
+            ) : null}
+            {pastPlaces.length > 0 || results.length > 0 ? (
+              <div className="max-h-56 space-y-1 overflow-auto rounded-md border p-1">
+                {pastPlaces.map((r) => (
+                  <button
+                    key={`past-${r.latitude}-${r.longitude}`}
+                    type="button"
+                    className="flex w-full items-start gap-1.5 rounded px-2 py-1 text-left text-xs hover:bg-accent"
+                    title={tr("loc.your_place")}
+                    onClick={() => {
+                      onChange({
+                        latitude: r.latitude,
+                        longitude: r.longitude,
+                        accuracy_m: null,
+                        label: r.label ?? r.description,
+                        source: "manual",
+                      });
+                      setResults([]);
+                      setQuery("");
+                    }}
+                  >
+                    <History
+                      className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground"
+                      aria-label={tr("loc.your_place")}
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-medium">
+                        {r.label ?? r.description ?? formatCoords(r)}
+                      </span>
+                      {r.label && r.description ? (
+                        <span className="text-muted-foreground">
+                          {r.description}
+                          {r.count > 1 ? ` · ${r.count}×` : null}
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                ))}
                 {results.map((r, i) => (
                   <button
                     key={i}
