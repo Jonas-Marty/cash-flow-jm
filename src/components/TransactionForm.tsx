@@ -2764,6 +2764,10 @@ export function TransactionForm({
                             )
                           }
                           transactions={recentQ.data ?? []}
+                          ctx={{
+                            sourceAccountId: sourceId || undefined,
+                            categoryId: s.categoryId || undefined,
+                          }}
                           placeholder={tr("add.description_placeholder")}
                         />
                       </div>
@@ -3019,6 +3023,10 @@ export function TransactionForm({
                 mark("description");
               }}
               transactions={recentQ.data ?? []}
+              ctx={{
+                sourceAccountId: sourceId || undefined,
+                categoryId: categoryId || undefined,
+              }}
               placeholder={
                 type === "transfer" ? tr("common.optional") : tr("add.description_placeholder")
               }

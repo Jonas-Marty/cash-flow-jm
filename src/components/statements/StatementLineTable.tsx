@@ -268,6 +268,7 @@ export function StatementLineTable({
                   value={d.description}
                   placeholder={l.description}
                   transactions={history}
+                  ctx={{ categoryId: d.category_id || undefined }}
                   onChange={(v) => patch(l.id, { description: v })}
                 />
                 <div className="truncate text-[11px] text-muted-foreground lg:hidden">

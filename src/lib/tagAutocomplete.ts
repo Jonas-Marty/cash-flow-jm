@@ -8,6 +8,8 @@
 //            column). Every word is a tag, `#` optional, so suggestions open
 //            as soon as the field is focused.
 
+import { normalize } from "./searchQuery";
+
 export type TagFieldMode = "note" | "tags";
 
 export interface ActiveTag {
@@ -73,9 +75,12 @@ export function tagsInField(value: string, mode: TagFieldMode): Set<string> {
 }
 
 /**
- * Suggestions for the token being typed: known tags not yet in the field that
- * contain the query, names starting with it first, otherwise in the given
- * (usage) order.
+ * Suggestions for the token being typed: known tags not yet in the field.
+ * Names starting with the query come first, then names containing it, then
+ * names containing each of its `-`/`_` parts (in that order), so typing
+ * `coop-bern` still offers `coop-ag-bern` instead of starting a near-twin
+ * tag. Within each group the given (usage) order holds. Case and accents
+ * are ignored.
  */
 export function suggestTags(
   ranked: string[],
@@ -84,11 +89,29 @@ export function suggestTags(
   limit = 8,
 ): string[] {
   if (!active) return [];
-  const q = active.query.toLowerCase();
-  const hits = ranked.filter((t) => !present.has(t) && t.toLowerCase().includes(q));
-  const prefix = hits.filter((t) => t.toLowerCase().startsWith(q));
-  const inner = hits.filter((t) => !t.toLowerCase().startsWith(q));
-  return [...prefix, ...inner].slice(0, limit);
+  const q = normalize(active.query);
+  const parts = q.split(/[-_]+/).filter(Boolean);
+  const prefix: string[] = [];
+  const inner: string[] = [];
+  const loose: string[] = [];
+  for (const t of ranked) {
+    if (present.has(t)) continue;
+    const n = normalize(t);
+    if (n.startsWith(q)) prefix.push(t);
+    else if (n.includes(q)) inner.push(t);
+    else if (parts.length > 1 && containsInOrder(n, parts)) loose.push(t);
+  }
+  return [...prefix, ...inner, ...loose].slice(0, limit);
+}
+
+function containsInOrder(text: string, parts: string[]): boolean {
+  let from = 0;
+  for (const p of parts) {
+    const i = text.indexOf(p, from);
+    if (i === -1) return false;
+    from = i + p.length;
+  }
+  return true;
 }
 
 /**

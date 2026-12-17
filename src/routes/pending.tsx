@@ -655,6 +655,7 @@ function PendingRow({
                   value={description}
                   onChange={(v) => edit({ description: v }, { debounce: true })}
                   transactions={history}
+                  ctx={tagCtx}
                 />
               </div>
               <div className="space-y-1 sm:col-span-2">
