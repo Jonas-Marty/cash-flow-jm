@@ -18,7 +18,8 @@ export type PastPlace = TxLocation & {
  * description of a transaction there matches the query (every word, or a
  * "quoted phrase"; see `searchQuery.ts`). As
  * for descriptions, each use counts less the older it is, and an exact or
- * prefix match counts more. Pins closer than about 11 m are one place,
+ * prefix match counts more. Pins that round to the same 4 decimal places
+ * (a cell of about 11 m) are one place,
  * shown with its most recent label.
  */
 export function searchPastPlaces(

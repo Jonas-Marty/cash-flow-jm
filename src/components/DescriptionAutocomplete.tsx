@@ -38,7 +38,10 @@ export function DescriptionAutocomplete({
   const sourceAccountId = ctx?.sourceAccountId;
   const categoryId = ctx?.categoryId;
   const items = React.useMemo(() => {
-    return scoreDescriptions(transactions, value, ctx).slice(0, maxItems);
+    return scoreDescriptions(transactions, value, { sourceAccountId, categoryId }).slice(
+      0,
+      maxItems,
+    );
   }, [transactions, value, maxItems, sourceAccountId, categoryId]);
 
   // Reset highlight when items change

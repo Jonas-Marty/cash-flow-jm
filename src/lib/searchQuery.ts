@@ -31,15 +31,23 @@ export function searchTokens(query: string): string[] {
   return tokenize(query).map(normalize);
 }
 
+/** `matchQuality` results, best first. */
+export const MATCH_EXACT = 2.5;
+export const MATCH_PREFIX = 1.8;
+export const MATCH_INNER = 1;
+
 /**
  * How well `text` matches: 0 when a token is missing, 2.5 when the text is
  * exactly the tokens, 1.8 when it starts with the first one, else 1.
  */
 export function matchQuality(text: string | null | undefined, tokens: string[]): number {
   if (tokens.length === 0) return 1;
-  const n = normalize(text ?? "");
+  // Collapse runs of spaces, as `tokenize` does in a quoted phrase.
+  const n = normalize(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!tokens.every((t) => n.includes(t))) return 0;
-  if (n === tokens.join(" ")) return 2.5;
-  if (n.startsWith(tokens[0])) return 1.8;
-  return 1;
+  if (n === tokens.join(" ")) return MATCH_EXACT;
+  if (n.startsWith(tokens[0])) return MATCH_PREFIX;
+  return MATCH_INNER;
 }

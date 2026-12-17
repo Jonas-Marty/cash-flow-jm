@@ -1,6 +1,6 @@
 import type { Suggestion, SuggestionContext, SuggestionProvider } from "../types";
 import { locationFromRow } from "@/lib/location";
-import { matchQuality, searchTokens } from "@/lib/searchQuery";
+import { MATCH_EXACT, MATCH_PREFIX, matchQuality, searchTokens } from "@/lib/searchQuery";
 
 export const descriptionProvider: SuggestionProvider = {
   id: "description_match",
@@ -33,7 +33,7 @@ export const descriptionProvider: SuggestionProvider = {
     for (const { tx, count } of seen.values()) {
       const p = (tx.description ?? "").toLowerCase();
       const quality = matchQuality(tx.description, tokens);
-      const score = quality === 2.5 ? 0.55 : quality === 1.8 ? 0.4 : 0.25;
+      const score = quality === MATCH_EXACT ? 0.55 : quality === MATCH_PREFIX ? 0.4 : 0.25;
       const cat = ctx.categories.find((c) => c.id === tx.category_id);
       out.push({
         id: `description:${p}`,

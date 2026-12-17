@@ -30,6 +30,10 @@ describe("matchQuality", () => {
     expect(matchQuality("Bern Coop", searchTokens('"coop bern"'))).toBe(0);
   });
 
+  it("ignores extra spaces in the text for a phrase", () => {
+    expect(matchQuality("Coop  Bern", searchTokens('"coop bern"'))).toBe(2.5);
+  });
+
   it("ignores case and accents", () => {
     expect(matchQuality("Zürich HB", searchTokens("zurich"))).toBe(1.8);
   });
