@@ -145,6 +145,10 @@ export function EnvelopeDetailSheet({
     () => new Map((catsQ.data ?? []).map((c) => [c.id, c])),
     [catsQ.data],
   );
+  const foreignPaid = (accountId: string | null, paid: number) => {
+    const acc = (accountsQ.data ?? []).find((a) => a.id === accountId);
+    return fmtMoney(paid, acc?.currency_symbol ?? acc?.currency_code ?? "");
+  };
   const accountName = React.useMemo(
     () => new Map((accountsQ.data ?? []).map((a) => [a.id, a.name])),
     [accountsQ.data],
@@ -237,10 +241,11 @@ export function EnvelopeDetailSheet({
       }
       default: {
         const acc = r.account_id ? accountName.get(r.account_id) : null;
+        const paid = r.meta?.paid != null ? foreignPaid(r.account_id, r.meta.paid) : null;
         return {
           label:
             r.description || (r.amount > 0 ? t("env.savings_refund") : t("env.savings_booking")),
-          sub: acc ? `${day} · ${acc}` : day,
+          sub: [day, acc, paid].filter(Boolean).join(" · "),
         };
       }
     }

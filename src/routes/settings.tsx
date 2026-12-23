@@ -1362,6 +1362,13 @@ function SettingsPage() {
                 <p className="text-xs text-muted-foreground">
                   {tr("settings.accounts.opening_balance_hint")}
                 </p>
+                {(accountsQ.data ?? []).some(
+                  (a) => a.currency_code !== (settingsQ.data?.currency_code ?? "CHF"),
+                ) && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/currencies">{tr("base.title")}</Link>
+                  </Button>
+                )}
 
                 <OpeningBalancesDialog open={openingOpen} onOpenChange={setOpeningOpen} />
                 <ArchiveAccountDialog

@@ -14,6 +14,7 @@ import {
   type Account,
   type Category,
 } from "@/lib/finance";
+import { baseAmount } from "@/lib/baseValues";
 
 const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -238,8 +239,8 @@ export function DayHeatmapCalendar({
       const entry = m.get(k) ?? { net: 0, count: 0, txs: [] };
       entry.txs.push(t);
       entry.count += 1;
-      if (t.type === "income") entry.net += Number(t.amount);
-      else if (t.type === "expense") entry.net -= Number(t.amount);
+      if (t.type === "income") entry.net += baseAmount(t);
+      else if (t.type === "expense") entry.net -= baseAmount(t);
       m.set(k, entry);
     }
     return m;

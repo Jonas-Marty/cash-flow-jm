@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import { baseAmount, type BaseSource } from "@/lib/baseValues";
 import { locationFromRow, locationToColumns, type TxLocation } from "@/lib/location";
 
 export type AccountType = "asset" | "liability";
@@ -11,6 +12,8 @@ export interface Account {
   name: string;
   type: AccountType;
   opening_balance: number;
+  /** The opening balance in the main currency; null when that is the account's own. */
+  opening_base_amount?: number | null;
   archived: boolean;
   icon?: string | null;
   emoji?: string | null;
@@ -167,6 +170,11 @@ export interface Transaction {
   recurring_rule_id?: string | null;
   split_group_id?: string | null;
   destination_amount?: number | null;
+  /** What it is worth in the main currency; null on main-currency accounts
+   *  and on bookings not converted yet. See @/lib/baseValues. */
+  base_amount?: number | null;
+  destination_base_amount?: number | null;
+  base_source?: BaseSource | null;
   /** Transfer that received more than it sent (same currency): the budget the
    *  difference goes to. A database trigger keeps the linked reallocation. */
   difference_category_id?: string | null;
@@ -813,7 +821,7 @@ export async function fetchPendingOccurrencesForMonth(month: string): Promise<Pe
 
 /**
  * Every categorised booking between two dates, reduced to what the budget history
- * needs. Amounts are in the booking account's currency.
+ * needs. Amounts are in the main currency.
  */
 export async function fetchCategoryTxRange(
   from: string,
@@ -824,12 +832,11 @@ export async function fetchCategoryTxRange(
     type: TxType;
     amount: number;
     occurred_on: string;
-    source_account_id: string;
   }>
 > {
   const { data, error } = await supabase
     .from("transactions")
-    .select("category_id, type, amount, occurred_on, source_account_id")
+    .select("category_id, type, amount, base_amount, occurred_on")
     .gte("occurred_on", from)
     .lt("occurred_on", to)
     .not("category_id", "is", null)
@@ -838,9 +845,8 @@ export async function fetchCategoryTxRange(
   return (data || []).map((r) => ({
     category_id: r.category_id as string,
     type: r.type as TxType,
-    amount: Number(r.amount),
+    amount: baseAmount(r),
     occurred_on: String(r.occurred_on),
-    source_account_id: r.source_account_id as string,
   }));
 }
 
@@ -1343,12 +1349,7 @@ export async function fetchSavingsBalances(asOf?: string): Promise<CategorySavin
 }
 
 export type LedgerKind =
-  | "opening"
-  | "allocation"
-  | "sweep_in"
-  | "sweep_out"
-  | "reallocation"
-  | "transaction";
+  "opening" | "allocation" | "sweep_in" | "sweep_out" | "reallocation" | "transaction";
 
 /** One movement of an envelope, from `category_ledger`, with the balance after it. */
 export interface LedgerRow {
@@ -1364,8 +1365,15 @@ export interface LedgerRow {
   counterpart_category_id: string | null;
   account_id: string | null;
   description: string | null;
-  /** allocation: { month }; sweeps: { month, allocated, actual, income } */
-  meta: { month?: string; allocated?: number; actual?: number; income?: boolean } | null;
+  /** allocation: { month }; sweeps: { month, allocated, actual, income };
+   *  bookings on a foreign account: { paid }, in that account's currency */
+  meta: {
+    month?: string;
+    allocated?: number;
+    actual?: number;
+    income?: boolean;
+    paid?: number;
+  } | null;
 }
 
 /**
@@ -1845,7 +1853,12 @@ export async function fetchRefundCandidates(opts: {
 /** Transactions by id, for the other side of reimbursement links. */
 export async function fetchTransactionsByIds(ids: string[]): Promise<Transaction[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await supabase.from("transactions").select("*").in("id", ids);
+  // In parts: the ids travel in the address, which has a length limit.
+  const parts = await Promise.all(
+    chunk(ids, 100).map((part) => supabase.from("transactions").select("*").in("id", part)),
+  );
+  const error = parts.find((p) => p.error)?.error;
+  const data = parts.flatMap((p) => p.data ?? []);
   if (error) throw error;
   return (data ?? []) as Transaction[];
 }
@@ -2193,13 +2206,13 @@ export async function fetchScopes(): Promise<Category[]> {
 export async function fetchScopeTotal(scopeId: string): Promise<{ spent: number; count: number }> {
   const { data, error } = await supabase
     .from("transactions")
-    .select("amount,type")
+    .select("amount,base_amount,type")
     .eq("category_id", scopeId);
   if (error) throw error;
-  const rows = (data || []) as { amount: number; type: TxType }[];
+  const rows = (data || []) as { amount: number; base_amount: number | null; type: TxType }[];
   let spent = 0;
   for (const r of rows) {
-    const a = Number(r.amount);
+    const a = baseAmount(r);
     spent += r.type === "income" ? -a : a;
   }
   return { spent: Math.round(spent * 100) / 100, count: rows.length };

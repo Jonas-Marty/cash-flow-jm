@@ -62,6 +62,23 @@ A lens that pre-filters and pre-fills the app — for example a trip, a project,
 
 A closed scope then holds exactly 0. If you later add or delete a booking in it, or change the amount, type or category of one of its bookings, the app reopens the scope; the form and the list tell you before you save. Closing it again settles only the new total, nothing twice. Description, date and note can be changed without that consequence.
 
+## Foreign currencies [#foreign-currencies]
+
+Budgets and scopes add up in your main currency. When you pay from an account in another currency, euro cash for example, the app therefore also stores the booking's **value in the main currency**. That value is what counts in budgets, scopes and insights; the account keeps the amount you paid. The value does not move with the rate afterwards, so a closed trip still adds up a year later.
+
+Where the value comes from:
+
+- **Money exchanged or withdrawn** (a transfer from the main currency): what you paid for it.
+- **Spent:** at the average rate of the money on the account. The booking that empties the account takes all the remaining value.
+- **Received:** at that day's rate. If the income repays an expense, a deposit for example, it takes the rate of that expense and the two cancel out exactly.
+- **Opening balance:** at the rate of the day the account starts. You can adjust the value under [Foreign currencies](./03-screens.md#foreign-currencies-currencies).
+
+The form shows the value below the account. If you know better, type over it; **Automatic** puts it back.
+
+**Example:** You withdraw EUR 400 and pay CHF 376 for it, so CHF 0.94 per euro. A dinner for EUR 96 counts as CHF 90.24 in the trip's scope. If you change leftover euros back and get more or less than they cost you, the difference lands in *Unallocated*, not on the trip.
+
+Your net worth on the dashboard still uses today's rate, because it shows what the money is worth now.
+
 ## IOU / reimbursable [#iou-reimbursable]
 
 A transaction flagged because someone owes you (or you owe someone). Open IOUs stay visible until you close them — by recording repayments until the amount is covered, by writing the rest off, or by cancelling.

@@ -190,8 +190,7 @@ export function buildLeaScenarios(o: SeedOptions, out: Out) {
 
   // Back from the trip, not closed yet: cards in francs, cash in euros. 376
   // francs bought 400 euros (0.94 each); 340 were spent and 60 are left, so the
-  // trip cost 612.40 + 340 × 0.94 = 932.00 francs. Scopes add up amounts without
-  // looking at the account's currency and show 952.40.
+  // trip cost 612.40 + 340 × 0.94 = 932.00 francs (952.40 if euros counted 1:1).
   out.rows("transactions", [
     {
       ...tx("tuscanyCash", {

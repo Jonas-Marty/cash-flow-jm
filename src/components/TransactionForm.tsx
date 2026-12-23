@@ -2,7 +2,7 @@ import { formatAmountInput } from "@/lib/amountInput";
 import { useDateFormat } from "@/lib/dateFormat";
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import type { Locale } from "date-fns";
@@ -91,6 +91,8 @@ import { AttachmentsSection, type DraftAttachment } from "@/components/Attachmen
 import { TransactionStatementRow } from "@/components/StatementDocLink";
 import { Markdown } from "@/components/Markdown";
 import { useFxRates, convert } from "@/lib/fx";
+import { fetchBaseSuggestion, type BaseSuggestion } from "@/lib/baseValues";
+import { BaseValueField } from "@/components/BaseValueField";
 import { clampLinkAmounts } from "@/lib/reimbMatch";
 import type { FxRates } from "@/lib/fx";
 import { fetchScopes } from "@/lib/finance";
@@ -379,6 +381,11 @@ export function TransactionForm({
   // destination account (e.g. EUR cash dispensed from a CHF bank withdrawal).
   const [destAmount, setDestAmount] = React.useState("");
   const [destAmountTouched, setDestAmountTouched] = React.useState(false);
+
+  // What a booking on a foreign account counts for in the main currency. null:
+  // the database works it out; baseReset puts a stored typed value back to that.
+  const [baseTyped, setBaseTyped] = React.useState<string | null>(null);
+  const [baseReset, setBaseReset] = React.useState(false);
 
   // Optional fee charged on a transfer (e.g. ATM withdrawal fee). When set,
   // we create an auto-linked expense transaction on the source account in the
@@ -1053,6 +1060,67 @@ export function TransactionForm({
     setSlices((cur) => cur.map((x) => (x.id === sliceId ? { ...x, refunds: next } : x)));
   };
 
+  // The value a foreign booking gets, shown before saving. Editing keeps the
+  // rate the booking has unless its account, type or (for a day rate) date changes.
+  const mainCode = settingsQ.data?.currency_code ?? "CHF";
+  const baseOn = format(date, "yyyy-MM-dd");
+  const isForeign =
+    type !== "transfer" &&
+    !splitMode &&
+    !!sourceAccount &&
+    sourceAccount.currency_code !== mainCode;
+  const storedBase = ((): BaseSuggestion | null => {
+    const tx = isEdit ? editQ.data?.tx : null;
+    if (!tx || tx.base_amount == null || baseReset || !amountNum) return null;
+    if (tx.type !== type || tx.source_account_id !== sourceId) return null;
+    if (tx.base_source === "day" && tx.occurred_on !== baseOn) return null;
+    const base = (Number(tx.base_amount) / Number(tx.amount)) * amountNum;
+    return { base: Math.round(base * 100) / 100, source: tx.base_source ?? null, converted: true };
+  })();
+  const baseQ = useQuery({
+    queryKey: ["base_suggestion", sourceId, type, baseOn, amountNum, editId, mainCode],
+    queryFn: () =>
+      fetchBaseSuggestion({
+        accountId: sourceId,
+        type,
+        on: baseOn,
+        amount: amountNum!,
+        currency: sourceAccount!.currency_code!,
+        main: mainCode,
+        skipId: editId,
+      }),
+    enabled: isForeign && !!settingsQ.data && !!amountNum && !storedBase,
+    placeholderData: keepPreviousData,
+  });
+  const baseSuggestion = isForeign && amountNum ? (storedBase ?? baseQ.data ?? null) : null;
+  // An income that repays expenses takes their rate; the database sees to it.
+  const baseLinked =
+    type === "income" &&
+    (refundTouched
+      ? Object.keys(refundPicks).length > 0
+      : storedBase?.source === "linked" && baseTyped == null);
+  const baseTypedNum = (() => {
+    if (!isForeign || baseLinked || !baseSuggestion?.converted || baseTyped == null) return null;
+    const n = Number(baseTyped.replace(",", "."));
+    return baseTyped.trim() !== "" && Number.isFinite(n) && n >= 0
+      ? Math.round(n * 100) / 100
+      : null;
+  })();
+  // Only sent when the user decided something; otherwise the column stays out.
+  const baseColumn = React.useMemo(
+    (): { base_amount?: number | null } =>
+      baseTypedNum != null
+        ? { base_amount: baseTypedNum }
+        : isEdit && baseReset
+          ? { base_amount: null }
+          : {},
+    [baseTypedNum, isEdit, baseReset],
+  );
+  // A value typed for one account means nothing on another.
+  React.useEffect(() => {
+    setBaseTyped(null);
+  }, [sourceId, type]);
+
   // The change as the database would get it on save, for the exact preview:
   // inserts for a new booking, an update (plus fee changes) for an edit, and
   // for a split what save_split_group does: kept slices updated, new ones
@@ -1082,6 +1150,7 @@ export function TransactionForm({
       is_reimbursable: type !== "transfer" ? isReimbursable : false,
       reimbursable_counterparty:
         type !== "transfer" && isReimbursable ? reimbCounterparty.trim() || null : null,
+      ...(splitMode ? {} : baseColumn),
     };
     const fee = type === "transfer" && feeOpen ? num(feeAmount) : null;
     const feeRow =
@@ -1184,6 +1253,7 @@ export function TransactionForm({
     entryRowIds,
     refundExpenseById,
     refundOpenFor,
+    baseColumn,
   ]);
   // The rows that make up the entry being edited, so the preview can also show
   // it as if booked new: its slices, or the booking and its transfer fee.
@@ -1204,7 +1274,8 @@ export function TransactionForm({
     return () => clearTimeout(timer);
   }, [previewRequest]);
   const previewQ = useQuery({
-    queryKey: ["preview_transaction_impact", previewKey],
+    // The value too: the day rate it rests on may only just have arrived.
+    queryKey: ["preview_transaction_impact", previewKey, baseSuggestion?.base ?? null],
     queryFn: () => {
       const req = JSON.parse(previewKey!) as { ops: PreviewOp[]; entryIds: string[] };
       return fetchPreviewImpact(req.ops, req.entryIds);
@@ -1405,6 +1476,7 @@ export function TransactionForm({
     setDate(new Date());
     setTouched({});
     setAppliedFrom(null);
+    setBaseTyped(null);
     setIsReimbursable(false);
     setReimbCounterparty("");
     setReimbReason("");
@@ -1936,6 +2008,7 @@ export function TransactionForm({
       fee_amount: type === "transfer" && feeAmtNum > 0 ? feeAmtNum : null,
       fee_category_id: type === "transfer" && feeAmtNum > 0 ? feeCategoryId : null,
       fee_transaction_id: type === "transfer" && feeAmtNum > 0 ? feeTxId : null,
+      ...baseColumn,
       ...locationToColumns(location),
     };
     // Never claim more than this transaction actually pays: an over-stated
@@ -2299,6 +2372,23 @@ export function TransactionForm({
               </p>
             )}
           </div>
+
+          {isForeign && (
+            <BaseValueField
+              currency={sourceAccount!.currency_code!}
+              mainCode={mainCode}
+              mainSymbol={mainSymbol}
+              amount={amountNum ?? 0}
+              suggestion={baseSuggestion}
+              typed={baseTyped}
+              onChange={setBaseTyped}
+              onAutomatic={() => {
+                setBaseTyped(null);
+                setBaseReset(true);
+              }}
+              linked={baseLinked}
+            />
+          )}
 
           {type === "transfer" && (
             <div>

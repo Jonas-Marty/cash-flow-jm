@@ -25,6 +25,15 @@ describe("accountOpeningsTotal", () => {
       ]),
     ).toBe(0.3);
   });
+
+  it("counts a foreign account at its value in the main currency", () => {
+    expect(
+      accountOpeningsTotal([
+        { opening_balance: 100, opening_base_amount: 95 },
+        { opening_balance: 10, opening_base_amount: null },
+      ]),
+    ).toBe(105);
+  });
 });
 
 describe("holdsOpening", () => {

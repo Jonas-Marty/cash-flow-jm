@@ -61,6 +61,23 @@ Ein Filter, der die App vorbelegt — z. B. eine Reise, ein Projekt, ein gemeins
 
 Ein abgeschlossener Scope steht danach auf genau 0. Erfasst oder löschst du später noch eine Buchung darin, oder änderst du Betrag, Typ oder Kategorie einer seiner Buchungen, öffnet die App den Scope wieder; Formular und Liste sagen dir das vorher. Beim nächsten Abschliessen wird nur noch der neue Gesamtbetrag verrechnet, nichts doppelt. Beschreibung, Datum und Notiz kannst du ohne diese Folge ändern.
 
+## Fremdwährungen [#foreign-currencies]
+
+Budgets und Scopes rechnen in deiner Hauptwährung. Zahlst du von einem Konto in einer anderen Währung, etwa bar in Euro, speichert die App zur Buchung deshalb zusätzlich ihren **Wert in der Hauptwährung**. Mit diesem Wert zählt sie in Budgets, Scopes und Auswertungen; auf dem Konto bleibt der bezahlte Betrag. Der Wert ändert sich danach nicht mehr mit dem Kurs, damit eine abgeschlossene Reise auch in einem Jahr noch aufgeht.
+
+So entsteht der Wert:
+
+- **Geld gewechselt oder abgehoben** (Übertrag aus der Hauptwährung): was du dafür bezahlt hast.
+- **Ausgegeben:** zum Durchschnittskurs des Geldes auf dem Konto. Die Buchung, die das Konto leert, nimmt den ganzen restlichen Wert mit.
+- **Eingenommen:** zum Kurs des Tages. Zahlt die Einnahme eine Ausgabe zurück, etwa eine Kaution, gilt der Kurs dieser Ausgabe, und beides hebt sich genau auf.
+- **Anfangssaldo:** zum Kurs des Tages, an dem das Konto beginnt. Den Wert kannst du unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies) anpassen.
+
+Das Formular zeigt den Wert unter dem Konto. Weisst du es genauer, überschreibst du ihn; **Automatisch** stellt ihn zurück.
+
+**Beispiel:** Du hebst 400 EUR ab und zahlst dafür 376 CHF, also 0.94 CHF pro Euro. Ein Abendessen für 96 EUR zählt im Scope der Reise als 90.24 CHF. Wechselst du übrige Euro zurück und bekommst mehr oder weniger, als sie gekostet haben, landet die Differenz in *Nicht zugeordnet*, nicht bei der Reise.
+
+Dein Nettovermögen auf der Übersicht rechnet weiterhin mit dem heutigen Kurs, weil es zeigt, was das Geld jetzt wert ist.
+
 ## IOU / erstattungsfähig [#iou-reimbursable]
 
 Eine Buchung, die markiert wurde, weil dir jemand Geld schuldet (oder umgekehrt). Offene IOUs bleiben sichtbar, bis du sie schliesst — durch Rückzahlungen, bis der Betrag gedeckt ist, durch Abschreiben, oder durch Stornieren.

@@ -456,6 +456,56 @@ Three properties carry the integration:
 FinReader also reads `/api/public/recurring-proposals` to propose the amount and
 date of an unposted occurrence — see §3.6.
 
+### 3.14 Foreign currencies: a stored value per booking
+
+Everything that adds up budgets, scopes and insights works in the main currency
+(`settings.currency_code`). A booking on an account in another currency carries
+its value in it, stored on save and never derived again from a later rate:
+
+| Column | Holds |
+|---|---|
+| `transactions.base_amount` | the value of `amount`; for a transfer, what left the source account |
+| `transactions.destination_base_amount` | for a transfer into a foreign account, what arrived there is worth |
+| `transactions.base_source` | `exchange`, `average`, `linked`, `day`, `manual`, or `missing` (a guess, no rate was known) |
+| `accounts.opening_base_amount` | the value of the opening balance |
+
+NULL means the main currency, or not converted yet. Sums use
+`COALESCE(base_amount, amount)`, in SQL and in the client (`baseAmount()` in
+`src/lib/baseValues.ts`), so an unconverted booking counts 1:1 as before.
+
+Rules, in `base_value_for` and the trigger `set_base_amount`:
+
+- **In** by transfer from the main currency: what was paid. Income that repays
+  expenses (`transaction_reimbursements`): the rate of those expenses, so a
+  returned deposit cancels out. Other income: the ECB rate of the day.
+- **Out:** the average rate of what the account holds on that day. A booking that
+  empties the account takes all remaining value, so no cents stay behind.
+- **Back to the main currency:** what arrives is what arrives. The gain or loss
+  against the average rate lands in *Nicht zugeordnet*, under transfers.
+- **Edits:** another amount keeps the booking's rate; another account, type or (for
+  a day rate) date is worked out anew; a typed value stays.
+- **Later changes do not ripple.** A withdrawal entered afterwards does not touch
+  bookings already saved; `/currencies` offers to recalculate them.
+
+The database cannot fetch rates. The browser gets them from Frankfurter and keeps
+them in `fx_day_rates`; a weekend uses the last rate before it. Bookings that
+need a day rate but are saved without a browser (recurring rules, API) get the rate
+of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit.
+
+**Conversion is confirmed by the user.** While an account has a booking or opening
+balance without a value, its new bookings also stay without one
+(`account_is_converted`), so an account never mixes both. `/currencies` shows
+`propose_base_values`, the effect (`preview_base_values` runs the change and rolls
+it back) and applies it with `apply_base_values`. Changing the currency of an
+account, or the main currency, puts the bookings concerned back to unconverted.
+
+A **closed scope** whose bookings get another value stays closed:
+`resettle_closed_scope` adjusts the reallocation that closed it, so the difference
+goes to the funding envelope. Another *amount* still reopens it.
+
+The identity (§3.3.1) holds because `envelope_reconciliation` values accounts the
+same way. The dashboard's net worth is separate: it uses today's rate.
+
 ## 4. SQL surface
 
 | Object | Type | Purpose |
@@ -470,6 +520,12 @@ date of an unposted occurrence — see §3.6.
 | `envelope_reconciliation(p_as_of DATE)` | function | Every term of the balance-sheet identity (§3.3.1) plus `residual`, which must be 0.00. Shown under *Nicht zugeordnet* on `/envelopes` and in Settings → Savings & sweeps, not on `/reconcile`. |
 | `preview_transaction_impact(p_ops JSONB, p_entry_ids UUID[])` | function | Trial run behind the Auswirkung card on the transaction form: three snapshots (now, without the edited rows, after saving) of balances, net worth, budgets, open reimbursables and closed months' sweeps, rolled back. A refusal comes back as an `error` row; the form blocks saving only for refusals it recognises. |
 | `account_history(p_account_id, p_from, p_to)` | function | One account's posted entries in a range, its posted balance before it, every unposted item (pending confirmations, due recurring occurrences) up to `p_to`, and recorded statements. Feeds the Verlauf tab on `/reconcile` (day-end balances vs. e-banking). |
+| `set_base_amount()` | trigger function | Gives a booking on a foreign account its value in the main currency (§3.14). Runs last among the BEFORE triggers. |
+| `suggest_base_amount(p_account_id, p_type, p_on, p_amount, p_skip)` | function | The value a booking would get, its source, and whether the account is converted. Shown on the transaction form. |
+| `propose_base_values(p_overrides JSONB)` | function | Every foreign booking and opening balance with its current value and the one it would get if all were worked out again. |
+| `preview_base_values(p_overrides JSONB)`, `apply_base_values(p_overrides JSONB, p_only_missing BOOLEAN)` | functions | Old and new figures of that proposal, and writing it. |
+| `foreign_account_overview()` | function | Per foreign account: units, value, converted or not, bookings lacking a rate. |
+| `fx_day_rates` | table | ECB rates per user, currency and day, stored by the browser. |
 | `sync_transaction_tags()` | trigger function | Re-derives `transaction_tags` from the note on insert/update. |
 | `update_updated_at_column()` | trigger function | Sets `updated_at = now()` on update; attached to all mutable tables. |
 | `compute_due_date(p_month, p_rule, p_dom)` | function | Produces the un-adjusted scheduled date for a recurring rule in a given month. Clamps fixed day to month length. |
@@ -500,6 +556,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. |
 | `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
 | `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
+| `/currencies` | `src/routes/currencies.tsx` | Foreign accounts with their value and average rate; reviewing, converting and recalculating stored values (§3.14). |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
 | `/assistant` | `src/routes/assistant.tsx` | AI chat. |
 | `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
@@ -528,15 +585,26 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-23 — Foreign bookings carry a value in the main currency
+
+- Envelopes, scopes and insights added up `transactions.amount` whatever the
+  account's currency, so € 340 counted as CHF 340. The identity still closed,
+  because `envelope_reconciliation` added up the accounts the same way.
+- Every booking on a foreign account now stores its value (§3.14). Stored rather
+  than converted on display, because a past scope or month must keep adding up,
+  and because closing a scope books an amount that has to stay right.
+- The live conversion on `/envelopes` is gone; it covered the month's spending but
+  not balances, sweeps or scopes.
+- Existing bookings keep counting 1:1 until the user confirms the proposed values
+  on `/currencies`; the migration changes no figure.
+
 ### 2026-12-23 — Demo data: a trip paid in francs and euro cash
 
 - Lea's open scope *Toskana*: four card payments in francs, four cash payments
   from the new account *Bargeld EUR*, filled by one transfer (CHF 376 for € 400).
-- **Known gap, left open:** envelopes and scopes add up `transactions.amount`
-  whatever the account's currency, so € 340 counts as CHF 340. The trip shows
-  CHF 952.40 instead of 932.00, and closing it takes that from *Ferien*. The
-  identity still closes, because `envelope_reconciliation` adds up the accounts
-  the same way; the difference sits in *Nicht zugeordnet*, under transfers.
+- With stored values (below) the trip costs CHF 932.00; adding up the amounts
+  gives 952.40. *Revolut EUR* is left unconverted on purpose, so `/currencies`
+  has something to review.
 
 ### 2026-12-07 — Dev holds no production data
 

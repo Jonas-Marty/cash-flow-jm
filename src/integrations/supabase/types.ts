@@ -74,6 +74,7 @@ export type Database = {
           image_url: string | null;
           name: string;
           opening_balance: number;
+          opening_base_amount: number | null;
           pin_order: number | null;
           pinned: boolean;
           type: Database["public"]["Enums"]["account_type"];
@@ -92,6 +93,7 @@ export type Database = {
           image_url?: string | null;
           name: string;
           opening_balance?: number;
+          opening_base_amount?: number | null;
           pin_order?: number | null;
           pinned?: boolean;
           type: Database["public"]["Enums"]["account_type"];
@@ -110,6 +112,7 @@ export type Database = {
           image_url?: string | null;
           name?: string;
           opening_balance?: number;
+          opening_base_amount?: number | null;
           pin_order?: number | null;
           pinned?: boolean;
           type?: Database["public"]["Enums"]["account_type"];
@@ -723,6 +726,12 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
         };
+        Relationships: [];
+      };
+      fx_day_rates: {
+        Row: { currency_code: string; on_date: string; rate: number; user_id: string };
+        Insert: { currency_code: string; on_date: string; rate: number; user_id?: string };
+        Update: { currency_code?: string; on_date?: string; rate?: number; user_id?: string };
         Relationships: [];
       };
       nextcloud_connections: {
@@ -1538,11 +1547,14 @@ export type Database = {
       transactions: {
         Row: {
           amount: number;
+          base_amount: number | null;
+          base_source: string | null;
           category_id: string | null;
           created_at: string;
           description: string | null;
           destination_account_id: string | null;
           destination_amount: number | null;
+          destination_base_amount: number | null;
           fee_amount: number | null;
           difference_category_id: string | null;
           fee_category_id: string | null;
@@ -1573,11 +1585,14 @@ export type Database = {
         };
         Insert: {
           amount: number;
+          base_amount?: number | null;
+          base_source?: string | null;
           category_id?: string | null;
           created_at?: string;
           description?: string | null;
           destination_account_id?: string | null;
           destination_amount?: number | null;
+          destination_base_amount?: number | null;
           fee_amount?: number | null;
           difference_category_id?: string | null;
           fee_category_id?: string | null;
@@ -1608,11 +1623,14 @@ export type Database = {
         };
         Update: {
           amount?: number;
+          base_amount?: number | null;
+          base_source?: string | null;
           category_id?: string | null;
           created_at?: string;
           description?: string | null;
           destination_account_id?: string | null;
           destination_amount?: number | null;
+          destination_base_amount?: number | null;
           fee_amount?: number | null;
           difference_category_id?: string | null;
           fee_category_id?: string | null;
@@ -1804,6 +1822,51 @@ export type Database = {
       };
     };
     Functions: {
+      apply_base_values: {
+        Args: { p_only_missing?: boolean; p_overrides?: Json };
+        Returns: number;
+      };
+      foreign_account_overview: {
+        Args: never;
+        Returns: {
+          account_id: string;
+          base_value: number;
+          converted: boolean;
+          currency_code: string;
+          missing: number;
+          units: number;
+        }[];
+      };
+      preview_base_values: {
+        Args: { p_overrides?: Json };
+        Returns: { after: number; before: number; kind: string; month: string; ref_id: string }[];
+      };
+      propose_base_values: {
+        Args: { p_overrides?: Json };
+        Returns: {
+          account_id: string;
+          amount: number;
+          base: number;
+          currency_code: string;
+          current_base: number;
+          current_dest_base: number;
+          current_source: string;
+          dest_base: number;
+          occurred_on: string;
+          source: string;
+          transaction_id: string;
+        }[];
+      };
+      suggest_base_amount: {
+        Args: {
+          p_account_id: string;
+          p_amount: number;
+          p_on: string;
+          p_skip?: string;
+          p_type: string;
+        };
+        Returns: { base: number; converted: boolean; source: string }[];
+      };
       ai_usage: {
         Args: { p_from: string; p_tz?: string; p_to: string };
         Returns: {
@@ -2176,12 +2239,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -2201,13 +2264,12 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -2226,13 +2288,12 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -2251,13 +2312,12 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -2268,13 +2328,12 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

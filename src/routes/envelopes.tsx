@@ -37,7 +37,7 @@ import {
   type Transaction,
   type CategoryMonthRow,
 } from "@/lib/finance";
-import { useFxRates, convert } from "@/lib/fx";
+import { baseAmount } from "@/lib/baseValues";
 import { MonthBudgetSummary } from "@/components/MonthBudgetSummary";
 import { ReallocateDialog } from "@/components/ReallocateDialog";
 import { SavingsHistoryCard } from "@/components/envelopes/SavingsHistoryCard";
@@ -269,48 +269,6 @@ function EnvelopesPage() {
     () => (accountsQ.data ?? []).some((a) => (a.currency_code ?? mainCode) !== mainCode),
     [accountsQ.data, mainCode],
   );
-  const fxQ = useFxRates(mainCode, hasForeign);
-
-  // Per-category, FX-converted spent_or_received in main currency. Only
-  // overrides DB rows when the category had at least one foreign-currency tx.
-  const convertedSpentByCat = React.useMemo(() => {
-    const m = new Map<string, { converted: number; hadForeign: boolean }>();
-    for (const t of txs) {
-      if (!t.category_id) continue;
-      const acc = accountById.get(t.source_account_id);
-      const code = acc?.currency_code ?? mainCode;
-      const raw = Number(t.amount);
-      // Sign matches `category_month_spending`: expense positive, income negative
-      const signed = t.type === "expense" ? raw : t.type === "income" ? -raw : 0;
-      let mainAmt: number;
-      if (code === mainCode) {
-        mainAmt = signed;
-      } else {
-        const c = convert(signed, code, mainCode, fxQ.data);
-        mainAmt = c ?? signed; // fall back to raw if FX not loaded yet
-      }
-      const cur = m.get(t.category_id) ?? { converted: 0, hadForeign: false };
-      cur.converted += mainAmt;
-      if (code !== mainCode) cur.hadForeign = true;
-      m.set(t.category_id, cur);
-    }
-    return m;
-  }, [txs, accountById, mainCode, fxQ.data]);
-
-  // Build effective rows: replace spent_or_received with converted total when foreign txs exist
-  const effectiveRows = React.useMemo(() => {
-    if (!hasForeign) return rows;
-    return rows.map((r) => {
-      const c = convertedSpentByCat.get(r.category_id);
-      if (!c?.hadForeign) return r;
-      // For income groups, category_month_spending stores income as positive;
-      // our convertedSpentByCat uses expense-positive convention. Flip sign back.
-      const signed = r.kind === "income" ? -c.converted : c.converted;
-      const allocated = Number(r.allocated);
-      const variance = r.kind === "income" ? signed - allocated : allocated - signed;
-      return { ...r, spent_or_received: signed, variance };
-    });
-  }, [rows, convertedSpentByCat, hasForeign]);
 
   const byCategory = new Map<string, Transaction[]>();
   txs.forEach((t) => {
@@ -388,9 +346,7 @@ function EnvelopesPage() {
       const kind = group?.kind === "income" ? "income" : "expense";
       let booked = 0;
       for (const t of own) {
-        const code = accountById.get(t.source_account_id)?.currency_code ?? mainCode;
-        const raw = Number(t.amount);
-        const amount = code === mainCode ? raw : (convert(raw, code, mainCode, fxQ.data) ?? raw);
+        const amount = baseAmount(t);
         if (kind === "income") booked += t.type === "income" ? amount : 0;
         else booked += t.type === "expense" ? amount : t.type === "income" ? -amount : 0;
       }
@@ -410,11 +366,11 @@ function EnvelopesPage() {
       });
     }
     return out;
-  }, [categoriesQ.data, groupsQ.data, txs, accountById, mainCode, fxQ.data]);
+  }, [categoriesQ.data, groupsQ.data, txs]);
   const overviewGroups = React.useMemo(
     () =>
       buildOverview({
-        rows: effectiveRows,
+        rows,
         archivedRows,
         groupKindById,
         pendingMap,
@@ -422,12 +378,12 @@ function EnvelopesPage() {
         balanceById,
         month: m,
       }),
-    [effectiveRows, archivedRows, groupKindById, pendingMap, monthLedgerQ.data, balanceById, m],
+    [rows, archivedRows, groupKindById, pendingMap, monthLedgerQ.data, balanceById, m],
   );
   const overviewSum = React.useMemo(() => overviewSummary(overviewGroups), [overviewGroups]);
   const plannedNet = React.useMemo(
-    () => computeMonthTotals(effectiveRows, pendingMap).plannedNet,
-    [effectiveRows, pendingMap],
+    () => computeMonthTotals(rows, pendingMap).plannedNet,
+    [rows, pendingMap],
   );
 
   // A monthly budget's leftover goes to its own target when one is set on it or its
@@ -500,12 +456,7 @@ function EnvelopesPage() {
         g.rows.map((r) => ({ id: r.id, kind: r.type === "spend" ? ("spend" as const) : r.type })),
       ),
       planOf: (id, month) => plans.get(cellId(id, month))?.amount,
-      txs: historyTxQ.data.map((t) => {
-        const code = accountById.get(t.source_account_id)?.currency_code ?? mainCode;
-        const amount =
-          code === mainCode ? t.amount : (convert(t.amount, code, mainCode, fxQ.data) ?? t.amount);
-        return { category_id: t.category_id, type: t.type, amount, occurred_on: t.occurred_on };
-      }),
+      txs: historyTxQ.data,
       savingsBalance: (id, ym) => savings.get(`${id}:${ym}`),
     });
   }, [
@@ -515,9 +466,6 @@ function EnvelopesPage() {
     categoriesQ.data,
     historyMonths,
     overviewGroups,
-    accountById,
-    mainCode,
-    fxQ.data,
   ]);
 
   return (
@@ -651,7 +599,7 @@ function EnvelopesPage() {
           <>
             {view !== "cards" && (
               <MonthBudgetSummary
-                rows={effectiveRows}
+                rows={rows}
                 pendingMap={pendingMap}
                 symbol={symbol}
                 monthLabel={format(month, "MMMM yyyy", { locale })}
