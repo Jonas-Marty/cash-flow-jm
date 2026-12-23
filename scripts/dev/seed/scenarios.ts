@@ -55,6 +55,7 @@ export function buildLeaScenarios(o: SeedOptions, out: Out) {
     { key: "ski", name: "Skiweekend Davos", emoji: "⛷️", funding: "holidays", budget: 600 },
     { key: "jura", name: "Velotour Jura", emoji: "🚵", funding: "holidays", budget: 300 },
     { key: "party", name: "Geburtstagsfest 30", emoji: "🎂", funding: "gifts", budget: 500 },
+    { key: "tuscany", name: "Toskana", emoji: "🍷", funding: "holidays", budget: 1000 },
   ];
   out.rows(
     "categories",
@@ -186,6 +187,37 @@ export function buildLeaScenarios(o: SeedOptions, out: Out) {
     }),
   ]);
   close("party", m(-4, 28));
+
+  // Back from the trip, not closed yet: cards in francs, cash in euros. 376
+  // francs bought 400 euros (0.94 each); 340 were spent and 60 are left, so the
+  // trip cost 612.40 + 340 × 0.94 = 932.00 francs. Scopes add up amounts without
+  // looking at the account's currency and show 952.40.
+  out.rows("transactions", [
+    {
+      ...tx("tuscanyCash", {
+        on: ago(41),
+        amount: 376,
+        from: "ubs",
+        desc: "Bancomat Euro Ferien",
+        note: "#toskana",
+      }),
+      type: "transfer",
+      destination_account_id: acc("eurCash"),
+      destination_amount: 400,
+    },
+  ]);
+  const tuscany = (key: string, on: string, from: string, amount: number, desc: string) =>
+    tx(`tuscany${key}`, { on, amount, from, cat: sc("tuscany"), desc, note: "#toskana" });
+  out.rows("transactions", [
+    tuscany("Card1", ago(40), "visa", 186.4, "Trenitalia Milano–Firenze"),
+    tuscany("Card2", ago(40), "visa", 248, "Agriturismo Il Poggio"),
+    tuscany("Card3", ago(38), "visa", 118, "Mietauto Siena"),
+    tuscany("Card4", ago(36), "visa", 60, "Enoteca Montalcino"),
+    tuscany("Cash1", ago(39), "eurCash", 96, "Trattoria da Mario"),
+    tuscany("Cash2", ago(38), "eurCash", 84.5, "Mercato Centrale"),
+    tuscany("Cash3", ago(37), "eurCash", 62, "Osteria Le Logge"),
+    tuscany("Cash4", ago(36), "eurCash", 97.5, "Kochkurs Montepulciano"),
+  ]);
   out.sql(
     `UPDATE public.settings SET active_scope_id = '${sc("wedding")}' WHERE user_id = '${uid}';`,
   );

@@ -528,6 +528,16 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-23 — Demo data: a trip paid in francs and euro cash
+
+- Lea's open scope *Toskana*: four card payments in francs, four cash payments
+  from the new account *Bargeld EUR*, filled by one transfer (CHF 376 for € 400).
+- **Known gap, left open:** envelopes and scopes add up `transactions.amount`
+  whatever the account's currency, so € 340 counts as CHF 340. The trip shows
+  CHF 952.40 instead of 932.00, and closing it takes that from *Ferien*. The
+  identity still closes, because `envelope_reconciliation` adds up the accounts
+  the same way; the difference sits in *Nicht zugeordnet*, under transfers.
+
 ### 2026-12-07 — Dev holds no production data
 
 - The prod copy on dev is retired (audit finding L1). `clone-prod-db.sh` now
