@@ -497,7 +497,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/edit/$id` | `src/routes/edit.$id.tsx` | The transaction form for an existing entry; `backTo` returns to the page it was opened from (e.g. `reconcile`). |
 | `/pending` | `src/routes/pending.tsx` | Tabs Offen / Offene IOUs / Abgelehnt / Bestätigt. The Offen table autosaves drafts and keeps each row's original for "Original wiederherstellen"; suggestions per §3.11. |
 | `/reconcile` | `src/routes/reconcile.tsx` | Account reconciliation against the bank: `?tab=` empty for Statements (`account_statements`, computed via `account_balances_as_of`), `history` for Verlauf (`AccountHistory`, `account_history`, day rows in `src/lib/accountHistory.ts`). |
-| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. |
+| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. `?import=` is the open import; line titles open the matched booking (`backTo=statements`). |
 | `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
 | `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
