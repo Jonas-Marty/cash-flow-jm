@@ -1994,7 +1994,7 @@ export interface AccountStatementWithDiff extends AccountStatement {
   diff: number; // statement - computed
 }
 
-const RECONCILE_CATEGORY_NAME = "Reconciliation adjustment";
+export const RECONCILE_CATEGORY_NAME = "Reconciliation adjustment";
 
 export async function fetchAccountStatements(accountId?: string): Promise<AccountStatement[]> {
   let q = supabase
@@ -2085,8 +2085,56 @@ async function ensureReconcileCategory(userId: string): Promise<string> {
   return ins.id as string;
 }
 
-export async function postCompensationForStatement(id: string): Promise<{
-  transaction_id: string;
+type CompensationTx = Pick<
+  Transaction,
+  | "occurred_on"
+  | "amount"
+  | "type"
+  | "category_id"
+  | "source_account_id"
+  | "destination_account_id"
+  | "destination_amount"
+>;
+
+/** How much a posted compensation moves the statement's computed balance. */
+export function compensationEffect(
+  tx: Omit<CompensationTx, "category_id">,
+  stmt: Pick<AccountStatement, "account_id" | "as_of">,
+): number {
+  if (tx.occurred_on > stmt.as_of) return 0;
+  let effect = 0;
+  if (tx.source_account_id === stmt.account_id) {
+    effect += tx.type === "income" ? Number(tx.amount) : -Number(tx.amount);
+  }
+  if (tx.type === "transfer" && tx.destination_account_id === stmt.account_id) {
+    effect += Number(tx.destination_amount ?? tx.amount);
+  }
+  return effect;
+}
+
+/** The compensation a statement already has, if any. */
+export async function fetchCompensation(txId: string): Promise<CompensationTx | null> {
+  const { data, error } = await supabase
+    .from("transactions")
+    .select(
+      "occurred_on, amount, type, category_id, source_account_id, destination_account_id, destination_amount",
+    )
+    .eq("id", txId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as CompensationTx | null;
+}
+
+/**
+ * Books a statement's difference, into `categoryId` (a category or an open
+ * scope) or, without one, into "Reconciliation adjustment". A compensation the
+ * statement already has is replaced, so the new one covers its amount as well.
+ */
+export async function postCompensationForStatement(
+  id: string,
+  opts: { categoryId?: string | null } = {},
+): Promise<{
+  transaction_id: string | null;
   diff: number;
 }> {
   const { data: s, error } = await supabase
@@ -2102,8 +2150,8 @@ export async function postCompensationForStatement(id: string): Promise<{
   if (!userId) throw new Error("Not authenticated");
 
   const computed = await fetchAccountBalanceAsOf(stmt.account_id, stmt.as_of);
-  const diff = Math.round((Number(stmt.statement_balance) - computed) * 100) / 100;
-  if (Math.abs(diff) < 0.005) {
+  const openDiff = Math.round((Number(stmt.statement_balance) - computed) * 100) / 100;
+  if (Math.abs(openDiff) < 0.005) {
     // Nothing to compensate — mark matched instead.
     await supabase
       .from("account_statements")
@@ -2112,13 +2160,31 @@ export async function postCompensationForStatement(id: string): Promise<{
     throw new Error("Balance already matches; marked as matched.");
   }
 
+  const categoryId = opts.categoryId || (await ensureReconcileCategory(userId));
+
   // If there's an existing comp tx, delete it first (trigger will reopen, but
-  // we're about to overwrite the row anyway).
+  // we're about to overwrite the row anyway). The computed balance still
+  // included it, so what it covered is missing again once it is gone.
+  let diff = openDiff;
   if (stmt.compensation_transaction_id) {
-    await supabase.from("transactions").delete().eq("id", stmt.compensation_transaction_id);
+    const previous = await fetchCompensation(stmt.compensation_transaction_id);
+    if (previous) diff = Math.round((openDiff + compensationEffect(previous, stmt)) * 100) / 100;
+    const { error: dErr } = await supabase
+      .from("transactions")
+      .delete()
+      .eq("id", stmt.compensation_transaction_id);
+    if (dErr) throw dErr;
+  }
+  if (Math.abs(diff) < 0.005) {
+    // Without the old compensation the balance is right: nothing left to book.
+    const { error: mErr } = await supabase
+      .from("account_statements")
+      .update({ status: "matched", compensation_transaction_id: null })
+      .eq("id", id);
+    if (mErr) throw mErr;
+    return { transaction_id: null, diff: 0 };
   }
 
-  const categoryId = await ensureReconcileCategory(userId);
   const type: TxType = diff > 0 ? "income" : "expense";
   const amount = Math.abs(diff);
 
