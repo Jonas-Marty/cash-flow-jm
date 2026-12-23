@@ -8,6 +8,7 @@ import type {
   StatementRef,
   UnmatchedAppTransaction,
 } from "@/lib/ai/statementTypes";
+import { normalizeStatementName } from "@/lib/statementName";
 import { resolveEndpoint } from "./ai.server";
 import {
   base64ToBytes,
@@ -21,7 +22,7 @@ import {
 } from "./statements.server";
 
 const IMPORT_COLS =
-  "id, account_id, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, model, match_window_days, created_at";
+  "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, model, match_window_days, created_at";
 
 export const STATEMENT_BUCKET = "statement-files";
 
@@ -120,6 +121,7 @@ export async function runStatementExtraction(
   userId: string,
   input: {
     account_id: string;
+    name?: string | null;
     file_name: string;
     file_base64: string;
     file_type?: string | null;
@@ -210,6 +212,7 @@ export async function runStatementExtraction(
     .insert({
       user_id: userId,
       account_id: input.account_id,
+      name: normalizeStatementName(input.name),
       file_name: input.file_name,
       file_source: fileSource,
       storage_path: storagePath,
@@ -372,7 +375,7 @@ export async function statementRefsFor(
   const { data, error } = await sb
     .from("statement_import_lines")
     .select(
-      "line_no, matched_transaction_id, statement_imports!inner(id, file_name, file_source, period_from, period_to)",
+      "line_no, matched_transaction_id, statement_imports!inner(id, name, file_name, file_source, period_from, period_to)",
     )
     .in("matched_transaction_id", transactionIds);
   if (error) throw new Error(error.message);
@@ -386,6 +389,7 @@ export async function statementRefsFor(
     out.push({
       transaction_id: r.matched_transaction_id,
       import_id: imp.id,
+      name: imp.name,
       file_name: imp.file_name,
       file_source: imp.file_source,
       period_from: imp.period_from,

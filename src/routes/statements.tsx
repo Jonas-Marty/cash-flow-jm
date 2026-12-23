@@ -33,12 +33,14 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/DatePicker";
 import { StatementDocButton } from "@/components/StatementDocLink";
+import { StatementNameEditor } from "@/components/statements/StatementNameEditor";
 import { StatementLineTable } from "@/components/statements/StatementLineTable";
 import { NextcloudFilePicker, type PickedFile } from "@/components/NextcloudFilePicker";
 import { getNextcloudStatus } from "@/utils/nextcloud.functions";
 
 import { useI18n } from "@/i18n";
 import { fetchAccounts, fmtMoney } from "@/lib/finance";
+import { STATEMENT_NAME_MAX, statementName } from "@/lib/statementName";
 import {
   deleteStatementImport,
   extractStatement,
@@ -150,6 +152,7 @@ function StatementsPage() {
   const importsQ = useQuery({ queryKey: ["statement_imports"], queryFn: () => listFn() });
 
   const [accountId, setAccountId] = React.useState<string>("");
+  const [name, setName] = React.useState("");
   const [invert, setInvert] = React.useState(false);
   const [windowDays, setWindowDays] = React.useState(3);
   const [file, setFile] = React.useState<File | null>(null);
@@ -181,6 +184,7 @@ function StatementsPage() {
         return extractNcFn({
           data: {
             account_id: accountId,
+            name,
             path: ncFile.path,
             file_id: ncFile.file_id,
             invert_amounts: invert,
@@ -193,6 +197,7 @@ function StatementsPage() {
       return extractFn({
         data: {
           account_id: accountId,
+          name,
           file_name: file.name,
           file_base64,
           file_type: file.type || null,
@@ -202,6 +207,7 @@ function StatementsPage() {
       });
     },
     onSuccess: (res) => {
+      setName("");
       setFile(null);
       setNcFile(null);
       setFileInputKey((k) => k + 1);
@@ -408,6 +414,20 @@ function StatementsPage() {
                 }}
               />
             </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label className="text-xs" htmlFor="statement-name">
+                {t("statements.field.name")}{" "}
+                <span className="text-muted-foreground">{t("common.optional")}</span>
+              </Label>
+              <Input
+                id="statement-name"
+                value={name}
+                maxLength={STATEMENT_NAME_MAX}
+                placeholder={ncFile?.name ?? file?.name ?? t("statements.field.name_placeholder")}
+                onChange={(e) => setName(e.target.value)}
+                className="h-9"
+              />
+            </div>
             <div className="space-y-1">
               <Label className="text-xs">{t("statements.field.window")}</Label>
               <Input
@@ -447,7 +467,7 @@ function StatementsPage() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{t("statements.list.title")}</CardTitle>
@@ -461,7 +481,7 @@ function StatementsPage() {
                   }`}
                 >
                   <button className="min-w-0 flex-1 text-left" onClick={() => setActiveId(imp.id)}>
-                    <div className="truncate font-medium">{imp.file_name}</div>
+                    <div className="truncate font-medium">{statementName(imp)}</div>
                     <div className="truncate text-xs text-muted-foreground">
                       {imp.period_from ?? "?"} – {imp.period_to ?? "?"}
                     </div>
@@ -504,8 +524,9 @@ function StatementsPage() {
             )}
             {detail && (
               <>
+                <StatementNameEditor key={detail.import.id} imp={detail.import} />
                 <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3 text-sm">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Label className="text-xs">{t("statements.detail.period")}</Label>
                     <DatePicker
                       className="w-[190px]"

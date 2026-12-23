@@ -497,7 +497,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/edit/$id` | `src/routes/edit.$id.tsx` | The transaction form for an existing entry; `backTo` returns to the page it was opened from (e.g. `reconcile`). |
 | `/pending` | `src/routes/pending.tsx` | Tabs Offen / Offene IOUs / Abgelehnt / Bestätigt. The Offen table autosaves drafts and keeps each row's original for "Original wiederherstellen"; suggestions per §3.11. |
 | `/reconcile` | `src/routes/reconcile.tsx` | Account reconciliation against the bank: `?tab=` empty for Statements (`account_statements`, computed via `account_balances_as_of`), `history` for Verlauf (`AccountHistory`, `account_history`, day rows in `src/lib/accountHistory.ts`). |
-| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. |
+| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. An import shows `statement_imports.name`, or `file_name` while that is NULL (`statementName()`). |
 | `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
 | `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
@@ -527,6 +527,13 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-12-23 — Statement imports can be named
+
+- `statement_imports.name` (nullable) is set in the import form or later with
+  the pencil on the opened import. NULL shows the file name, and saving a blank
+  name goes back to NULL. `file_name` itself never changes: it still says which
+  document was read.
 
 ### 2026-12-07 — Dev holds no production data
 
