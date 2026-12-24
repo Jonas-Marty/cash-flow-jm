@@ -37,6 +37,8 @@ Matching is done in code, not by the AI:
 - **Ignored** — rows you marked irrelevant (fees you don't track, carry-forwards).
 - **Not on the statement** — transactions in the app inside the statement period that the statement does not contain: typically a duplicate, a wrong date, or a booking on the wrong account.
 
+Clicking an underlined title opens the transaction behind it to view or edit; saving and cancelling both return to the same statement. Missing and ignored rows have no transaction.
+
 ## What is sent to my AI provider? [#what-is-sent-to-my-ai-provider]
 
 It depends on the file type. **CSV and TSV are read entirely locally — nothing reaches a provider at all.** For a PDF, the embedded text layer is extracted and sent in chunks; for an image, the picture itself.
