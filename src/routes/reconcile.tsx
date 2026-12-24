@@ -40,10 +40,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { ChipPicker } from "@/components/ChipPicker";
 import { DateInput } from "@/components/DateInput";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AccountHistory } from "@/components/reconcile/AccountHistory";
 import { useI18n } from "@/i18n";
+import { useActiveScopeId } from "@/lib/activeScope";
+import { sortByPinAndScore } from "@/lib/usageScoring";
 import { AttachmentsSection } from "@/components/AttachmentsSection";
 import { type DraftAttachment } from "@/components/AttachmentsSection";
 import { Markdown } from "@/components/Markdown";
@@ -52,6 +55,10 @@ import {
   fetchAccounts,
   fetchAccountStatements,
   fetchAccountBalanceAsOf,
+  fetchCategories,
+  fetchCompensation,
+  compensationEffect,
+  RECONCILE_CATEGORY_NAME,
   upsertAccountStatement,
   matchStatement,
   postCompensationForStatement,
@@ -111,12 +118,9 @@ function ReconcileRoute() {
 
   const [addOpen, setAddOpen] = React.useState(false);
 
+  // A compensation moves balances, budgets and scopes alike.
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["account_statements"] });
-    qc.invalidateQueries({ queryKey: ["account_balance_as_of"] });
-    qc.invalidateQueries({ queryKey: ["account_balances"] });
-    qc.invalidateQueries({ queryKey: ["account_balances_as_of"] });
-    qc.invalidateQueries({ queryKey: ["transactions"] });
+    qc.invalidateQueries();
   };
 
   return (
@@ -254,12 +258,14 @@ function StatementRow({
     }
   };
 
-  const doCompensate = async () => {
+  const doCompensate = async (categoryId: string | null) => {
     setBusy("comp");
     try {
-      const res = await postCompensationForStatement(s.id);
+      const res = await postCompensationForStatement(s.id, { categoryId });
       toast.success(
-        t("reconcile.toast.compensated", { amount: fmtMoney(Math.abs(res.diff), sym) }),
+        res.transaction_id
+          ? t("reconcile.toast.compensated", { amount: fmtMoney(Math.abs(res.diff), sym) })
+          : t("reconcile.toast.matched"),
       );
       onChanged();
     } catch (e) {
@@ -370,33 +376,134 @@ function StatementRow({
         </AlertDialog>
       </div>
 
-      <Dialog open={confirmComp} onOpenChange={setConfirmComp}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("reconcile.comp.title")}</DialogTitle>
-            <DialogDescription>
-              {t("reconcile.comp.body", {
-                type: diff > 0 ? t("reconcile.comp.income") : t("reconcile.comp.expense"),
-                amount: fmtMoney(Math.abs(diff), sym),
-                date: s.as_of,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmComp(false)}
-              disabled={busy === "comp"}
-            >
-              {t("common.cancel")}
-            </Button>
-            <Button onClick={doCompensate} disabled={busy === "comp"}>
-              {busy === "comp" ? t("common.saving") : t("reconcile.comp.confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CompensateDialog
+        s={s}
+        sym={sym}
+        diff={diff}
+        open={confirmComp}
+        onOpenChange={setConfirmComp}
+        busy={busy === "comp"}
+        onConfirm={doCompensate}
+      />
     </div>
+  );
+}
+
+/** Stands for "Reconciliation adjustment", which may not exist yet. */
+const DEFAULT_TARGET = "default";
+
+function CompensateDialog({
+  s,
+  sym,
+  diff,
+  open,
+  onOpenChange,
+  busy,
+  onConfirm,
+}: {
+  s: AccountStatement;
+  sym: string;
+  diff: number;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  busy: boolean;
+  /** null books into "Reconciliation adjustment". */
+  onConfirm: (categoryId: string | null) => void;
+}) {
+  const { t } = useI18n();
+  const categoriesQ = useQuery({
+    queryKey: ["categories"],
+    queryFn: fetchCategories,
+    enabled: open,
+  });
+  const [activeScopeId] = useActiveScopeId();
+  const previousId = s.compensation_transaction_id;
+  const previousQ = useQuery({
+    queryKey: ["transactions", "compensation", previousId],
+    queryFn: () => fetchCompensation(previousId!),
+    enabled: open && !!previousId,
+  });
+  const previous = previousId ? (previousQ.data ?? null) : null;
+
+  // Open scopes come first (the active one leading): after a trip they are
+  // where the missing cash belongs. Closed ones stay out, as in the form.
+  const items = React.useMemo(() => {
+    const all = categoriesQ.data ?? [];
+    const fallbackCat = all.find((c) => c.name === RECONCILE_CATEGORY_NAME);
+    const usable = all.filter((c) => !c.archived && !c.closed_at && c.id !== fallbackCat?.id);
+    const scopes = usable
+      .filter((c) => c.is_scope)
+      .sort((a, b) => Number(b.id === activeScopeId) - Number(a.id === activeScopeId));
+    const rest = sortByPinAndScore(
+      usable.filter((c) => !c.is_scope),
+      new Map(),
+    );
+    return [
+      { ...fallbackCat, id: DEFAULT_TARGET, name: RECONCILE_CATEGORY_NAME },
+      ...scopes,
+      ...rest,
+    ];
+  }, [categoriesQ.data, activeScopeId]);
+
+  const [picked, setPicked] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!open) setPicked(null);
+  }, [open]);
+  // A replacement stays where the earlier compensation was booked.
+  const previousTarget = items.find((i) => i.id === previous?.category_id)?.id;
+  const target = picked ?? previousTarget ?? DEFAULT_TARGET;
+
+  const total = Math.round((diff + (previous ? compensationEffect(previous, s) : 0)) * 100) / 100;
+  const nothingLeft = Math.abs(total) < 0.005;
+  const loading = categoriesQ.isLoading || (!!previousId && previousQ.isLoading);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("reconcile.comp.title")}</DialogTitle>
+          <DialogDescription>
+            {loading
+              ? t("common.loading")
+              : nothingLeft
+                ? t("reconcile.comp.removes")
+                : t("reconcile.comp.body", {
+                    type: total > 0 ? t("reconcile.comp.income") : t("reconcile.comp.expense"),
+                    amount: fmtMoney(Math.abs(total), sym),
+                    date: s.as_of,
+                  })}
+            {!loading && !nothingLeft && previous && ` ${t("reconcile.comp.replaces")}`}
+          </DialogDescription>
+        </DialogHeader>
+        {!loading && !nothingLeft && (
+          <div className="min-w-0 space-y-2">
+            <Label>{t("reconcile.comp.target")}</Label>
+            <ChipPicker
+              items={items}
+              value={target}
+              onChange={setPicked}
+              desktopTopN={12}
+              moreLabel={t("picker.more")}
+              searchPlaceholder={t("picker.search")}
+              emptyLabel={t("picker.no_match")}
+            />
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            onClick={() => onConfirm(target === DEFAULT_TARGET ? null : target)}
+            disabled={busy || loading}
+          >
+            {busy
+              ? t("common.saving")
+              : t(nothingLeft ? "reconcile.comp.remove" : "reconcile.comp.confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

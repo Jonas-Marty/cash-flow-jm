@@ -102,7 +102,7 @@ Hier prüfst du, ob die App für ein Konto denselben Saldo kennt wie deine Bank.
 
 **Auszüge** listet die Bank-Salden, die du mit **Auszug erfassen** eingetragen hast (Konto, Datum, Saldo laut Auszug, optional Notiz und Anhänge) oder die über die API kamen. Jede Zeile zeigt den Saldo laut Auszug, den **berechneten** Saldo der App am selben Tag und die **Differenz**.
 - Ist die Differenz null, schliesst **Als abgeglichen markieren** den Auszug ab.
-- Bleibt eine Differenz, die du nicht findest, legt **Ausgleichsbuchung** eine Einnahme oder Ausgabe über genau diesen Betrag am Datum des Auszugs an, in der Kategorie *Reconciliation adjustment*. Löschst du den Auszug später, fragt die App, ob die Ausgleichsbuchung bleiben soll.
+- Bleibt eine Differenz, die du nicht findest, legt **Ausgleichsbuchung** eine Einnahme oder Ausgabe über genau diesen Betrag am Datum des Auszugs an, in der Kategorie *Reconciliation adjustment* oder in einer Kategorie oder einem offenen Scope deiner Wahl. So landet zum Beispiel das Bargeld, das nach den Ferien fehlt, im Scope der Reise. Buchst du später nochmals aus, ersetzt die neue Ausgleichsbuchung die alte. Löschst du den Auszug später, fragt die App, ob die Ausgleichsbuchung bleiben soll.
 - Der berechnete Saldo zählt hier auch fällige, noch nicht gebuchte wiederkehrende Buchungen mit. Der *Verlauf* zählt nur gebuchte, deshalb können die beiden am selben Tag auseinanderliegen.
 
 **Verlauf** zeigt die **Tagessalden** eines Kontos: eine Zeile pro Tag mit Buchungen, nicht verbuchten Posten oder einem erfassten Auszug, neueste zuerst, 60 Tage auf einmal. **Ältere laden** holt die nächsten 60, ganz unten steht der Anfangssaldo.
