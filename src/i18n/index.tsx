@@ -1822,8 +1822,12 @@ const de: Dict = {
   "reconcile.add.note": "Notiz",
   "reconcile.add.invalid_amount": "Ungültiger Betrag",
   "reconcile.comp.title": "Ausgleichsbuchung erstellen?",
-  "reconcile.comp.body":
-    "Es wird eine {type} über {amount} am {date} in der Kategorie ‚Reconciliation adjustment‘ angelegt.",
+  "reconcile.comp.body": "Es wird eine {type} über {amount} am {date} angelegt.",
+  "reconcile.comp.replaces": "Sie ersetzt die bisherige Ausgleichsbuchung dieses Auszugs.",
+  "reconcile.comp.removes":
+    "Ohne die bisherige Ausgleichsbuchung stimmt der Saldo. Sie wird gelöscht, eine neue braucht es nicht.",
+  "reconcile.comp.remove": "Ausgleichsbuchung löschen",
+  "reconcile.comp.target": "Kategorie oder Scope",
   "reconcile.comp.income": "Einnahme",
   "reconcile.comp.expense": "Ausgabe",
   "reconcile.comp.confirm": "Buchen",
@@ -3793,8 +3797,12 @@ const en: Dict = {
   "reconcile.add.note": "Note",
   "reconcile.add.invalid_amount": "Invalid amount",
   "reconcile.comp.title": "Post compensation transaction?",
-  "reconcile.comp.body":
-    "Will create an {type} of {amount} on {date} in the ‘Reconciliation adjustment’ category.",
+  "reconcile.comp.body": "Will create an {type} of {amount} on {date}.",
+  "reconcile.comp.replaces": "It replaces this statement's earlier compensation.",
+  "reconcile.comp.removes":
+    "Without the earlier compensation the balance matches. It will be deleted; no new one is needed.",
+  "reconcile.comp.remove": "Delete compensation",
+  "reconcile.comp.target": "Category or scope",
   "reconcile.comp.income": "income",
   "reconcile.comp.expense": "expense",
   "reconcile.comp.confirm": "Post",

@@ -1,6 +1,6 @@
 import { amountToInput } from "@/lib/amountInput";
 import * as React from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -160,12 +160,17 @@ function StatementsPage() {
   const [ncFile, setNcFile] = React.useState<PickedFile | null>(null);
   const [ncOpen, setNcOpen] = React.useState(false);
   const [fileInputKey, setFileInputKey] = React.useState(0);
-  const [activeId, setActiveId] = React.useState<string | null>(null);
-  const search = Route.useSearch();
-
-  React.useEffect(() => {
-    if (search.import) setActiveId(search.import);
-  }, [search.import]);
+  const navigate = useNavigate();
+  // The open import lives in the URL, so the browser's back button returns to it
+  // from a transaction opened here.
+  const activeId = Route.useSearch().import ?? null;
+  const setActiveId = (id: string | null) =>
+    navigate({
+      to: "/statements",
+      search: id ? { import: id } : {},
+      replace: true,
+      resetScroll: false,
+    });
 
   React.useEffect(() => {
     if (!accountId && accounts.length > 0) setAccountId(accounts[0].id);
@@ -260,6 +265,20 @@ function StatementsPage() {
     return search;
   }
 
+  /** Title that opens a booking for editing; saving or cancelling returns to this import. */
+  function txTitle(txId: string, title: string) {
+    return (
+      <Link
+        to="/edit/$id"
+        params={{ id: txId }}
+        search={{ back: { import: activeId }, backTo: "statements" }}
+        className="underline decoration-dotted underline-offset-2 hover:decoration-solid"
+      >
+        {title}
+      </Link>
+    );
+  }
+
   function renderLine(l: StatementLine) {
     const m = l.matched_transaction_id ? detail?.matched[l.matched_transaction_id] : null;
     return (
@@ -274,7 +293,11 @@ function StatementsPage() {
             </span>
             <StatusBadge line={l} t={t} />
           </div>
-          <div className="break-words text-sm font-medium">{l.description || "—"}</div>
+          <div className="break-words text-sm font-medium">
+            {l.matched_transaction_id
+              ? txTitle(l.matched_transaction_id, l.description || "—")
+              : l.description || "—"}
+          </div>
           {l.match_status === "unmatched" &&
             (l.suggested_description ||
               l.suggested_category_id ||
@@ -710,14 +733,20 @@ function StatementsPage() {
                         >
                           <div className="min-w-0">
                             <div className="text-xs text-muted-foreground">{e.occurred_on}</div>
-                            <div className="break-words text-sm">{e.description || "—"}</div>
+                            <div className="break-words text-sm">
+                              {txTitle(e.transaction_id, e.description || "—")}
+                            </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold">
                               {fmtMoney(e.amount, symbol)}
                             </span>
                             <Button asChild size="sm" variant="outline">
-                              <Link to="/edit/$id" params={{ id: e.transaction_id }}>
+                              <Link
+                                to="/edit/$id"
+                                params={{ id: e.transaction_id }}
+                                search={{ back: { import: activeId }, backTo: "statements" }}
+                              >
                                 {t("statements.action.open")}
                               </Link>
                             </Button>

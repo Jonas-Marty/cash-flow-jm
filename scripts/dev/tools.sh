@@ -14,10 +14,10 @@ IMAGE="${TOOLS_IMAGE:-cash-flow-tools:local}"
 
 if [ "${1:-}" = "--build" ]; then
   shift
-  docker build -t "$IMAGE" "$REPO/docker/tools"
+  docker build -t "$IMAGE" "$REPO/docker/tools" >&2
 elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  printf '\033[36m==>\033[0m building %s (first run, this pulls ~2 GB)\n' "$IMAGE"
-  docker build -t "$IMAGE" "$REPO/docker/tools"
+  printf '\033[36m==>\033[0m building %s (first run, this pulls ~2 GB)\n' "$IMAGE" >&2
+  docker build -t "$IMAGE" "$REPO/docker/tools" >&2
 fi
 
 tty_flags=()

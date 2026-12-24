@@ -39,6 +39,8 @@ Der Abgleich passiert im Code, nicht in der KI:
 - **Ignoriert** — Zeilen, die du als irrelevant markiert hast (Gebühren, Saldovorträge).
 - **Nicht im Auszug** — Buchungen in der App im Auszugszeitraum, die der Auszug nicht enthält: meist Duplikat, falsches Datum oder falsches Konto.
 
+Ein Klick auf den unterstrichenen Titel öffnet die Buchung dahinter zum Ansehen oder Bearbeiten; Speichern und Abbrechen führen zum selben Auszug zurück. Fehlende und ignorierte Zeilen haben keine Buchung.
+
 ## Was wird an den KI-Provider gesendet? [#what-is-sent-to-my-ai-provider]
 
 Das hängt vom Dateityp ab. **CSV und TSV werden vollständig lokal gelesen — dabei geht gar nichts an einen Provider.** Bei einem PDF wird die enthaltene Textebene ausgelesen und in Stücken verschickt; bei einem Bild das Bild selbst.

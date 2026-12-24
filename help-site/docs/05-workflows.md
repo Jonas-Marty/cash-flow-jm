@@ -45,7 +45,7 @@ Die Kategorie der Einnahme ergibt sich aus diesen Entscheidungen; betreffen sie 
 4. Sonst in den Tab **Verlauf** wechseln. Der rote Balken zeigt den ersten Tag, an dem die Bank abweicht. Erfasse dafür ruhig auch ältere Salden aus dem E-Banking: Je mehr Tage einen Auszug haben, desto genauer grenzt der Balken den Fehler ein.
 5. Den Tag aufklappen und die Buchungen mit der Bank vergleichen. Typisch sind eine fehlende Buchung, ein falscher Betrag, ein falsches Datum oder ein falsches Konto. Steht ein ⚠ da, ist etwas noch nicht gebucht: eine offene Bestätigung unter *Offen* oder ein fälliger Dauerauftrag.
 6. Buchung öffnen, korrigieren, speichern. Du landest wieder im Verlauf und siehst, ob die Zeile jetzt *Stimmt*.
-7. Findest du die Differenz nicht, bucht **Ausgleichsbuchung** im Tab *Auszüge* sie als eigene Buchung, damit es ab dort wieder stimmt.
+7. Findest du die Differenz nicht, bucht **Ausgleichsbuchung** im Tab *Auszüge* sie als eigene Buchung, auf Wunsch in eine Kategorie oder einen Scope, damit es ab dort wieder stimmt.
 
 ## Wiederkehrende Rechnungen [#recurring-bills]
 
