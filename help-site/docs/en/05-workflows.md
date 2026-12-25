@@ -45,7 +45,7 @@ The income's category follows from these choices; if they involve different cate
 4. Otherwise switch to the **History** tab. The red bar shows the first day where the bank differs. Feel free to record older balances from your e-banking as well: the more days have a statement, the closer the bar narrows the mistake down.
 5. Expand that day and compare its bookings with the bank. Typical causes are a missing booking, a wrong amount, a wrong date or the wrong account. A ⚠ means something is not posted yet: a pending confirmation under *Pending* or a due standing order.
 6. Open the booking, fix it, save. You land back on History and see whether the row now says *Matches*.
-7. If you can't find the difference, **Post compensation** on the *Statements* tab books it as its own entry, so the account matches from there on.
+7. If you can't find the difference, **Post compensation** on the *Statements* tab books it as its own entry, in a category or scope if you like, so the account matches from there on.
 
 ## Recurring bills [#recurring-bills]
 

@@ -1,6 +1,6 @@
 import { amountToInput } from "@/lib/amountInput";
 import * as React from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -33,12 +33,14 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/DatePicker";
 import { StatementDocButton } from "@/components/StatementDocLink";
+import { StatementNameEditor } from "@/components/statements/StatementNameEditor";
 import { StatementLineTable } from "@/components/statements/StatementLineTable";
 import { NextcloudFilePicker, type PickedFile } from "@/components/NextcloudFilePicker";
 import { getNextcloudStatus } from "@/utils/nextcloud.functions";
 
 import { useI18n } from "@/i18n";
 import { fetchAccounts, fmtMoney } from "@/lib/finance";
+import { STATEMENT_NAME_MAX, statementName } from "@/lib/statementName";
 import {
   deleteStatementImport,
   extractStatement,
@@ -150,6 +152,7 @@ function StatementsPage() {
   const importsQ = useQuery({ queryKey: ["statement_imports"], queryFn: () => listFn() });
 
   const [accountId, setAccountId] = React.useState<string>("");
+  const [name, setName] = React.useState("");
   const [invert, setInvert] = React.useState(false);
   const [windowDays, setWindowDays] = React.useState(3);
   const [file, setFile] = React.useState<File | null>(null);
@@ -157,12 +160,17 @@ function StatementsPage() {
   const [ncFile, setNcFile] = React.useState<PickedFile | null>(null);
   const [ncOpen, setNcOpen] = React.useState(false);
   const [fileInputKey, setFileInputKey] = React.useState(0);
-  const [activeId, setActiveId] = React.useState<string | null>(null);
-  const search = Route.useSearch();
-
-  React.useEffect(() => {
-    if (search.import) setActiveId(search.import);
-  }, [search.import]);
+  const navigate = useNavigate();
+  // The open import lives in the URL, so the browser's back button returns to it
+  // from a transaction opened here.
+  const activeId = Route.useSearch().import ?? null;
+  const setActiveId = (id: string | null) =>
+    navigate({
+      to: "/statements",
+      search: id ? { import: id } : {},
+      replace: true,
+      resetScroll: false,
+    });
 
   React.useEffect(() => {
     if (!accountId && accounts.length > 0) setAccountId(accounts[0].id);
@@ -181,6 +189,7 @@ function StatementsPage() {
         return extractNcFn({
           data: {
             account_id: accountId,
+            name,
             path: ncFile.path,
             file_id: ncFile.file_id,
             invert_amounts: invert,
@@ -193,6 +202,7 @@ function StatementsPage() {
       return extractFn({
         data: {
           account_id: accountId,
+          name,
           file_name: file.name,
           file_base64,
           file_type: file.type || null,
@@ -202,6 +212,7 @@ function StatementsPage() {
       });
     },
     onSuccess: (res) => {
+      setName("");
       setFile(null);
       setNcFile(null);
       setFileInputKey((k) => k + 1);
@@ -254,6 +265,20 @@ function StatementsPage() {
     return search;
   }
 
+  /** Title that opens a booking for editing; saving or cancelling returns to this import. */
+  function txTitle(txId: string, title: string) {
+    return (
+      <Link
+        to="/edit/$id"
+        params={{ id: txId }}
+        search={{ back: { import: activeId }, backTo: "statements" }}
+        className="underline decoration-dotted underline-offset-2 hover:decoration-solid"
+      >
+        {title}
+      </Link>
+    );
+  }
+
   function renderLine(l: StatementLine) {
     const m = l.matched_transaction_id ? detail?.matched[l.matched_transaction_id] : null;
     return (
@@ -268,7 +293,11 @@ function StatementsPage() {
             </span>
             <StatusBadge line={l} t={t} />
           </div>
-          <div className="break-words text-sm font-medium">{l.description || "—"}</div>
+          <div className="break-words text-sm font-medium">
+            {l.matched_transaction_id
+              ? txTitle(l.matched_transaction_id, l.description || "—")
+              : l.description || "—"}
+          </div>
           {l.match_status === "unmatched" &&
             (l.suggested_description ||
               l.suggested_category_id ||
@@ -408,6 +437,20 @@ function StatementsPage() {
                 }}
               />
             </div>
+            <div className="space-y-1 sm:col-span-2">
+              <Label className="text-xs" htmlFor="statement-name">
+                {t("statements.field.name")}{" "}
+                <span className="text-muted-foreground">{t("common.optional")}</span>
+              </Label>
+              <Input
+                id="statement-name"
+                value={name}
+                maxLength={STATEMENT_NAME_MAX}
+                placeholder={ncFile?.name ?? file?.name ?? t("statements.field.name_placeholder")}
+                onChange={(e) => setName(e.target.value)}
+                className="h-9"
+              />
+            </div>
             <div className="space-y-1">
               <Label className="text-xs">{t("statements.field.window")}</Label>
               <Input
@@ -447,7 +490,7 @@ function StatementsPage() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{t("statements.list.title")}</CardTitle>
@@ -461,7 +504,7 @@ function StatementsPage() {
                   }`}
                 >
                   <button className="min-w-0 flex-1 text-left" onClick={() => setActiveId(imp.id)}>
-                    <div className="truncate font-medium">{imp.file_name}</div>
+                    <div className="truncate font-medium">{statementName(imp)}</div>
                     <div className="truncate text-xs text-muted-foreground">
                       {imp.period_from ?? "?"} – {imp.period_to ?? "?"}
                     </div>
@@ -504,8 +547,9 @@ function StatementsPage() {
             )}
             {detail && (
               <>
+                <StatementNameEditor key={detail.import.id} imp={detail.import} />
                 <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3 text-sm">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Label className="text-xs">{t("statements.detail.period")}</Label>
                     <DatePicker
                       className="w-[190px]"
@@ -689,14 +733,20 @@ function StatementsPage() {
                         >
                           <div className="min-w-0">
                             <div className="text-xs text-muted-foreground">{e.occurred_on}</div>
-                            <div className="break-words text-sm">{e.description || "—"}</div>
+                            <div className="break-words text-sm">
+                              {txTitle(e.transaction_id, e.description || "—")}
+                            </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold">
                               {fmtMoney(e.amount, symbol)}
                             </span>
                             <Button asChild size="sm" variant="outline">
-                              <Link to="/edit/$id" params={{ id: e.transaction_id }}>
+                              <Link
+                                to="/edit/$id"
+                                params={{ id: e.transaction_id }}
+                                search={{ back: { import: activeId }, backTo: "statements" }}
+                              >
                                 {t("statements.action.open")}
                               </Link>
                             </Button>

@@ -76,6 +76,7 @@ import {
 import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useProgressiveCount } from "@/hooks/use-progressive-count";
 import { useStableCallback } from "@/hooks/use-stable-callback";
+import { statementName } from "@/lib/statementName";
 import { buildCardUnits, groupUnitsByDate } from "@/lib/transactionsView";
 import { SearchBox } from "@/components/transactions/SearchBox";
 import { tokenize, normalize, parseLooseNumber } from "@/lib/highlight";
@@ -197,7 +198,7 @@ function TransactionsPage() {
       const { data, error } = await supabase
         .from("statement_import_lines")
         .select(
-          "matched_transaction_id, line_no, statement_imports!inner(id, file_name, file_source)",
+          "matched_transaction_id, line_no, statement_imports!inner(id, name, file_name, file_source)",
         )
         .not("matched_transaction_id", "is", null);
       if (error) throw error;
@@ -207,7 +208,7 @@ function TransactionsPage() {
         if (!imp || m[r.matched_transaction_id]) continue;
         m[r.matched_transaction_id] = {
           importId: imp.id,
-          fileName: imp.file_name,
+          name: statementName(imp),
           hasDoc: imp.file_source !== "none",
         };
       }

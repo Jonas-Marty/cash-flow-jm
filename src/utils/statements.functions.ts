@@ -8,6 +8,7 @@ import type {
   StatementLine,
   StatementRef,
 } from "@/lib/ai/statementTypes";
+import { STATEMENT_NAME_MAX, normalizeStatementName } from "@/lib/statementName";
 
 export const listStatementImports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -15,7 +16,7 @@ export const listStatementImports = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("statement_imports")
       .select(
-        "id, account_id, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, model, match_window_days, created_at",
+        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, model, match_window_days, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(50);
@@ -37,6 +38,7 @@ export const extractStatement = createServerFn({ method: "POST" })
     z
       .object({
         account_id: z.string().uuid(),
+        name: z.string().max(STATEMENT_NAME_MAX).nullable().optional(),
         file_name: z.string().max(200).default("statement.pdf"),
         file_base64: z.string().min(100),
         file_type: z.string().max(100).nullable().optional(),
@@ -75,6 +77,7 @@ export const extractStatementFromNextcloud = createServerFn({ method: "POST" })
     z
       .object({
         account_id: z.string().uuid(),
+        name: z.string().max(STATEMENT_NAME_MAX).nullable().optional(),
         path: z.string().min(1).max(1000),
         file_id: z
           .string()
@@ -94,6 +97,7 @@ export const extractStatementFromNextcloud = createServerFn({ method: "POST" })
     const file = await downloadFile(context.userId, data.path);
     const res = await runStatementExtraction(context.supabase, context.userId, {
       account_id: data.account_id,
+      name: data.name,
       file_name: file.name.slice(0, 200),
       file_base64: Buffer.from(file.bytes).toString("base64"),
       file_type: file.mime,
@@ -165,6 +169,25 @@ export const resolveStatementLine = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ line: StatementLine }> => {
     const { applyLineDecision } = await import("./statements.detail.server");
     return applyLineDecision(context.supabase, data);
+  });
+
+/** Name an import; a blank name clears it, so the file name shows again. */
+export const renameStatementImport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({ id: z.string().uuid(), name: z.string().max(STATEMENT_NAME_MAX).nullable() })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<{ name: string | null }> => {
+    const { data: row, error } = await context.supabase
+      .from("statement_imports")
+      .update({ name: normalizeStatementName(data.name) })
+      .eq("id", data.id)
+      .select("name")
+      .single();
+    if (error) throw new Error(error.message);
+    return { name: row.name };
   });
 
 export const deleteStatementImport = createServerFn({ method: "POST" })

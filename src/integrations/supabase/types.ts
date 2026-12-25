@@ -1304,6 +1304,7 @@ export type Database = {
           id: string;
           match_window_days: number;
           model: string | null;
+          name: string | null;
           period_from: string | null;
           period_to: string | null;
           status: string;
@@ -1323,6 +1324,7 @@ export type Database = {
           id?: string;
           match_window_days?: number;
           model?: string | null;
+          name?: string | null;
           period_from?: string | null;
           period_to?: string | null;
           status?: string;
@@ -1342,6 +1344,7 @@ export type Database = {
           id?: string;
           match_window_days?: number;
           model?: string | null;
+          name?: string | null;
           period_from?: string | null;
           period_to?: string | null;
           status?: string;

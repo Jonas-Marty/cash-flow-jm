@@ -23,6 +23,8 @@ export interface StatementLine {
 export interface StatementImport {
   id: string;
   account_id: string;
+  /** The user's own name for the import; null shows file_name (see statementName). */
+  name: string | null;
   file_name: string;
   /** Where the source document lives: none | internal | nextcloud | external. */
   file_source: string;
@@ -60,6 +62,7 @@ export interface StatementImportDetail {
 export interface StatementRef {
   transaction_id: string;
   import_id: string;
+  name: string | null;
   file_name: string;
   file_source: string;
   period_from: string | null;
