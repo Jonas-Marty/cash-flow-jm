@@ -248,20 +248,34 @@ END $$;
 
 -- ------------------------------------------------------- another main currency --
 DO $$
+DECLARE v_values bigint; v_refused boolean := false;
+BEGIN
+  SELECT count(*) INTO v_values FROM public.transactions WHERE base_amount IS NOT NULL;
+  BEGIN
+    UPDATE public.settings SET currency_code = 'EUR' WHERE user_id = auth.uid();
+  EXCEPTION WHEN raise_exception THEN v_refused := true;
+  END;
+  PERFORM pg_temp.is(v_refused::text, 'true', 'refused once there are bookings');
+  PERFORM pg_temp.is(public.main_currency(auth.uid()), 'CHF', 'still francs');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.transactions WHERE base_amount IS NOT NULL), v_values, 'no value lost');
+  -- Other settings, and saving the same currency, are not affected.
+  UPDATE public.settings SET currency_code = 'CHF', currency_symbol = 'Fr.' WHERE user_id = auth.uid();
+  PERFORM pg_temp.books_close('main currency refused');
+END $$;
+
+-- Before the first booking it can be changed; opening values then start over.
+INSERT INTO auth.users (id, email) VALUES ('00000000-0000-0000-0000-0000000000a2', 'sql-test-2@test.invalid');
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a2', false);
+INSERT INTO public.settings (user_id, currency_code, currency_symbol) VALUES (auth.uid(), 'CHF', 'CHF')
+  ON CONFLICT (user_id) DO UPDATE SET currency_code = 'CHF';
+INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code, opening_base_amount) VALUES
+  (auth.uid(), 'New francs', 'asset', 100, 'CHF', NULL), (auth.uid(), 'New dollars', 'asset', 100, 'USD', 80);
+INSERT INTO public.fx_day_rates (currency_code, on_date, rate) VALUES ('USD', '2026-12-01', 0.8);
+DO $$
 BEGIN
   UPDATE public.settings SET currency_code = 'EUR' WHERE user_id = auth.uid();
-  PERFORM pg_temp.is((SELECT count(*) FROM public.transactions
-                       WHERE base_amount IS NOT NULL OR destination_base_amount IS NOT NULL OR base_source IS NOT NULL), 0, 'values cleared');
-  PERFORM pg_temp.is((SELECT count(*) FROM public.accounts WHERE opening_base_amount IS NOT NULL), 0, 'opening values cleared');
-  PERFORM pg_temp.is((SELECT count(*) FROM public.fx_day_rates), 0, 'rates for the old currency are gone');
-  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview()), 2, 'bank and dollar are foreign now');
-  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview() WHERE converted), 0, 'and wait for a review');
-  PERFORM pg_temp.books_close('another main currency');
-  -- Reviewed: every franc and dollar booking has a value in euros.
-  INSERT INTO public.fx_day_rates (currency_code, on_date, rate)
-    SELECT c, d::date, r FROM (VALUES ('CHF', 1.06), ('USD', 0.86)) x(c, r),
-      generate_series('2026-09-25'::date, '2026-12-31', '7 days') d;
-  PERFORM public.apply_base_values();
-  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview() WHERE NOT converted), 0, 'converted');
-  PERFORM pg_temp.books_close('another main currency, reviewed');
+  PERFORM pg_temp.is(public.main_currency(auth.uid()), 'EUR', 'changed before the first booking');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.accounts WHERE user_id = auth.uid() AND opening_base_amount IS NOT NULL), 0, 'opening values cleared');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.fx_day_rates WHERE user_id = auth.uid()), 0, 'rates for the old currency are gone');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview() WHERE NOT converted), 2, 'both wait for a review');
 END $$;

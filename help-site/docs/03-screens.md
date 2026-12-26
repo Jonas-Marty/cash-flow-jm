@@ -130,7 +130,7 @@ Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Wäh
 ## Einstellungen (/settings) [#settings-settings]
 
 Sämtliche Konfiguration:
-- **Einstellungen** — Sprache, Datumsformat, Erscheinungsbild und Währung.
+- **Einstellungen** — Sprache, Datumsformat, Erscheinungsbild und Währung. Die Währung ist ab der ersten Buchung fest, weil Budgets beim Wechsel nicht umgerechnet würden; Konten können trotzdem andere Währungen haben.
 - **Konten** — deine realen Konten. Archivieren geht nur mit einem leeren Konto; hat es noch Geld, fragt die App, wohin der Rest geht: auf ein anderes Konto in derselben Währung, oder als Ausgabe bzw. Einnahme in eine Kategorie (etwa eine abgelaufene Geschenkkarte oder eine erlassene Schuld).
 - **Kategorien & Budgets** — Wofür und wie viel. Mit eigenem Monatswechsler: die Beträge gehören zum gewählten Monat. Hat ein Umschlag im laufenden Monat Buchungen oder ein Budget, fragt die App vor dem **Archivieren** nach: Er verschwindet aus der Budget-Übersicht und dem Monatseditor, seine Buchungen bleiben, und das Budget dieses Monats wird am Monatsende wie bisher abgerechnet.
 - **Sparen & Sweeps** — wohin Restbudget am Monatsende fließt.

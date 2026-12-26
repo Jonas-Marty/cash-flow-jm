@@ -918,6 +918,10 @@ const de: Dict = {
   "settings.title": "Einstellungen",
   "settings.language": "Sprache",
   "settings.currency": "Währung",
+  "settings.currency.hint":
+    "Hauptwährung für Budgets und Scopes. Ab der ersten Buchung ist sie fest. Bei einem Wechsel bleiben schon erfasste Budgetbeträge als Zahl stehen.",
+  "settings.currency.locked":
+    "Fest, weil es schon Buchungen gibt: Budgets würden sonst nicht umgerechnet. Konten können trotzdem andere Währungen haben.",
   "settings.theme": "Erscheinungsbild",
   "settings.theme.light": "Hell",
   "settings.theme.dark": "Dunkel",
@@ -3021,6 +3025,10 @@ const en: Dict = {
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.currency": "Currency",
+  "settings.currency.hint":
+    "Main currency for budgets and scopes. Fixed from the first booking on. If you change it, budget amounts you already entered keep their number.",
+  "settings.currency.locked":
+    "Fixed, because there are bookings already: budgets would not be converted. Accounts can still have other currencies.",
   "settings.theme": "Appearance",
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",

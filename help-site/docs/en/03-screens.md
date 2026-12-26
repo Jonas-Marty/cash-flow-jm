@@ -130,7 +130,7 @@ Reached from **Settings → Accounts** once an account has a currency other than
 ## Settings (/settings) [#settings-settings]
 
 All configuration:
-- **Preferences** — language, date format, appearance and currency.
+- **Preferences** — language, date format, appearance and currency. The currency is fixed from the first booking on, because a change would not convert your budgets; accounts can still have other currencies.
 - **Accounts** — your real-world accounts. Only an empty account can be archived; if it still holds money, the app asks where the rest goes: to another account in the same currency, or as an expense or income into a category (an expired gift card, say, or a forgiven debt).
 - **Categories & envelopes** — what you spend on and your monthly plan. It has its own month stepper: the amounts belong to the month you pick. When an envelope has bookings or a budget in the current month, **archiving** it asks first: it leaves the budget overview and the month editor, its bookings stay, and this month's budget is still settled at month end as before.
 - **Savings & sweeps** — where leftover budget goes at month-end.

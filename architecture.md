@@ -498,7 +498,11 @@ balance without a value, its new bookings also stay without one
 (`account_is_converted`), so an account never mixes both. `/currencies` shows
 `propose_base_values`, the effect (`preview_base_values` runs the change and rolls
 it back) and applies it with `apply_base_values`. Changing the currency of an
-account, or the main currency, puts the bookings concerned back to unconverted.
+account puts its bookings back to unconverted.
+
+**The main currency is fixed from the first booking on** (`lock_main_currency`):
+budgets, category openings, scope plans and reallocations are plain amounts in it,
+and a change would relabel them without converting. Before that it can be changed.
 
 A **closed scope** whose bookings get another value stays closed:
 `resettle_closed_scope` adjusts the reallocation that closed it, so the difference
