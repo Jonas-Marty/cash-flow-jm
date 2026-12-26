@@ -259,134 +259,6 @@ export function LocationSection({
           )}
         </div>
         <CollapsibleContent className="space-y-3 border-t px-3 py-3">
-          <div className="flex items-center justify-end">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setExpanded(true)}
-              aria-label={tr("loc.expand_map")}
-            >
-              <Maximize2 className="mr-1.5 h-4 w-4" />
-              {tr("loc.expand_map")}
-            </Button>
-          </div>
-          {expanded ? (
-            <div
-              className={cn(
-                "grid w-full place-items-center rounded-md border bg-muted text-xs text-muted-foreground",
-                picker ? "h-80 sm:h-96" : "h-48",
-              )}
-            >
-              {tr("loc.map_in_overlay")}
-            </div>
-          ) : (
-            renderMap(picker ? "h-80 sm:h-96" : "h-48")
-          )}
-          {value ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{formatCoords(value)}</span>
-                {acc ? (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
-                    {acc}
-                  </span>
-                ) : null}
-                <span>{tr(`loc.source.${value.source}`)}</span>
-                <a
-                  href={osmLink(value)}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex items-center gap-1 underline"
-                >
-                  <ExternalLink className="h-3 w-3" /> OSM
-                </a>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs">{tr("loc.address_label")}</Label>
-                <div className="relative">
-                  <Input
-                    value={value.label ?? ""}
-                    onChange={(e) => onChange({ ...value, label: e.target.value || null })}
-                    placeholder={resolving ? tr("loc.resolving") : tr("loc.address_ph")}
-                    className="pr-9"
-                  />
-                  {value.label ? (
-                    <button
-                      type="button"
-                      onClick={() => onChange({ ...value, label: null })}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      aria-label={tr("loc.clear_label")}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  ) : null}
-                </div>
-                {resolving ? (
-                  <p className="text-xs text-muted-foreground">{tr("loc.resolving")}</p>
-                ) : null}
-              </div>
-              <p className="text-xs text-muted-foreground">{tr("loc.drag_hint")}</p>
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {dateIsToday ? tr("loc.empty_hint") : tr("loc.empty_hint_past")}
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={capture} disabled={busy}>
-              <Crosshair className="mr-1 h-4 w-4" />
-              {busy ? tr("loc.locating") : tr("loc.use_current")}
-            </Button>
-            {recent && recent.length > 0 ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setShowRecent((v) => !v)}
-              >
-                <History className="mr-1 h-4 w-4" />
-                {tr("loc.reuse")}
-              </Button>
-            ) : null}
-            {value ? (
-              <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
-                <X className="mr-1 h-4 w-4" />
-                {tr("loc.clear")}
-              </Button>
-            ) : null}
-          </div>
-          {err ? <p className="text-xs text-destructive">{tr(`loc.error.${err}`)}</p> : null}
-
-          {showRecent && recent && recent.length > 0 ? (
-            <div className="max-h-40 space-y-1 overflow-auto rounded-md border p-1">
-              {recent.map((r, i) => (
-                <button
-                  key={`${r.latitude}-${r.longitude}-${i}`}
-                  type="button"
-                  className="flex w-full flex-col items-start rounded px-2 py-1 text-left text-xs hover:bg-accent"
-                  onClick={() => {
-                    onChange({
-                      latitude: r.latitude,
-                      longitude: r.longitude,
-                      accuracy_m: null,
-                      label: r.label,
-                      source: "manual",
-                    });
-                    setShowRecent(false);
-                  }}
-                >
-                  <span className="font-medium">{r.label ?? r.description ?? formatCoords(r)}</span>
-                  <span className="text-muted-foreground">
-                    {formatCoords(r)}
-                    {r.distance_m != null ? ` · ${formatDistance(r.distance_m)}` : null}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
           <div className="space-y-1">
             <Label className="text-xs">{tr("loc.search_label")}</Label>
             <div className="flex gap-2">
@@ -405,10 +277,24 @@ export function LocationSection({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="h-9 shrink-0"
                 onClick={() => void runSearch()}
                 disabled={searching}
               >
                 <Search className="h-4 w-4" />
+              </Button>
+              {/* Icon only on phones, so the search field keeps its width. */}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-9 shrink-0"
+                onClick={() => setExpanded(true)}
+                aria-label={tr("loc.expand_map")}
+                title={tr("loc.expand_map")}
+              >
+                <Maximize2 className="h-4 w-4" />
+                <span className="hidden sm:inline">{tr("loc.expand_map")}</span>
               </Button>
             </div>
             {searchErr && pastPlaces.length === 0 ? (
@@ -474,6 +360,123 @@ export function LocationSection({
               </div>
             ) : null}
           </div>
+          {value ? (
+            <div className="space-y-1">
+              <Label className="text-xs">{tr("loc.address_label")}</Label>
+              <div className="relative">
+                <Input
+                  value={value.label ?? ""}
+                  onChange={(e) => onChange({ ...value, label: e.target.value || null })}
+                  placeholder={resolving ? tr("loc.resolving") : tr("loc.address_ph")}
+                  className="pr-9"
+                />
+                {value.label ? (
+                  <button
+                    type="button"
+                    onClick={() => onChange({ ...value, label: null })}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={tr("loc.clear_label")}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+              {resolving ? (
+                <p className="text-xs text-muted-foreground">{tr("loc.resolving")}</p>
+              ) : null}
+            </div>
+          ) : null}
+          {expanded ? (
+            <div
+              className={cn(
+                "grid w-full place-items-center rounded-md border bg-muted text-xs text-muted-foreground",
+                picker ? "h-80 sm:h-96" : "h-48",
+              )}
+            >
+              {tr("loc.map_in_overlay")}
+            </div>
+          ) : (
+            renderMap(picker ? "h-80 sm:h-96" : "h-48")
+          )}
+          {value ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span>{formatCoords(value)}</span>
+                {acc ? (
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-700 dark:text-amber-400">
+                    {acc}
+                  </span>
+                ) : null}
+                <span>{tr(`loc.source.${value.source}`)}</span>
+                <a
+                  href={osmLink(value)}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex items-center gap-1 underline"
+                >
+                  <ExternalLink className="h-3 w-3" /> OSM
+                </a>
+              </div>
+              <p className="text-xs text-muted-foreground">{tr("loc.drag_hint")}</p>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {dateIsToday ? tr("loc.empty_hint") : tr("loc.empty_hint_past")}
+            </p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={capture} disabled={busy}>
+              <Crosshair className="mr-1 h-4 w-4" />
+              {busy ? tr("loc.locating") : tr("loc.use_current")}
+            </Button>
+            {recent && recent.length > 0 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowRecent((v) => !v)}
+              >
+                <History className="mr-1 h-4 w-4" />
+                {tr("loc.reuse")}
+              </Button>
+            ) : null}
+            {value ? (
+              <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
+                <X className="mr-1 h-4 w-4" />
+                {tr("loc.clear")}
+              </Button>
+            ) : null}
+          </div>
+          {err ? <p className="text-xs text-destructive">{tr(`loc.error.${err}`)}</p> : null}
+
+          {showRecent && recent && recent.length > 0 ? (
+            <div className="max-h-40 space-y-1 overflow-auto rounded-md border p-1">
+              {recent.map((r, i) => (
+                <button
+                  key={`${r.latitude}-${r.longitude}-${i}`}
+                  type="button"
+                  className="flex w-full flex-col items-start rounded px-2 py-1 text-left text-xs hover:bg-accent"
+                  onClick={() => {
+                    onChange({
+                      latitude: r.latitude,
+                      longitude: r.longitude,
+                      accuracy_m: null,
+                      label: r.label,
+                      source: "manual",
+                    });
+                    setShowRecent(false);
+                  }}
+                >
+                  <span className="font-medium">{r.label ?? r.description ?? formatCoords(r)}</span>
+                  <span className="text-muted-foreground">
+                    {formatCoords(r)}
+                    {r.distance_m != null ? ` · ${formatDistance(r.distance_m)}` : null}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : null}
         </CollapsibleContent>
       </Collapsible>
 
