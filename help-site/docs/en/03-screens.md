@@ -102,7 +102,7 @@ This is where you check that the app knows the same balance for an account as yo
 
 **Statements** lists the bank balances you entered with **Add statement** (account, date, balance on the statement, optionally a note and attachments) or that came in through the API. Each row shows the statement balance, the balance the app **computed** for the same day, and the **difference**.
 - When the difference is zero, **Mark as matched** closes the statement.
-- When a difference remains that you can't find, **Post compensation** records an income or expense of exactly that amount on the statement's date, in the category *Reconciliation adjustment*. If you delete the statement later, the app asks whether to keep the compensation.
+- When a difference remains that you can't find, **Post compensation** records an income or expense of exactly that amount on the statement's date, in the category *Reconciliation adjustment* or in a category or open scope you choose. Cash missing after a holiday can go to that trip's scope, for example. If you post again later, the new compensation replaces the old one. If you delete the statement later, the app asks whether to keep the compensation.
 - The computed balance here also counts recurring bookings that are due but not posted yet. *History* counts posted bookings only, so the two can differ on the same day.
 
 **History** shows an account's **daily balances**: one row per day with bookings, unposted items or a recorded statement, newest first, 60 days at a time. **Load older** fetches the next 60, and the opening balance is at the very bottom.

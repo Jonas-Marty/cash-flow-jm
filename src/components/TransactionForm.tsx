@@ -2,6 +2,8 @@ import { formatAmountInput } from "@/lib/amountInput";
 import { useDateFormat } from "@/lib/dateFormat";
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { celebrate } from "@/lib/confetti";
+import { useOnboarding } from "@/lib/useOnboarding";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -151,11 +153,20 @@ export function TransactionForm({
   prefill?: AddPrefill;
   backSearch?: Record<string, unknown>;
   /** Where save and cancel return to; `backSearch` is that page's search. */
-  backTo?: "transactions" | "envelopes" | "reconcile";
+  backTo?: "transactions" | "envelopes" | "reconcile" | "statements";
 }) {
   const { t: tr, locale, lang } = useI18n();
   const dateFmt = useDateFormat();
   const navigate = useNavigate();
+  const walkthrough = useOnboarding();
+  /** In the walkthrough the first expense leads to its budget, not to the overview. */
+  const finishWalkthroughExpense = async () => {
+    if (walkthrough.step !== "expense" || type !== "expense") return false;
+    celebrate("small");
+    await walkthrough.setStep("review");
+    navigate({ to: "/envelopes" });
+    return true;
+  };
   // A closed scope reopens in the database when a save changes its money. Say
   // so: the scopes this booking touched that were closed before and are not now.
   const noticeReopenedScopes = async () => {
@@ -190,7 +201,9 @@ export function TransactionForm({
           ? "/envelopes"
           : backTo === "reconcile"
             ? "/reconcile"
-            : "/transactions",
+            : backTo === "statements"
+              ? "/statements"
+              : "/transactions",
       search: (backSearch ?? {}) as never,
     });
   const qc = useQueryClient();
@@ -1676,6 +1689,7 @@ export function TransactionForm({
     }
     if (ids[0] && (await linkStatementLine(ids[0]))) return;
     if (ids[0] && (await linkPendingRow(ids[0]))) return;
+    if (await finishWalkthroughExpense()) return;
     if (andNew) {
       setSplitMode(false);
       setSlices([newSlice(), newSlice()]);
@@ -2100,6 +2114,7 @@ export function TransactionForm({
     qc.invalidateQueries();
     if (newTxId && (await linkStatementLine(newTxId))) return;
     if (newTxId && (await linkPendingRow(newTxId))) return;
+    if (await finishWalkthroughExpense()) return;
     if (andNew) reset();
     else navigate({ to: "/" });
   };
@@ -2275,7 +2290,7 @@ export function TransactionForm({
         </div>
 
         {/* Big amount */}
-        <Card>
+        <Card data-tour="amount">
           <CardContent className="py-6">
             <div className="text-center">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">{symbol}</div>
@@ -2348,7 +2363,7 @@ export function TransactionForm({
 
         {/* Account(s) */}
         <div className="space-y-3">
-          <div>
+          <div data-tour="account">
             <Label className="mb-1.5 block">
               {type === "transfer" ? tr("add.from_account") : tr("add.account")}
             </Label>
@@ -2742,7 +2757,7 @@ export function TransactionForm({
           )}
 
           {type !== "transfer" && !splitMode && !(type === "income" && hasNewRefundPick) && (
-            <div>
+            <div data-tour="category">
               <Label className="mb-1.5 block">
                 {tr("add.category")}{" "}
                 {type === "income" && (
@@ -3429,7 +3444,7 @@ export function TransactionForm({
           </p>
         )}
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex gap-2 pt-2" data-tour="save">
           {isEdit ? (
             <>
               <Button

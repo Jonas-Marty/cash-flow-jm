@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as StatementsRouteImport } from './routes/statements'
+import { Route as StartRouteImport } from './routes/start'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ScopesRouteImport } from './routes/scopes'
 import { Route as ReconcileRouteImport } from './routes/reconcile'
@@ -50,6 +51,11 @@ const TransactionsRoute = TransactionsRouteImport.update({
 const StatementsRoute = StatementsRouteImport.update({
   id: '/statements',
   path: '/statements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StartRoute = StartRouteImport.update({
+  id: '/start',
+  path: '/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/reconcile': typeof ReconcileRoute
   '/scopes': typeof ScopesRoute
   '/settings': typeof SettingsRoute
+  '/start': typeof StartRoute
   '/statements': typeof StatementsRoute
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
@@ -256,6 +263,7 @@ export interface FileRoutesByTo {
   '/reconcile': typeof ReconcileRoute
   '/scopes': typeof ScopesRoute
   '/settings': typeof SettingsRoute
+  '/start': typeof StartRoute
   '/statements': typeof StatementsRoute
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
@@ -291,6 +299,7 @@ export interface FileRoutesById {
   '/reconcile': typeof ReconcileRoute
   '/scopes': typeof ScopesRoute
   '/settings': typeof SettingsRoute
+  '/start': typeof StartRoute
   '/statements': typeof StatementsRoute
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
@@ -327,6 +336,7 @@ export interface FileRouteTypes {
     | '/reconcile'
     | '/scopes'
     | '/settings'
+    | '/start'
     | '/statements'
     | '/transactions'
     | '/edit/$id'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/reconcile'
     | '/scopes'
     | '/settings'
+    | '/start'
     | '/statements'
     | '/transactions'
     | '/edit/$id'
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/reconcile'
     | '/scopes'
     | '/settings'
+    | '/start'
     | '/statements'
     | '/transactions'
     | '/edit/$id'
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   ReconcileRoute: typeof ReconcileRoute
   ScopesRoute: typeof ScopesRoute
   SettingsRoute: typeof SettingsRoute
+  StartRoute: typeof StartRoute
   StatementsRoute: typeof StatementsRoute
   TransactionsRoute: typeof TransactionsRoute
   EditIdRoute: typeof EditIdRoute
@@ -464,6 +477,13 @@ declare module '@tanstack/react-router' {
       path: '/statements'
       fullPath: '/statements'
       preLoaderRoute: typeof StatementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/start': {
+      id: '/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof StartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -694,6 +714,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReconcileRoute: ReconcileRoute,
   ScopesRoute: ScopesRoute,
   SettingsRoute: SettingsRoute,
+  StartRoute: StartRoute,
   StatementsRoute: StatementsRoute,
   TransactionsRoute: TransactionsRoute,
   EditIdRoute: EditIdRoute,

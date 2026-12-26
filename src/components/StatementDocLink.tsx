@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { statementName } from "@/lib/statementName";
 import { getStatementFileUrl, getStatementRefsForTransactions } from "@/utils/statements.functions";
 
 /**
@@ -84,7 +85,7 @@ export function TransactionStatementRow({ transactionId }: { transactionId: stri
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border bg-card p-3 text-sm">
       <FileText className="h-4 w-4 text-muted-foreground" />
-      <span className="min-w-0 break-all font-medium">{ref.file_name}</span>
+      <span className="min-w-0 break-all font-medium">{statementName(ref)}</span>
       {period && <span className="text-xs text-muted-foreground">{period}</span>}
       <span className="text-xs text-muted-foreground">#{ref.line_no}</span>
       <div className="ml-auto flex items-center gap-2">

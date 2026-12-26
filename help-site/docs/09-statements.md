@@ -18,9 +18,10 @@ Ein gescanntes PDF ohne Textebene kann nicht gelesen werden — mach stattdessen
 
 1. **Auszug-Import** öffnen und das passende **Konto** wählen.
 2. Datei wählen (PDF, CSV oder Bild) — vom Gerät oder, wenn Nextcloud verbunden ist, über **Oder aus Nextcloud wählen**. Eine Datei aus Nextcloud holt der Server direkt ab; die App speichert keine Kopie, sondern einen Link darauf.
-3. **Datumstoleranz** setzen (Standard 3 Tage) — Buchungsdaten in App und Bank stimmen selten exakt überein.
-4. **Beträge invertieren** aktivieren, wenn der Auszug Ausgaben positiv darstellt (bei Kreditkarten üblich).
-5. Import starten: Die KI extrahiert die Zeilen, danach vergleicht ein deterministischer Abgleich sie mit deinen Buchungen.
+3. Wenn du willst, einen **Namen** vergeben. Ohne Namen zeigt die App den Dateinamen. Den Namen änderst du später über den Stift neben dem geöffneten Import; leer gespeichert gilt wieder der Dateiname.
+4. **Datumstoleranz** setzen (Standard 3 Tage) — Buchungsdaten in App und Bank stimmen selten exakt überein.
+5. **Beträge invertieren** aktivieren, wenn der Auszug Ausgaben positiv darstellt (bei Kreditkarten üblich).
+6. Import starten: Die KI extrahiert die Zeilen, danach vergleicht ein deterministischer Abgleich sie mit deinen Buchungen.
 
 ## Wie funktioniert der Abgleich? [#how-does-matching-work]
 
@@ -37,6 +38,8 @@ Der Abgleich passiert im Code, nicht in der KI:
 - **Zugeordnet** — exakte Treffer, nichts zu tun.
 - **Ignoriert** — Zeilen, die du als irrelevant markiert hast (Gebühren, Saldovorträge).
 - **Nicht im Auszug** — Buchungen in der App im Auszugszeitraum, die der Auszug nicht enthält: meist Duplikat, falsches Datum oder falsches Konto.
+
+Ein Klick auf den unterstrichenen Titel öffnet die Buchung dahinter zum Ansehen oder Bearbeiten; Speichern und Abbrechen führen zum selben Auszug zurück. Fehlende und ignorierte Zeilen haben keine Buchung.
 
 ## Was wird an den KI-Provider gesendet? [#what-is-sent-to-my-ai-provider]
 

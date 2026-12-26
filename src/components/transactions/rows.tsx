@@ -54,7 +54,8 @@ export interface LinkSummary {
 
 export interface StatementRef {
   importId: string;
-  fileName: string;
+  /** The import's own name, or its file name. */
+  name: string;
   hasDoc: boolean;
 }
 
@@ -553,9 +554,9 @@ export const CardRow = React.memo(function CardRow({
           CHIP,
           "inline-flex items-center gap-1 bg-muted text-muted-foreground hover:bg-accent hover:text-foreground",
         )}
-        title={stmt.fileName}
+        title={stmt.name}
       >
-        <FileText className="h-3 w-3" /> {stmt.fileName}
+        <FileText className="h-3 w-3" /> {stmt.name}
       </Link>,
     );
   }

@@ -1151,6 +1151,7 @@ export type Database = {
           language: string;
           last_recurring_sweep_on: string | null;
           net_worth_show_converted: boolean;
+          onboarding_step: string | null;
           theme: string;
           updated_at: string;
           user_id: string | null;
@@ -1169,6 +1170,7 @@ export type Database = {
           language?: string;
           last_recurring_sweep_on?: string | null;
           net_worth_show_converted?: boolean;
+          onboarding_step?: string | null;
           theme?: string;
           updated_at?: string;
           user_id?: string | null;
@@ -1187,6 +1189,7 @@ export type Database = {
           language?: string;
           last_recurring_sweep_on?: string | null;
           net_worth_show_converted?: boolean;
+          onboarding_step?: string | null;
           theme?: string;
           updated_at?: string;
           user_id?: string | null;
@@ -1313,6 +1316,7 @@ export type Database = {
           id: string;
           match_window_days: number;
           model: string | null;
+          name: string | null;
           period_from: string | null;
           period_to: string | null;
           status: string;
@@ -1332,6 +1336,7 @@ export type Database = {
           id?: string;
           match_window_days?: number;
           model?: string | null;
+          name?: string | null;
           period_from?: string | null;
           period_to?: string | null;
           status?: string;
@@ -1351,6 +1356,7 @@ export type Database = {
           id?: string;
           match_window_days?: number;
           model?: string | null;
+          name?: string | null;
           period_from?: string | null;
           period_to?: string | null;
           status?: string;

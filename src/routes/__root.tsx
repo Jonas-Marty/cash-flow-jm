@@ -19,6 +19,7 @@ import { AuthProvider } from "@/lib/AuthProvider";
 import { AuthPage } from "@/components/AuthPage";
 import { ThemeApplier, type ThemeMode } from "@/lib/theme";
 import { LinkIdentityPrompt } from "@/components/LinkIdentityPrompt";
+import { WalkthroughTour } from "@/components/onboarding/WalkthroughTour";
 import { DevEnvBanner } from "@/components/DevEnvBanner";
 import { IS_DEV_ENV } from "@/lib/env";
 
@@ -133,6 +134,7 @@ function I18nGate({ children }: { children: React.ReactNode }) {
       <ThemeApplier mode={theme} />
       {children}
       <LinkIdentityPrompt />
+      <WalkthroughTour />
     </I18nProvider>
   );
 }

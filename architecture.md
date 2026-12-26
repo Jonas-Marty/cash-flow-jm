@@ -512,7 +512,7 @@ same way. The dashboard's net worth is separate: it uses today's rate.
 |---|---|---|
 | `account_balances` | view | Per-account computed balance. |
 | `account_balances_as_of(p_date DATE)` | function | Every account's balance on a date. Unlike `account_balances` and `account_history`, it also counts recurring occurrences that are due and still `pending` (their rule's amount, or the estimate for a variable one). Feeds the Statements tab on `/reconcile`. |
-| `account_statements` | table | Bank balances recorded per account and day (`source`: `manual`, or whoever posted it through `/api/public/account-statements`; unique per account, day and source). `status` is `open`, `matched` (only when the difference is zero) or `compensated`, with `compensation_transaction_id` pointing at the *Reconciliation adjustment* booking; deleting that booking reopens the statement. |
+| `account_statements` | table | Bank balances recorded per account and day (`source`: `manual`, or whoever posted it through `/api/public/account-statements`; unique per account, day and source). `status` is `open`, `matched` (only when the difference is zero) or `compensated`, with `compensation_transaction_id` pointing at the booking that covers the difference (in *Reconciliation adjustment*, or the category or open scope chosen on `/reconcile`; compensating again replaces it); deleting that booking reopens the statement. |
 | `category_month_spending(p_month DATE)` | function | Per-envelope row for the given month: `allocated`, `spent_or_received`, `variance`, plus group metadata (`group_id`, `group_name`, `kind`, `rolls_over`, sort orders). |
 | `category_savings_balance(p_as_of DATE)` | function | Balance of every `rolls_over = true` envelope as of a date, with its provenance: `from_allocations`, `from_transactions`, `from_reallocations`, `from_sweeps`. |
 | `set_month_budgets(p_month DATE, p_scope TEXT, p_amounts JSONB)` | function | Saves several envelopes' budgets for one month in one transaction, each through `set_category_budget` with the same scope. Used by the month editor on `/envelopes`. |
@@ -553,12 +553,13 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/edit/$id` | `src/routes/edit.$id.tsx` | The transaction form for an existing entry; `backTo` returns to the page it was opened from (e.g. `reconcile`). |
 | `/pending` | `src/routes/pending.tsx` | Tabs Offen / Offene IOUs / Abgelehnt / Bestätigt. The Offen table autosaves drafts and keeps each row's original for "Original wiederherstellen"; suggestions per §3.11. |
 | `/reconcile` | `src/routes/reconcile.tsx` | Account reconciliation against the bank: `?tab=` empty for Statements (`account_statements`, computed via `account_balances_as_of`), `history` for Verlauf (`AccountHistory`, `account_history`, day rows in `src/lib/accountHistory.ts`). |
-| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. |
+| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. `?import=` is the open import; line titles open the matched booking (`backTo=statements`). An import shows `statement_imports.name`, or `file_name` while that is NULL (`statementName()`). |
 | `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
 | `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
 | `/currencies` | `src/routes/currencies.tsx` | Foreign accounts with their value and average rate; reviewing, converting and recalculating stored values (§3.14). |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
 | `/assistant` | `src/routes/assistant.tsx` | AI chat. |
+| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: accounts, then one income and one expense budget. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. |
 | `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
@@ -602,9 +603,16 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 
 - Lea's open scope *Toskana*: four card payments in francs, four cash payments
   from the new account *Bargeld EUR*, filled by one transfer (CHF 376 for € 400).
-- With stored values (below) the trip costs CHF 932.00; adding up the amounts
+- With stored values (above) the trip costs CHF 932.00; adding up the amounts
   gives 952.40. *Revolut EUR* is left unconverted on purpose, so `/currencies`
   has something to review.
+
+### 2026-12-23 — Statement imports can be named
+
+- `statement_imports.name` (nullable) is set in the import form or later with
+  the pencil on the opened import. NULL shows the file name, and saving a blank
+  name goes back to NULL. `file_name` itself never changes: it still says which
+  document was read.
 
 ### 2026-12-07 — Dev holds no production data
 
