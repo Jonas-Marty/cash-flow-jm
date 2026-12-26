@@ -1,8 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+const upsert = vi.hoisted(() => vi.fn(async (_rows: unknown[]) => ({ error: null })));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ upsert }) } }));
 
-import { baseAmount, changesValue, rateRanges, type BaseProposal } from "./baseValues";
+import {
+  baseAmount,
+  changesValue,
+  loadDayRates,
+  rateRanges,
+  type BaseProposal,
+} from "./baseValues";
 
 describe("baseAmount", () => {
   it("takes the stored value, and the amount where there is none", () => {
@@ -55,5 +62,48 @@ describe("changesValue", () => {
     expect(changesValue(p({ dest_base: 376 }))).toBe(true);
     expect(changesValue(p({ current_base: 94, base: 94 }))).toBe(false);
     expect(changesValue(p({}))).toBe(false);
+  });
+});
+
+describe("loadDayRates", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    upsert.mockClear();
+  });
+  const answer = (body: unknown, ok = true) => {
+    const fetch = vi.fn(async (_url: string) => ({ ok, json: async () => body }));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  const need = [{ currency: "EUR", date: "2026-03-08" }]; // a Sunday
+
+  it("stores every rate of the range, the days before a weekend included", async () => {
+    const fetch = answer({
+      base: "EUR",
+      rates: { "2026-03-05": { CHF: 0.93 }, "2026-03-06": { CHF: 0.94 } },
+    });
+    expect(await loadDayRates(need, "CHF")).toBe(true);
+    expect(fetch.mock.calls[0][0]).toContain("/v1/2026-02-27..2026-03-08?base=EUR&symbols=CHF");
+    expect(upsert.mock.calls[0][0]).toEqual([
+      { currency_code: "EUR", on_date: "2026-03-05", rate: 0.93 },
+      { currency_code: "EUR", on_date: "2026-03-06", rate: 0.94 },
+    ]);
+  });
+
+  it("ignores rates for another base currency", async () => {
+    answer({ base: "USD", rates: { "2026-03-06": { CHF: 0.8 } } });
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing when the service fails", async () => {
+    answer({}, false);
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new Error("offline"))),
+    );
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

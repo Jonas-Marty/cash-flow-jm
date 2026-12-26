@@ -136,6 +136,38 @@ BEGIN
   PERFORM pg_temp.books_close('editing');
 END $$;
 
+-- ------------------------------------------------- backdated, unlinked, overdrawn --
+DO $$
+DECLARE
+  late uuid; early uuid; ret uuid; h record;
+BEGIN
+  INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code)
+    VALUES (auth.uid(), 'Euro 3', 'asset', 0, 'EUR');
+  PERFORM pg_temp.tx('transfer', '2026-11-01', 95, 'Bank', NULL, 'Euro 3', 100);
+  PERFORM pg_temp.tx('transfer', '2026-11-10', 80, 'Bank', NULL, 'Euro 3', 100);
+  late := pg_temp.tx('expense', '2026-11-12', 100, 'Euro 3', 'Food');
+  early := pg_temp.tx('expense', '2026-11-03', 50, 'Euro 3', 'Food');
+  PERFORM pg_temp.is(pg_temp.base(early), 47.50, 'backdated: the rate of its day');
+  PERFORM pg_temp.is(pg_temp.base(late), 87.50, 'later spending keeps its value');
+  -- Whatever the order, the last booking takes what is left.
+  PERFORM pg_temp.is(pg_temp.base(pg_temp.tx('expense', '2026-11-13', 50, 'Euro 3', 'Food')), 40, 'the rest');
+  SELECT * INTO h FROM pg_temp.held('Euro 3');
+  PERFORM pg_temp.is(h.units, 0, 'emptied after backdating'); PERFORM pg_temp.is(h.value, 0, 'no value left over');
+
+  -- Unlinked again, a repayment goes back to the rate of its day.
+  UPDATE public.transactions SET is_reimbursable = true WHERE id = late;
+  ret := pg_temp.tx('income', '2026-11-20', 100, 'Euro 3', 'Food');
+  PERFORM public.set_reimbursement_links(ret, jsonb_build_array(jsonb_build_object('original_id', late, 'amount', 100)));
+  PERFORM pg_temp.is(pg_temp.base(ret), 87.50, 'linked');
+  DELETE FROM public.transaction_reimbursements WHERE settling_transaction_id = ret;
+  PERFORM pg_temp.is(pg_temp.base(ret), 90, 'unlinked');
+  PERFORM pg_temp.is(pg_temp.src(ret), 'day', 'unlinked');
+
+  -- A cent more than the account holds, then topped up by a cent.
+  PERFORM pg_temp.is(pg_temp.base(pg_temp.tx('expense', '2026-11-21', 100.01, 'Euro 3', 'Food')), 90.01, 'overdrawn');
+  PERFORM pg_temp.books_close('backdated, unlinked, overdrawn');
+END $$;
+
 -- ------------------------------------------------ bookings from before, closed --
 DO $$
 DECLARE
