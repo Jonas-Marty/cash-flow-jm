@@ -13,6 +13,8 @@ Deine Startseite. Zeigt Kontosalden (Aktiva / Passiva), Monats-Budget, offene IO
 
 Die vollständige Liste. Filter nach Datum, Konto, Kategorie, Typ, Scope oder Tag. Der Betragsfilter versteht Operatoren wie `>100`, `<=50`, `10-30` oder `=42`. Zeile antippen zum Bearbeiten oder Löschen.
 
+Neben der Anzahl Ergebnisse steht die **Summe** der gefilterten Buchungen, neben *ausgewählt* die der angekreuzten: Einnahmen minus Ausgaben. Umbuchungen zwischen deinen Konten zählen nicht. Buchungen in Fremdwährung zählen mit ihrem gespeicherten Wert in der Hauptwährung; haben sie noch keinen, steht ihre Summe separat in ihrer Währung.
+
 Umbuchungen zwischen deinen Konten sind in der Tabelle markiert: statt eines Budgets steht *Umbuchung*, die Kontospalte zeigt Quelle → Ziel, und kommt auf dem Zielkonto ein anderer Betrag an (etwa in einer anderen Währung), steht er neben dem Betrag.
 
 ## Neu (/add) [#add-add]
