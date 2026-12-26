@@ -184,7 +184,7 @@ for (const [device, viewport] of [
       onboarding_step: "done",
     });
     await expect(heading(page, /Your next steps/)).toBeVisible();
-    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).first().click();
 
     await expect(page).toHaveURL(/guide=salary/);
     await expect(hint(page, "A new rule")).toBeVisible();
@@ -225,6 +225,45 @@ for (const [device, viewport] of [
         execution_weekend_adjustment: "PreviousBusinessDay",
       },
     ]);
+    // The salary is ticked off, the subscription is next.
+    await expect(page.getByText("Set up your monthly salary · done")).toBeVisible();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page).toHaveURL(/guide=subscription/);
+    await expect(hint(page, "A new rule")).toBeVisible();
+    await page.locator("[data-tour=rule-add]").click();
+    await expect(page.locator("[data-tour=rule-name] input")).toHaveValue("Netflix");
+    await hint(page, "Which subscription?").getByRole("button", { name: "Next" }).click();
+    const cost = hint(page, "What does it cost?");
+    await cost.getByRole("button", { name: "Next" }).click();
+    await expect(cost.getByRole("alert")).toHaveText("Please enter an amount first.");
+    await page.locator("[data-tour=rule-amount] input").fill("20.90");
+    for (const title of [
+      "What does it cost?",
+      "How do you pay?",
+      "Which budget?",
+      "Text with placeholders",
+      "How often?",
+    ])
+      await hint(page, title).getByRole("button", { name: "Next" }).click();
+    // The period starts on the day of the payment, also when that changes.
+    await page.locator("[data-tour=rule-day] input").fill("8");
+    await hint(page, "Execution: when do you pay?").getByRole("button", { name: "Next" }).click();
+    await expect(page.locator("[data-tour=rule-period] input")).toHaveValue("8");
+    for (const title of ["Reporting period: what do you pay for?", "Preview"]) {
+      // Tall fields: the hint has to fit on a phone as well.
+      await expect(hint(page, title)).toBeInViewport({ ratio: 1 });
+      await hint(page, title).getByRole("button", { name: "Next" }).click();
+    }
+    await page.locator("[data-tour=rule-save]").click();
+    await hint(page, "Your subscription is set up").getByRole("button", { name: "Done" }).click();
+    expect(saved("recurring_rules")[1]).toMatchObject({
+      name: "Netflix",
+      type: "expense",
+      amount: 20.9,
+      execution_day_of_month: 8,
+      period_day_of_month: 8,
+      description: "Netflix ${periodFrom:dd.MM.} – ${periodTo:dd.MM.yyyy}",
+    });
     // Done, so the list has nothing left to offer.
     await expect(heading(page, /Dashboard|Overview/)).toBeVisible();
     await expect(heading(page, /Your next steps/)).toHaveCount(0);
@@ -403,7 +442,7 @@ test("the list of guides can be hidden and brought back", async ({ page }) => {
   await expect(heading(page, /Your next steps/)).toBeVisible();
 
   // Closing the dialog leads back to its button; ending the guide to the overview.
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).first().click();
   await page.locator("[data-tour=rule-add]").click();
   await expect(hint(page, "Name of the rule")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();

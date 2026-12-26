@@ -1035,6 +1035,10 @@ const de: Dict = {
   "recurring.interval.item": "Alle {n} Monate",
   "recurring.section.execution": "Ausführung",
   "recurring.section.period": "Berichtsperiode",
+  "recurring.section.execution.hint":
+    "Wann das Geld fliesst. Dieser Tag zählt für Konto und Budget.",
+  "recurring.section.period.hint":
+    "Wofür die Zahlung ist. Erscheint nur im Text, über die Platzhalter ${periodFrom} und ${periodTo}.",
   "recurring.dropped_tokens.warning":
     "Diese Vorlage nutzt Tokens, die die neue Wiederkehr-Engine nicht mehr kennt und leer rendert: {list}. Bitte ersetzen durch ${date}, ${dueDate}, ${periodFrom}, ${periodTo} oder ${runNumber} (mit Q/S/T/ww/w Formatierern).",
   "recurring.field.period_day_rule": "Perioden-Tagesregel",
@@ -2217,7 +2221,7 @@ const de: Dict = {
     "Trage den Tag ein, an dem dein Lohn kommt. Fällt er auf ein Wochenende, bucht die App hier am Werktag davor.",
   "guides.salary.period.title": "Für welchen Monat?",
   "guides.salary.period.body":
-    "Das ist nur für Rechnungen wichtig, die einen anderen Zeitraum betreffen. Beim Lohn kannst du es so lassen.",
+    "Oben steht, wann der Lohn kommt. Die Berichtsperiode sagt, für welche Zeit er ist: hier für den ganzen Monat. Fürs Budget zählt nur der Tag oben, du kannst es also so lassen.",
   "guides.salary.start.title": "Ab wann?",
   "guides.salary.start.body":
     "Ab diesem Datum bucht die App. Ist der Lohn von diesem Monat schon auf dem Konto, wähle einen Tag danach.",
@@ -2230,8 +2234,48 @@ const de: Dict = {
   "guides.salary.save.body": "Klick auf «Speichern», und dein Lohn ist eingerichtet.",
   "guides.salary.done.title": "Dein Lohn ist eingerichtet",
   "guides.salary.done.body":
-    "Miete, Krankenkasse und Abos kannst du genauso anlegen. Du findest alle Regeln in den Einstellungen unter «Wiederkehrende Buchungen».",
+    "Miete, Krankenkasse und Abos kannst du genauso anlegen, für Abos gibt es eine eigene Anleitung. Du findest alle Regeln in den Einstellungen unter «Wiederkehrende Buchungen».",
   "guides.salary.done.next": "Fertig",
+  "guides.subscription.title": "Abo einrichten",
+  "guides.subscription.body": "Am Beispiel von Netflix: Zahlungstag und Berichtsperiode verstehen.",
+  "guides.subscription.open.title": "Neue Regel",
+  "guides.subscription.open.body":
+    "Ein Abo ist auch eine Regel, nur als Ausgabe. Klick auf diesen Knopf, um anzufangen.",
+  "guides.subscription.name.title": "Welches Abo?",
+  "guides.subscription.name.body":
+    "Wir nehmen Netflix als Beispiel. Hast du ein anderes Abo, schreib einfach dessen Namen hin.",
+  "guides.subscription.name.required": "Bitte gib zuerst einen Namen ein.",
+  "guides.subscription.amount.title": "Was kostet es?",
+  "guides.subscription.amount.body":
+    "Trage ein, was pro Zahlung abgebucht wird. Als Art ist «Ausgabe» schon gewählt.",
+  "guides.subscription.amount.required": "Bitte gib zuerst einen Betrag ein.",
+  "guides.subscription.account.title": "Womit bezahlst du?",
+  "guides.subscription.account.body":
+    "Wähle das Konto oder die Karte, von der das Abo abgebucht wird.",
+  "guides.subscription.category.title": "Welches Budget?",
+  "guides.subscription.category.body":
+    "Wähle das Budget für dein Abo. Passt noch keines, lass es leer. Budgets legst du in den Einstellungen an.",
+  "guides.subscription.description.title": "Text mit Platzhaltern",
+  "guides.subscription.description.body":
+    "${periodFrom} und ${periodTo} sind Platzhalter. Bei jeder Buchung steht dort, von wann bis wann du bezahlt hast.",
+  "guides.subscription.interval.title": "Wie oft?",
+  "guides.subscription.interval.body":
+    "Netflix kommt monatlich. Für ein Jahresabo wählst du 12 Monate.",
+  "guides.subscription.day.title": "Ausführung: wann wird bezahlt?",
+  "guides.subscription.day.body":
+    "An diesem Tag geht das Geld weg, und in diesem Monat zählt es im Budget. Trage den Tag ein, an dem dein Abo abgebucht wird.",
+  "guides.subscription.period.title": "Berichtsperiode: wofür wird bezahlt?",
+  "guides.subscription.period.body":
+    "Wer am 15. bezahlt, schaut bis zum 14. des nächsten Monats. Diese Zeit ist die Berichtsperiode. Sie beginnt hier am Zahlungstag und ändert nur den Text, nicht das Budget.",
+  "guides.subscription.preview.title": "Vorschau",
+  "guides.subscription.preview.body":
+    "Hier siehst du beides nebeneinander: den Tag der Buchung und im Text die Zeit, für die du bezahlst.",
+  "guides.subscription.save.title": "Speichern",
+  "guides.subscription.save.body": "Klick auf «Speichern», und dein Abo ist eingerichtet.",
+  "guides.subscription.done.title": "Dein Abo ist eingerichtet",
+  "guides.subscription.done.body":
+    "Bei der Miete ist es ähnlich: bezahlt Ende Januar, Berichtsperiode Februar. Alle Regeln findest du in den Einstellungen unter «Wiederkehrende Buchungen».",
+  "guides.subscription.done.next": "Fertig",
 };
 
 const en: Dict = {
@@ -3240,6 +3284,10 @@ const en: Dict = {
   "recurring.interval.item": "Every {n} months",
   "recurring.section.execution": "Execution",
   "recurring.section.period": "Reporting period",
+  "recurring.section.execution.hint":
+    "When the money moves. This day counts for the account and the budget.",
+  "recurring.section.period.hint":
+    "What the payment is for. It only appears in the text, through the placeholders ${periodFrom} and ${periodTo}.",
   "recurring.dropped_tokens.warning":
     "This template uses tokens the new recurrence engine no longer supports and will render as empty: {list}. Replace with ${date}, ${dueDate}, ${periodFrom}, ${periodTo} or ${runNumber} (with Q/S/T/ww/w formatters).",
   "recurring.field.period_day_rule": "Period day rule",
@@ -4399,7 +4447,7 @@ const en: Dict = {
     "Enter the day your salary arrives. If it falls on a weekend, the app books it on the working day before.",
   "guides.salary.period.title": "For which month?",
   "guides.salary.period.body":
-    "This only matters for bills that cover a different period. For a salary you can leave it as it is.",
+    "Above is when the salary arrives. The reporting period is the time it is for: here the whole month. Only the day above counts for the budget, so you can leave this as it is.",
   "guides.salary.start.title": "Starting when?",
   "guides.salary.start.body":
     "The app books from this date on. If this month's salary is already in your account, pick a day after it.",
@@ -4412,8 +4460,48 @@ const en: Dict = {
   "guides.salary.save.body": "Click “Save” and your salary is set up.",
   "guides.salary.done.title": "Your salary is set up",
   "guides.salary.done.body":
-    "You can set up rent, insurance and subscriptions the same way. All rules are in Settings, under “Recurring transactions”.",
+    "You can set up rent, insurance and subscriptions the same way, and there is a guide for subscriptions. All rules are in Settings, under “Recurring transactions”.",
   "guides.salary.done.next": "Done",
+  "guides.subscription.title": "Set up a subscription",
+  "guides.subscription.body":
+    "With Netflix as the example: payment day and reporting period explained.",
+  "guides.subscription.open.title": "A new rule",
+  "guides.subscription.open.body":
+    "A subscription is a rule too, just as an expense. Click this button to begin.",
+  "guides.subscription.name.title": "Which subscription?",
+  "guides.subscription.name.body":
+    "We use Netflix as the example. If you have a different one, just type its name.",
+  "guides.subscription.name.required": "Please enter a name first.",
+  "guides.subscription.amount.title": "What does it cost?",
+  "guides.subscription.amount.body":
+    "Enter what is charged per payment. The type is already set to “Expense”.",
+  "guides.subscription.amount.required": "Please enter an amount first.",
+  "guides.subscription.account.title": "How do you pay?",
+  "guides.subscription.account.body": "Pick the account or card the subscription is charged to.",
+  "guides.subscription.category.title": "Which budget?",
+  "guides.subscription.category.body":
+    "Pick the budget for your subscription. If none fits yet, leave it empty. You can add budgets in Settings.",
+  "guides.subscription.description.title": "Text with placeholders",
+  "guides.subscription.description.body":
+    "${periodFrom} and ${periodTo} are placeholders. Each booking shows there from when until when you have paid.",
+  "guides.subscription.interval.title": "How often?",
+  "guides.subscription.interval.body":
+    "Netflix is monthly. For a yearly subscription, pick 12 months.",
+  "guides.subscription.day.title": "Execution: when do you pay?",
+  "guides.subscription.day.body":
+    "On this day the money leaves, and it counts in the budget of that month. Enter the day your subscription is charged.",
+  "guides.subscription.period.title": "Reporting period: what do you pay for?",
+  "guides.subscription.period.body":
+    "If you pay on the 15th, you can watch until the 14th of the next month. That time is the reporting period. Here it begins on the payment day, and it only changes the text, not the budget.",
+  "guides.subscription.preview.title": "Preview",
+  "guides.subscription.preview.body":
+    "Here you see both side by side: the day of the booking, and in the text the time you pay for.",
+  "guides.subscription.save.title": "Save",
+  "guides.subscription.save.body": "Click “Save” and your subscription is set up.",
+  "guides.subscription.done.title": "Your subscription is set up",
+  "guides.subscription.done.body":
+    "Rent is similar: paid at the end of January, reporting period February. All rules are in Settings, under “Recurring transactions”.",
+  "guides.subscription.done.next": "Done",
 };
 
 export const dicts: Record<Lang, Dict> = { de, en };

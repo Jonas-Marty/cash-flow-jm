@@ -71,9 +71,9 @@ import {
   type RuleShape,
 } from "@/lib/recurrence";
 import { useI18n } from "@/i18n";
-import { SalaryGuide } from "@/components/onboarding/SalaryGuide";
+import { RuleGuide } from "@/components/onboarding/RuleGuide";
 import { useRunningGuide } from "@/components/onboarding/useGuides";
-import { salaryDraft } from "@/lib/guides";
+import { renameDraft, salaryDraft, subscriptionDraft, withPeriodOfPayment } from "@/lib/guides";
 import { startIncomeThisMonth } from "@/lib/onboarding";
 import { DateInput } from "@/components/DateInput";
 import { useQuery as useRQuery } from "@tanstack/react-query";
@@ -132,8 +132,8 @@ export function RecurringRulesCard() {
 
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<Draft>(emptyDraft());
-  // The salary guide runs on this card and its dialog.
-  const salaryGuide = useRunningGuide("salary");
+  // The guides for recurring bookings run on this card and its dialog.
+  const guide = useRunningGuide();
   const [guideSaved, setGuideSaved] = React.useState(false);
 
   // When editing, fetch the rule's existing occurrences so we can show what is
@@ -276,7 +276,7 @@ export function RecurringRulesCard() {
   } | null>(null);
 
   const openAdd = async () => {
-    if (salaryGuide.running) {
+    if (guide.running) {
       // The guide can be faster than this page: wait for what fills the form.
       const [categories, groups, accounts] = await Promise.all([
         qc.ensureQueryData({ queryKey: ["categories"], queryFn: fetchCategories }),
@@ -284,10 +284,17 @@ export function RecurringRulesCard() {
         qc.ensureQueryData({ queryKey: ["accounts"], queryFn: fetchAccounts }),
       ]);
       const fallbackName = t("start.budgets.income_default");
-      setDraft(salaryDraft({ categories, groups, accounts, fallbackName }));
+      setDraft(
+        guide.running === "salary"
+          ? salaryDraft({ categories, groups, accounts, fallbackName })
+          : subscriptionDraft(accounts),
+      );
     } else setDraft(emptyDraft());
     setOpen(true);
   };
+  /** For the fields that decide when is paid: in a guide the period follows them. */
+  const setSchedule = (next: Draft) =>
+    setDraft(guide.running && !next.id ? withPeriodOfPayment(guide.running, next) : next);
   const openEdit = (r: RecurringRule) => {
     setDraft(ruleToDraft(r));
     setOpen(true);
@@ -562,7 +569,7 @@ export function RecurringRulesCard() {
         toast.error((e as Error).message);
       }
     }
-    if (salaryGuide.running && isNew && draft.type === "income") {
+    if (guide.running === "salary" && isNew && draft.type === "income") {
       const today = parseISO(todayStr());
       const first = nextDueDate(payload as RecurringRule, today);
       const budget = categories.find((c) => c.id === payload.category_id);
@@ -573,8 +580,9 @@ export function RecurringRulesCard() {
           toast.error((e as Error).message);
         }
       }
-      setGuideSaved(true);
     }
+    const guideType = guide.running === "salary" ? "income" : "expense";
+    if (guide.running && isNew && draft.type === guideType) setGuideSaved(true);
     if (!backfillFailed) toast.success(t("recurring.toast.saved"));
     setOpen(false);
     setPendingConfirm(null);
@@ -820,8 +828,14 @@ export function RecurringRulesCard() {
         )}
       </CardContent>
 
-      {salaryGuide.running && (
-        <SalaryGuide dialogOpen={open} saved={guideSaved} onEnd={salaryGuide.end} />
+      {guide.running && (
+        <RuleGuide
+          key={guide.running}
+          guide={guide.running}
+          dialogOpen={open}
+          saved={guideSaved}
+          onEnd={guide.end}
+        />
       )}
 
       <RecurringAiDialog open={aiOpen} onOpenChange={setAiOpen} onDraft={openFromAi} />
@@ -898,7 +912,13 @@ export function RecurringRulesCard() {
               <Label className="text-xs">{t("recurring.field.name")}</Label>
               <Input
                 value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                onChange={(e) =>
+                  setDraft(
+                    guide.running
+                      ? renameDraft(draft, e.target.value)
+                      : { ...draft, name: e.target.value },
+                  )
+                }
                 placeholder="Miete"
               />
             </div>
@@ -1105,7 +1125,7 @@ export function RecurringRulesCard() {
               <Label className="text-xs">{t("recurring.field.interval")}</Label>
               <Select
                 value={String(draft.recurrence_interval)}
-                onValueChange={(v) => setDraft({ ...draft, recurrence_interval: Number(v) })}
+                onValueChange={(v) => setSchedule({ ...draft, recurrence_interval: Number(v) })}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -1132,12 +1152,17 @@ export function RecurringRulesCard() {
               <div className="text-xs font-semibold uppercase text-muted-foreground">
                 {t("recurring.section.execution")}
               </div>
+              <p className="text-xs text-muted-foreground">
+                {t("recurring.section.execution.hint")}
+              </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">{t("recurring.field.day_rule")}</Label>
                   <Select
                     value={draft.execution_day_rule}
-                    onValueChange={(v) => setDraft({ ...draft, execution_day_rule: v as DayRule })}
+                    onValueChange={(v) =>
+                      setSchedule({ ...draft, execution_day_rule: v as DayRule })
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -1163,7 +1188,7 @@ export function RecurringRulesCard() {
                       type="number"
                       value={draft.execution_day_of_month}
                       onChange={(e) =>
-                        setDraft({ ...draft, execution_day_of_month: e.target.value })
+                        setSchedule({ ...draft, execution_day_of_month: e.target.value })
                       }
                     />
                   </div>
@@ -1194,6 +1219,7 @@ export function RecurringRulesCard() {
               <div className="text-xs font-semibold uppercase text-muted-foreground">
                 {t("recurring.section.period")}
               </div>
+              <p className="text-xs text-muted-foreground">{t("recurring.section.period.hint")}</p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label className="text-xs">{t("recurring.field.period_day_rule")}</Label>
@@ -1263,7 +1289,7 @@ export function RecurringRulesCard() {
                 <Label className="text-xs">{t("recurring.field.starts_on")}</Label>
                 <DateInput
                   value={parseISO(draft.starts_on)}
-                  onChange={(d) => setDraft({ ...draft, starts_on: format(d, "yyyy-MM-dd") })}
+                  onChange={(d) => setSchedule({ ...draft, starts_on: format(d, "yyyy-MM-dd") })}
                   locale={locale}
                 />
               </div>
@@ -1602,7 +1628,7 @@ export function RecurringRulesCard() {
                 </div>
               </div>
             )}
-            <div data-tour="rule-preview">
+            <div>
               <PreviewPanel
                 draft={draft}
                 formatLocaleCode={settingsQ.data?.format_locale}
@@ -2002,138 +2028,140 @@ function PreviewPanel({
   }
   return (
     <div className="rounded-md border p-3">
-      <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
-        {t("recurring.preview.title")}
-      </div>
-      {!enabled || rows.length === 0 ? (
-        <div className="text-xs text-muted-foreground">{t("recurring.preview.empty")}</div>
-      ) : (
-        <div className="max-h-56 overflow-y-auto pr-1">
-          <ul className="space-y-1">
-            {rows.map((r, i) => {
-              const eff = parseISO(r.effective_on);
-              const due = parseISO(r.due_on);
-              const pf = parseISO(r.period_from);
-              const pt = parseISO(r.period_to);
-              const ctx = {
-                date: eff,
-                dueDate: due,
-                periodFrom: pf,
-                periodTo: pt,
-                runNumber: i + 1,
-                locale: fmtLocale,
-              };
-              const resolved = interpolate(draft.description, ctx);
-              const resolvedNote = interpolate(draft.note, ctx);
-              const occ = occByDue.get(r.due_on) ?? null;
-              const status: "posted" | "pending" | "missing" | "future" =
-                occ?.status === "posted"
-                  ? "posted"
-                  : occ?.status === "pending"
-                    ? "pending"
-                    : r.in_past
-                      ? "missing"
-                      : "future";
-              const label =
-                status === "posted"
-                  ? t("recurring.preview.posted")
-                  : status === "pending"
-                    ? t("recurring.preview.pending")
-                    : status === "missing"
-                      ? t("recurring.preview.missing")
-                      : t("recurring.preview.future");
-              return (
-                <li key={i} className="text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={r.in_past ? "text-muted-foreground" : ""}>
-                      {format(eff, "PP", { locale })}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Badge
-                        variant={status === "missing" ? "destructive" : "outline"}
-                        className="text-[10px]"
-                      >
-                        {label}
-                      </Badge>
-                      {actionsEnabled && status === "posted" && occ?.transaction_id && (
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          aria-label={t("recurring.preview.open_tx")}
-                        >
-                          <Link to="/edit/$id" params={{ id: occ.transaction_id }}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Link>
-                        </Button>
-                      )}
-                      {actionsEnabled && (status === "pending" || status === "missing") && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-6 px-2 text-[10px]"
-                          onClick={() =>
-                            onPostRow({
-                              occurrence: occ,
-                              due_on: r.due_on,
-                              effective_on: r.effective_on,
-                              runNumber: i + 1,
-                              description: draft.is_split ? null : draft.description || null,
-                              note: draft.is_split ? null : draft.note || null,
-                            })
-                          }
-                        >
-                          {status === "pending"
-                            ? t("recurring.preview.post_now")
-                            : t("recurring.preview.create_entry")}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  {!draft.is_split && resolved && draft.description && (
-                    <div
-                      className="truncate font-mono text-[11px] text-muted-foreground"
-                      title={resolved}
-                    >
-                      {resolved}
-                    </div>
-                  )}
-                  {!draft.is_split && draft.note.trim() && (
-                    <div className="text-[11px] text-muted-foreground">
-                      <Markdown>{resolvedNote.trim()}</Markdown>
-                    </div>
-                  )}
-                  {draft.is_split && draft.slices.length > 0 && (
-                    <ul className="mt-1 space-y-0.5 border-l border-dashed border-border/60 pl-2">
-                      {draft.slices.map((s, si) => {
-                        const sResolvedDesc = interpolate(s.description, ctx);
-                        const sResolvedNote = interpolate(s.note, ctx);
-                        const amt = sliceAmounts ? sliceAmounts[si]?.toFixed(2) : "—";
-                        return (
-                          <li key={si} className="text-[11px] text-muted-foreground">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate">
-                                {sResolvedDesc || `${t("recurring.split.slice", { n: si + 1 })}`}
-                              </span>
-                              <span className="tabular-nums">{amt}</span>
-                            </div>
-                            {s.note.trim() && (
-                              <div className="text-[11px]">
-                                <Markdown>{sResolvedNote.trim()}</Markdown>
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+      <div data-tour="rule-preview">
+        <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+          {t("recurring.preview.title")}
         </div>
-      )}
+        {!enabled || rows.length === 0 ? (
+          <div className="text-xs text-muted-foreground">{t("recurring.preview.empty")}</div>
+        ) : (
+          <div className="max-h-56 overflow-y-auto pr-1">
+            <ul className="space-y-1">
+              {rows.map((r, i) => {
+                const eff = parseISO(r.effective_on);
+                const due = parseISO(r.due_on);
+                const pf = parseISO(r.period_from);
+                const pt = parseISO(r.period_to);
+                const ctx = {
+                  date: eff,
+                  dueDate: due,
+                  periodFrom: pf,
+                  periodTo: pt,
+                  runNumber: i + 1,
+                  locale: fmtLocale,
+                };
+                const resolved = interpolate(draft.description, ctx);
+                const resolvedNote = interpolate(draft.note, ctx);
+                const occ = occByDue.get(r.due_on) ?? null;
+                const status: "posted" | "pending" | "missing" | "future" =
+                  occ?.status === "posted"
+                    ? "posted"
+                    : occ?.status === "pending"
+                      ? "pending"
+                      : r.in_past
+                        ? "missing"
+                        : "future";
+                const label =
+                  status === "posted"
+                    ? t("recurring.preview.posted")
+                    : status === "pending"
+                      ? t("recurring.preview.pending")
+                      : status === "missing"
+                        ? t("recurring.preview.missing")
+                        : t("recurring.preview.future");
+                return (
+                  <li key={i} className="text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={r.in_past ? "text-muted-foreground" : ""}>
+                        {format(eff, "PP", { locale })}
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Badge
+                          variant={status === "missing" ? "destructive" : "outline"}
+                          className="text-[10px]"
+                        >
+                          {label}
+                        </Badge>
+                        {actionsEnabled && status === "posted" && occ?.transaction_id && (
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            aria-label={t("recurring.preview.open_tx")}
+                          >
+                            <Link to="/edit/$id" params={{ id: occ.transaction_id }}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Link>
+                          </Button>
+                        )}
+                        {actionsEnabled && (status === "pending" || status === "missing") && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 px-2 text-[10px]"
+                            onClick={() =>
+                              onPostRow({
+                                occurrence: occ,
+                                due_on: r.due_on,
+                                effective_on: r.effective_on,
+                                runNumber: i + 1,
+                                description: draft.is_split ? null : draft.description || null,
+                                note: draft.is_split ? null : draft.note || null,
+                              })
+                            }
+                          >
+                            {status === "pending"
+                              ? t("recurring.preview.post_now")
+                              : t("recurring.preview.create_entry")}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    {!draft.is_split && resolved && draft.description && (
+                      <div
+                        className="truncate font-mono text-[11px] text-muted-foreground"
+                        title={resolved}
+                      >
+                        {resolved}
+                      </div>
+                    )}
+                    {!draft.is_split && draft.note.trim() && (
+                      <div className="text-[11px] text-muted-foreground">
+                        <Markdown>{resolvedNote.trim()}</Markdown>
+                      </div>
+                    )}
+                    {draft.is_split && draft.slices.length > 0 && (
+                      <ul className="mt-1 space-y-0.5 border-l border-dashed border-border/60 pl-2">
+                        {draft.slices.map((s, si) => {
+                          const sResolvedDesc = interpolate(s.description, ctx);
+                          const sResolvedNote = interpolate(s.note, ctx);
+                          const amt = sliceAmounts ? sliceAmounts[si]?.toFixed(2) : "—";
+                          return (
+                            <li key={si} className="text-[11px] text-muted-foreground">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate">
+                                  {sResolvedDesc || `${t("recurring.split.slice", { n: si + 1 })}`}
+                                </span>
+                                <span className="tabular-nums">{amt}</span>
+                              </div>
+                              {s.note.trim() && (
+                                <div className="text-[11px]">
+                                  <Markdown>{sResolvedNote.trim()}</Markdown>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
       {draft.starts_on < today && showBackfillBlock && (
         <div className="mt-2 text-[11px] text-muted-foreground">
           {t("recurring.preview.note_past")}

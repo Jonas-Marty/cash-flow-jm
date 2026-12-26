@@ -1,6 +1,7 @@
 import type { Category, CategoryGroup, RecurringRule } from "@/lib/finance";
 import { amountToInput } from "@/lib/amountInput";
 import { emptyDraft, type Draft } from "@/lib/recurringDraft";
+import { parseISODate, seriesStep } from "@/lib/recurrence";
 import type { Hint } from "@/lib/onboarding";
 
 /**
@@ -15,6 +16,10 @@ export const GUIDES = [
   {
     id: "salary",
     isDone: (d: GuideData) => d.rules.some((r) => r.type === "income" && !r.archived),
+  },
+  {
+    id: "subscription",
+    isDone: (d: GuideData) => d.rules.some((r) => r.type === "expense" && !r.archived),
   },
 ] as const satisfies readonly { id: string; isDone: (d: GuideData) => boolean }[];
 
@@ -37,24 +42,84 @@ export function showGuides(o: {
   return o.storedStep === "done" && o.anyOpen;
 }
 
-/** The salary guide, in the order of the fields in the rule dialog. */
-export const SALARY_HINTS: Hint[] = [
-  { target: "rule-add", key: "open" },
-  { target: "rule-name", key: "name", required: true },
-  { target: "rule-amount", key: "amount", required: true },
-  { target: "rule-variable", key: "variable" },
-  { target: "rule-account", key: "account" },
-  { target: "rule-category", key: "category" },
-  { target: "rule-description", key: "description" },
-  { target: "rule-note", key: "note" },
-  { target: "rule-interval", key: "interval" },
-  { target: "rule-day", key: "day" },
-  { target: "rule-period", key: "period" },
-  { target: "rule-start", key: "start" },
-  { target: "rule-auto", key: "auto" },
-  { target: "rule-preview", key: "preview" },
-  { target: "rule-save", key: "save" },
-];
+/** The guides through the rule dialog, in the order of its fields. */
+export const RULE_HINTS: Record<GuideId, Hint[]> = {
+  salary: [
+    { target: "rule-add", key: "open" },
+    { target: "rule-name", key: "name", required: true },
+    { target: "rule-amount", key: "amount", required: true },
+    { target: "rule-variable", key: "variable" },
+    { target: "rule-account", key: "account" },
+    { target: "rule-category", key: "category" },
+    { target: "rule-description", key: "description" },
+    { target: "rule-note", key: "note" },
+    { target: "rule-interval", key: "interval" },
+    { target: "rule-day", key: "day" },
+    { target: "rule-period", key: "period" },
+    { target: "rule-start", key: "start" },
+    { target: "rule-auto", key: "auto" },
+    { target: "rule-preview", key: "preview" },
+    { target: "rule-save", key: "save" },
+  ],
+  // Shorter: its point is the difference between payment day and period.
+  subscription: [
+    { target: "rule-add", key: "open" },
+    { target: "rule-name", key: "name", required: true },
+    { target: "rule-amount", key: "amount", required: true },
+    { target: "rule-account", key: "account" },
+    { target: "rule-category", key: "category" },
+    { target: "rule-description", key: "description" },
+    { target: "rule-interval", key: "interval" },
+    { target: "rule-day", key: "day" },
+    { target: "rule-period", key: "period" },
+    { target: "rule-preview", key: "preview" },
+    { target: "rule-save", key: "save" },
+  ],
+};
+
+/**
+ * Keeps the period in step with the payment while a guide is running. Without
+ * it, a rule that starts after this month's payment day would report the first
+ * payment, which is next month's, for this month.
+ */
+export function withPeriodOfPayment(guide: GuideId, draft: Draft): Draft {
+  const starts = parseISODate(draft.starts_on);
+  const day = Number(draft.execution_day_of_month) || 1;
+  const first = seriesStep(starts, draft.execution_day_rule, day, 1, 0);
+  const next = {
+    ...draft,
+    period_offset_months: first < starts ? draft.recurrence_interval : 0,
+  };
+  // A salary is for a whole month, a subscription runs from one payment to the next.
+  if (guide === "salary") return next;
+  return {
+    ...next,
+    period_day_rule: draft.execution_day_rule,
+    period_day_of_month: draft.execution_day_of_month,
+  };
+}
+
+/** Renames the rule, also at the start of the description that repeats the name. */
+export function renameDraft(draft: Draft, name: string): Draft {
+  const description = draft.description.startsWith(draft.name)
+    ? name + draft.description.slice(draft.name.length)
+    : draft.description;
+  return { ...draft, name, description };
+}
+
+/** A subscription that is paid in the middle of the month, to show what the period is for. */
+export function subscriptionDraft(
+  accounts: { id: string; type: string; archived: boolean }[],
+): Draft {
+  return withPeriodOfPayment("subscription", {
+    ...emptyDraft(),
+    name: "Netflix",
+    description: "Netflix ${periodFrom:dd.MM.} – ${periodTo:dd.MM.yyyy}",
+    amount: "",
+    source_account_id: accounts.find((a) => !a.archived && a.type === "asset")?.id ?? "",
+    execution_day_of_month: "15",
+  });
+}
 
 /** A new rule filled in with what the first-start walkthrough already knows. */
 export function salaryDraft(o: {
@@ -70,7 +135,7 @@ export function salaryDraft(o: {
   );
   const account = o.accounts.find((a) => !a.archived && a.type === "asset");
   const name = income?.name ?? o.fallbackName;
-  return {
+  return withPeriodOfPayment("salary", {
     ...emptyDraft(),
     name,
     description: name,
@@ -80,5 +145,5 @@ export function salaryDraft(o: {
     category_id: income?.id ?? "",
     execution_day_of_month: "25",
     execution_weekend_adjustment: "PreviousBusinessDay",
-  };
+  });
 }

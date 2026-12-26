@@ -62,11 +62,11 @@ export function useShowGuides() {
 }
 
 /** The guide named in the address, so it survives a reload and ends on leaving. */
-export function useRunningGuide(id: GuideId) {
+export function useRunningGuide() {
   const search = useSearch({ strict: false }) as { guide?: string };
   const navigate = useNavigate();
   return {
-    running: search.guide === id,
+    running: GUIDES.find((g) => g.id === search.guide)?.id,
     end: () => navigate({ to: "/" }),
   };
 }

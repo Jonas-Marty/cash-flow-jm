@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { GUIDES, salaryDraft, showGuides } from "./guides";
+import {
+  GUIDES,
+  renameDraft,
+  salaryDraft,
+  showGuides,
+  subscriptionDraft,
+  withPeriodOfPayment,
+} from "./guides";
+import { previewOccurrences, toISODate } from "./recurrence";
+import { emptyDraft, type Draft } from "./recurringDraft";
 import type { Category, CategoryGroup } from "./finance";
 
 describe("showGuides", () => {
@@ -56,5 +65,64 @@ describe("salary guide", () => {
   it("starts without them too", () => {
     const draft = salaryDraft({ accounts: [], groups: [], categories: [], fallbackName: "Lohn" });
     expect(draft).toMatchObject({ name: "Lohn", amount: "", category_id: "" });
+  });
+});
+
+describe("period while a guide is running", () => {
+  /** Payment day and period of the first two bookings. */
+  const bookings = (d: Draft) =>
+    previewOccurrences(
+      {
+        ...d,
+        ends_on: null,
+        execution_day_of_month: Number(d.execution_day_of_month),
+        period_day_of_month: Number(d.period_day_of_month),
+      },
+      2,
+    ).map((r) => [r.due, r.periodFrom, r.periodTo].map(toISODate));
+  const draft = (starts_on: string, day: string, interval = 1): Draft => ({
+    ...emptyDraft(),
+    starts_on,
+    execution_day_of_month: day,
+    recurrence_interval: interval,
+  });
+
+  it("runs from payment to payment for a subscription", () => {
+    // Started after this month's payment day, so the first payment is in January.
+    expect(bookings(withPeriodOfPayment("subscription", draft("2026-12-26", "15")))).toEqual([
+      ["2027-01-15", "2027-01-15", "2027-02-14"],
+      ["2027-02-15", "2027-02-15", "2027-03-14"],
+    ]);
+    expect(bookings(withPeriodOfPayment("subscription", draft("2026-12-01", "15")))[0]).toEqual([
+      "2026-12-15",
+      "2026-12-15",
+      "2027-01-14",
+    ]);
+  });
+  it("covers a year for a yearly subscription", () => {
+    expect(bookings(withPeriodOfPayment("subscription", draft("2026-12-26", "15", 12)))[0]).toEqual(
+      ["2027-12-15", "2027-12-15", "2028-12-14"],
+    );
+  });
+  it("is the month of the payment for a salary", () => {
+    expect(bookings(withPeriodOfPayment("salary", draft("2026-12-26", "25")))[0]).toEqual([
+      "2027-01-25",
+      "2027-01-01",
+      "2027-01-31",
+    ]);
+  });
+});
+
+describe("subscription guide", () => {
+  it("is done once an expense repeats", () => {
+    const isDone = GUIDES.find((g) => g.id === "subscription")!.isDone;
+    expect(isDone({ rules: [{ type: "income", archived: false }] })).toBe(false);
+    expect(isDone({ rules: [{ type: "expense", archived: false }] })).toBe(true);
+  });
+  it("carries a new name over into the text", () => {
+    const draft = renameDraft(renameDraft(subscriptionDraft([]), ""), "Spotify");
+    expect(draft.name).toBe("Spotify");
+    expect(draft.description).toBe("Spotify ${periodFrom:dd.MM.} – ${periodTo:dd.MM.yyyy}");
+    expect(renameDraft({ ...draft, description: "Musik" }, "Deezer").description).toBe("Musik");
   });
 });

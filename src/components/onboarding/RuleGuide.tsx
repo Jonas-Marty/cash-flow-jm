@@ -2,17 +2,19 @@ import * as React from "react";
 import { HintCard } from "@/components/onboarding/HintCard";
 import { useI18n } from "@/i18n";
 import { celebrate } from "@/lib/confetti";
-import { SALARY_HINTS } from "@/lib/guides";
+import { RULE_HINTS, type GuideId } from "@/lib/guides";
 
 /**
  * Leads through the dialog for a recurring booking, field by field. It follows
  * the dialog: closing it without saving goes back to the button that opens it.
  */
-export function SalaryGuide({
+export function RuleGuide({
+  guide,
   dialogOpen,
   saved,
   onEnd,
 }: {
+  guide: GuideId;
   dialogOpen: boolean;
   saved: boolean;
   onEnd: () => void;
@@ -24,15 +26,16 @@ export function SalaryGuide({
     if (saved) celebrate("big");
   }, [saved]);
 
-  const common = { texts: "guides.salary", endLabel: t("guides.end"), onEnd };
+  const hints = RULE_HINTS[guide];
+  const common = { texts: `guides.${guide}`, endLabel: t("guides.end"), onEnd };
   if (saved) {
     return <HintCard {...common} key="done" hint={{ target: null, key: "done" }} onNext={onEnd} />;
   }
   // The dialog has just opened or closed and the effect has not caught up yet.
   if (dialogOpen !== index > 0) return null;
-  const hint = SALARY_HINTS[index]!;
+  const hint = hints[index]!;
   // Opening the dialog and saving it are done with the highlighted button itself.
-  const byButton = index === 0 || index === SALARY_HINTS.length - 1;
+  const byButton = index === 0 || index === hints.length - 1;
   return (
     <HintCard
       {...common}

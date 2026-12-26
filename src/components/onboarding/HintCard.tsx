@@ -61,7 +61,7 @@ export function HintCard({
   const { t } = useI18n();
   const titleId = React.useId();
   const [incomplete, setIncomplete] = React.useState(false);
-  const { rect, missing } = useTargetRect(hint.target);
+  const { rect, missing } = useTargetRect(hint.target, overDialog);
   const nextKey = `${texts}.${hint.key}.next`;
   const nextLabel = givenNextLabel ?? (t(nextKey) === nextKey ? t("tour.next") : t(nextKey));
 
@@ -184,7 +184,10 @@ function findTarget(target: string): HTMLElement | undefined {
  * Follows the element on screen, frame by frame: lists load above it, fields
  * grow, the page scrolls. `missing` turns true when it never shows up.
  */
-function useTargetRect(target: string | null): { rect: Rect | null; missing: boolean } {
+function useTargetRect(
+  target: string | null,
+  inDialog: boolean,
+): { rect: Rect | null; missing: boolean } {
   const [rect, setRect] = React.useState<Rect | null>(null);
   const [missing, setMissing] = React.useState(false);
 
@@ -203,7 +206,10 @@ function useTargetRect(target: string | null): { rect: Rect | null; missing: boo
         const offScreen = r.bottom < 0 || r.top > window.innerHeight;
         if (!firstSeen || (offScreen && now - firstSeen < SETTLE_MS)) {
           firstSeen ||= now;
-          el.scrollIntoView({ block: "center", behavior: "instant" });
+          // On a phone, a tall part of a dialog in the middle leaves no room for the hint.
+          const tall = inDialog && window.innerWidth < 1024 && r.height > window.innerHeight * 0.3;
+          if (tall) el.style.scrollMarginTop = "24px";
+          el.scrollIntoView({ block: tall ? "start" : "center", behavior: "instant" });
           r = el.getBoundingClientRect();
         }
         setRect((prev) =>
@@ -223,7 +229,7 @@ function useTargetRect(target: string | null): { rect: Rect | null; missing: boo
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, inDialog]);
 
   return { rect, missing };
 }

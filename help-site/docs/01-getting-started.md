@@ -13,7 +13,7 @@ Erfasse jede Buchung über alle Konten hinweg, plane mit monatlichen Umschlägen
 
 Beim ersten Anmelden startet die **Einführung** von selbst. Sie fragt nach deiner Währung, legt mit dir dein Konto und deine ersten Budgets an und zeigt dir, wie du eine Ausgabe erfasst. Danach erklärt sie, wie sich verplantes Geld vom Geld auf deinen Konten unterscheidet. Dazu schlägt sie ein Budget *Sparen* vor: Was am Monatsende in den anderen Budgets übrig ist, kommt automatisch dorthin ([Sweep](./02-concepts.md#sweep-savings-target)). Weitere Budgets legst du jederzeit in den Einstellungen an. Du kannst jeden Schritt überspringen und später an derselben Stelle weitermachen, auch auf einem anderen Gerät.
 
-Danach findest du auf der Übersicht die Liste **Deine nächsten Schritte** mit kurzen Anleitungen, die du starten kannst, wann es dir passt. Die erste richtet deinen Monatslohn als wiederkehrende Buchung ein. Ausgeblendet? **Anleitungen** im Avatar-Menü oder unter **Mehr** holt die Liste zurück.
+Danach findest du auf der Übersicht die Liste **Deine nächsten Schritte** mit kurzen Anleitungen, die du starten kannst, wann es dir passt. Die erste richtet deinen Monatslohn als wiederkehrende Buchung ein. Die zweite legt ein Abo an und erklärt am Beispiel von Netflix den Unterschied zwischen [Ausführung und Berichtsperiode](./02-concepts.md#recurring-rule). Ausgeblendet? **Anleitungen** im Avatar-Menü oder unter **Mehr** holt die Liste zurück.
 
 Noch einmal ansehen: Klick auf dein Avatar oben rechts und dann auf **Einführung starten**, auf dem Handy unter **Mehr**. Deine Konten und Budgets bleiben dabei, wie sie sind.
 
