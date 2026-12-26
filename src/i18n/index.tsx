@@ -2017,6 +2017,76 @@ const de: Dict = {
   "ai.conn.caps.hint":
     "Werkzeuge braucht der Chat für Aktionen (Buchung/Regel vorbereiten, Auszug importieren, Anhänge). Bilder braucht er für Fotos. Geprüft mit zwei Mini-Anfragen.",
   "ai.conn.caps.inconclusive": "Keine eindeutige Antwort: {error}",
+  // First-start walkthrough (/start and the hints on the real screens)
+  "start.menu": "Einführung starten",
+  "start.step": "Schritt {n} von 4",
+  "start.end": "Einführung beenden",
+  "start.skip": "Schritt überspringen",
+  "start.next": "Weiter",
+  "start.accounts.title": "Willkommen! Wo liegt dein Geld?",
+  "start.accounts.intro":
+    "Trage dein Konto und den heutigen Saldo ein. Mehr als eines geht auch. Alles lässt sich später in den Einstellungen ändern.",
+  "start.accounts.existing": "Deine Konten",
+  "start.accounts.name": "Name",
+  "start.accounts.name_placeholder": "z. B. Lohnkonto",
+  "start.accounts.balance": "Saldo heute",
+  "start.accounts.debt": "Offener Betrag heute",
+  "start.accounts.more": "Weitere Optionen",
+  "start.accounts.kind": "Art",
+  "start.accounts.kind_bank": "Bankkonto oder Bargeld",
+  "start.accounts.kind_card": "Kreditkarte",
+  "start.accounts.currency": "Währung",
+  "start.accounts.add_another": "Weiteres Konto",
+  "start.error.name": "Bitte gib einen Namen ein.",
+  "start.error.amount": "Bitte gib einen Betrag ein, zum Beispiel 1250.50.",
+  "start.budgets.title": "Was kommt rein, und wofür gibst du es aus?",
+  "start.budgets.intro":
+    "Zwei Budgets reichen für den Anfang: dein Einkommen und eine Art von Ausgaben, die du im Blick behalten willst.",
+  "start.budgets.income": "Einkommen pro Monat",
+  "start.budgets.expense": "Ausgaben pro Monat",
+  "start.budgets.name": "Name",
+  "start.budgets.amount": "Betrag pro Monat",
+  "start.budgets.income_default": "Lohn",
+  "start.budgets.expense_default": "Lebensmittel",
+  "start.budgets.group_income": "Einnahmen",
+  "start.budgets.group_expense": "Ausgaben",
+  "start.budgets.exists": "Schon angelegt",
+  "start.budgets.unplanned": "Noch nicht verplant: {x}",
+  "start.budgets.over": "{x} mehr verplant, als reinkommt",
+  "start.budgets.from_today":
+    "Die App zählt ab heute. Der Lohn von diesem Monat steckt schon in deinem Saldo, frühere Buchungen musst du nicht nachtragen.",
+  "tour.label": "Einführung",
+  "tour.next": "Weiter",
+  "tour.resume": "Einführung fortsetzen",
+  "tour.open_add.title": "Deine erste Ausgabe",
+  "tour.open_add.body":
+    "Über diesen Knopf erfasst du jede Ausgabe. Probier es mit etwas, das du heute bezahlt hast.",
+  "tour.open_add.next": "Los",
+  "tour.amount.title": "Wie viel?",
+  "tour.amount.body": "Tippe den Betrag ein, den du bezahlt hast.",
+  "tour.account.title": "Womit bezahlt?",
+  "tour.account.body": "Wähle das Konto, von dem das Geld weggeht.",
+  "tour.category.title": "Wofür?",
+  "tour.category.body": "Wähle dein Budget. Passt es nicht dazu, lass die Kategorie leer.",
+  "tour.save.title": "Speichern",
+  "tour.save.body":
+    "Mehr braucht es nicht. Klick auf «Speichern», dann siehst du, was übrig bleibt.",
+  "tour.left.title": "Das bleibt dir übrig",
+  "tour.left.body":
+    "Hier siehst du für jedes Budget, wie viel du diesen Monat noch ausgeben kannst.",
+  "tour.balances.title": "Dein Geld auf einen Blick",
+  "tour.balances.body":
+    "Die Übersicht zeigt, wie viel du insgesamt hast. Darunter stehen die einzelnen Konten.",
+  "tour.add.title": "Jeden Tag",
+  "tour.add.body":
+    "Erfasse Ausgaben am besten gleich, wenn du bezahlst. Mehr musst du im Alltag nicht tun.",
+  "tour.help.title": "Wenn du etwas suchst",
+  "tour.help.body":
+    "Hier findest du die Hilfe. Die App kann viel mehr, zum Beispiel wiederkehrende Buchungen und Ausgaben teilen.",
+  "tour.finish.title": "Geschafft!",
+  "tour.finish.body":
+    "Das Wichtigste kennst du jetzt. Weitere Konten und Budgets legst du in den Einstellungen an, sobald du sie brauchst.",
+  "tour.finish.next": "Fertig",
 };
 
 const en: Dict = {
@@ -3987,6 +4057,74 @@ const en: Dict = {
   "ai.conn.caps.hint":
     "The chat needs tools for actions (prepare a transaction or rule, import a statement, attachments) and images for photos. Checked with two tiny requests.",
   "ai.conn.caps.inconclusive": "No clear answer: {error}",
+  // First-start walkthrough (/start and the hints on the real screens)
+  "start.menu": "Start the walkthrough",
+  "start.step": "Step {n} of 4",
+  "start.end": "End the walkthrough",
+  "start.skip": "Skip this step",
+  "start.next": "Next",
+  "start.accounts.title": "Welcome! Where is your money?",
+  "start.accounts.intro":
+    "Enter your account and today's balance. You can add more than one. Everything can be changed later in Settings.",
+  "start.accounts.existing": "Your accounts",
+  "start.accounts.name": "Name",
+  "start.accounts.name_placeholder": "e.g. Salary account",
+  "start.accounts.balance": "Balance today",
+  "start.accounts.debt": "Amount owed today",
+  "start.accounts.more": "More options",
+  "start.accounts.kind": "Kind",
+  "start.accounts.kind_bank": "Bank account or cash",
+  "start.accounts.kind_card": "Credit card",
+  "start.accounts.currency": "Currency",
+  "start.accounts.add_another": "Another account",
+  "start.error.name": "Please enter a name.",
+  "start.error.amount": "Please enter an amount, for example 1250.50.",
+  "start.budgets.title": "What comes in, and what do you spend it on?",
+  "start.budgets.intro":
+    "Two budgets are enough to begin with: your income, and one kind of spending you want to keep an eye on.",
+  "start.budgets.income": "Income per month",
+  "start.budgets.expense": "Spending per month",
+  "start.budgets.name": "Name",
+  "start.budgets.amount": "Amount per month",
+  "start.budgets.income_default": "Salary",
+  "start.budgets.expense_default": "Groceries",
+  "start.budgets.group_income": "Income",
+  "start.budgets.group_expense": "Expenses",
+  "start.budgets.exists": "Already set up",
+  "start.budgets.unplanned": "Not planned yet: {x}",
+  "start.budgets.over": "{x} more planned than comes in",
+  "start.budgets.from_today":
+    "The app counts from today. This month's salary is already in your balance, and you don't need to enter earlier bookings.",
+  "tour.label": "Walkthrough",
+  "tour.next": "Next",
+  "tour.resume": "Continue the walkthrough",
+  "tour.open_add.title": "Your first expense",
+  "tour.open_add.body":
+    "This button is where you enter every expense. Try it with something you paid for today.",
+  "tour.open_add.next": "Go",
+  "tour.amount.title": "How much?",
+  "tour.amount.body": "Type the amount you paid.",
+  "tour.account.title": "Paid from where?",
+  "tour.account.body": "Pick the account the money leaves.",
+  "tour.category.title": "What for?",
+  "tour.category.body": "Pick your budget. If it doesn't fit, leave the category empty.",
+  "tour.save.title": "Save",
+  "tour.save.body": "That's all it takes. Click “Save” to see what is left.",
+  "tour.left.title": "This is what you have left",
+  "tour.left.body": "For each budget you can see how much you can still spend this month.",
+  "tour.balances.title": "Your money at a glance",
+  "tour.balances.body":
+    "The overview shows how much you have in total. Your accounts are listed below it.",
+  "tour.add.title": "Every day",
+  "tour.add.body":
+    "It's easiest to enter an expense right when you pay. That's all you need to do day to day.",
+  "tour.help.title": "When you're looking for something",
+  "tour.help.body":
+    "The help is here. The app can do much more, such as recurring bookings and splitting expenses.",
+  "tour.finish.title": "You did it!",
+  "tour.finish.body":
+    "Now you know the essentials. Add more accounts and budgets in Settings whenever you need them.",
+  "tour.finish.next": "Done",
 };
 
 export const dicts: Record<Lang, Dict> = { de, en };

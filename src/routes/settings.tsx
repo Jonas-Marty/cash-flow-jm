@@ -72,6 +72,7 @@ import { providerLabel } from "@/lib/authProviders";
 import { Switch } from "@/components/ui/switch";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
+import { CURRENCIES } from "@/lib/currencies";
 import { SettingsSectionNav, type SettingsSection } from "@/components/SettingsSectionNav";
 import { formatVersion } from "@/lib/version";
 import { AISettingsCard } from "@/components/AISettingsCard";
@@ -95,16 +96,6 @@ export const Route = createFileRoute("/settings")({
   validateSearch: zodValidator(settingsSearch),
   component: SettingsPage,
 });
-
-const CURRENCIES: { code: string; symbol: string }[] = [
-  { code: "CHF", symbol: "CHF" },
-  { code: "EUR", symbol: "€" },
-  { code: "USD", symbol: "$" },
-  { code: "GBP", symbol: "£" },
-  { code: "JPY", symbol: "¥" },
-  { code: "CAD", symbol: "C$" },
-  { code: "AUD", symbol: "A$" },
-];
 
 function SettingsPage() {
   const { t: tr, lang, setLang, locale } = useI18n();

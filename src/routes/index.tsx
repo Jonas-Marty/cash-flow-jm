@@ -194,7 +194,7 @@ function DashboardContent() {
             >
               {privacyHidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </Button>
-            <Button asChild size="sm" className="hidden md:inline-flex">
+            <Button asChild size="sm" className="hidden md:inline-flex" data-tour="add">
               <Link to="/add">
                 <Plus className="h-4 w-4" /> {t("nav.add_transaction")}
               </Link>
@@ -203,7 +203,7 @@ function DashboardContent() {
         </header>
 
         {/* Net worth */}
-        <Card>
+        <Card data-tour="balances">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t("dashboard.networth")}

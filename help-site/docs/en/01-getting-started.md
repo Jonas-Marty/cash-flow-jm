@@ -11,6 +11,12 @@ Track every transaction across your accounts, plan spending with monthly envelop
 
 ## Three-minute setup [#three-minute-setup]
 
+The **walkthrough** starts by itself when you sign in for the first time. It sets up your account and two budgets with you, and shows you how to enter an expense. You can skip any step and carry on later where you stopped, even on another device.
+
+To see it again, click your avatar in the top-right and then **Start the walkthrough**, or find it under **More** on mobile. Your accounts and budgets stay as they are.
+
+Prefer to set up the app yourself? Here is how:
+
 1. Open **Settings → Accounts** and add your real-world accounts (bank, cash, credit card).
 2. In **Settings → Categories & Envelopes**, add a few categories grouped by purpose (e.g. *Living*, *Fun*, *Transport*).
 3. Tap the big **+** button to add your first transaction.

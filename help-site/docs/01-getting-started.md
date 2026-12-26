@@ -11,6 +11,12 @@ Erfasse jede Buchung über alle Konten hinweg, plane mit monatlichen Umschlägen
 
 ## Drei-Minuten-Setup [#three-minute-setup]
 
+Beim ersten Anmelden startet die **Einführung** von selbst. Sie legt mit dir dein Konto und zwei Budgets an und zeigt dir, wie du eine Ausgabe erfasst. Du kannst jeden Schritt überspringen und später an derselben Stelle weitermachen, auch auf einem anderen Gerät.
+
+Noch einmal ansehen: Klick auf dein Avatar oben rechts und dann auf **Einführung starten**, auf dem Handy unter **Mehr**. Deine Konten und Budgets bleiben dabei, wie sie sind.
+
+Du richtest die App lieber selbst ein? So geht es:
+
 1. **Einstellungen → Konten**: trage deine echten Konten ein (Bank, Bargeld, Kreditkarte).
 2. **Einstellungen → Kategorien & Budgets**: lege Kategorien in Gruppen an (z. B. *Wohnen*, *Freizeit*, *Mobilität*).
 3. Tippe den großen **+**-Button und erfasse deine erste Buchung.
