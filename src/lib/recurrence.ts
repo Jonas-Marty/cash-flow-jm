@@ -99,6 +99,38 @@ export function execIndexForDue(r: RuleShape, dueDate: Date): number {
   return nStep - skip + 1;
 }
 
+/**
+ * True when a rule with an end date has nothing left to book: every entry it
+ * made is booked or skipped, and no further one falls before the end date.
+ *
+ * Entries exist only for the next 14 months, so "no open entry" is not enough:
+ * a due date after the newest entry will still get one. The step limit is the
+ * one of process_recurring_rules, which creates the entries.
+ */
+export function isRuleFinished(
+  r: Pick<
+    RuleShape,
+    | "starts_on"
+    | "ends_on"
+    | "recurrence_interval"
+    | "execution_day_rule"
+    | "execution_day_of_month"
+  >,
+  entries: { hasOpen: boolean; lastDueOn: string | null },
+): boolean {
+  if (!r.ends_on || entries.hasOpen) return false;
+  const start = parseISODate(r.starts_on);
+  for (let n = 0; n <= 400; n++) {
+    const due = toISODate(
+      seriesStep(start, r.execution_day_rule, r.execution_day_of_month, r.recurrence_interval, n),
+    );
+    if (due > r.ends_on) return true;
+    if (due < r.starts_on) continue;
+    if (!entries.lastDueOn || due > entries.lastDueOn) return false;
+  }
+  return true;
+}
+
 export interface PeriodBounds {
   from: Date;
   to: Date;
