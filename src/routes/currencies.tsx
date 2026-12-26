@@ -82,18 +82,24 @@ function CurrenciesPage() {
     [categoriesQ.data, scopesQ.data],
   );
   // Opening balances sit with their account and can be corrected at any time.
-  // A booking stays on the page once typed in, even when the value is the old one.
+  // A booking stays on the page once typed in, even when the value is the old one,
+  // and as long as its rate is a guess.
   const rows = React.useMemo(
     () =>
       (proposalsQ.data ?? []).filter(
-        (p) => p.transaction_id != null && (changesValue(p) || p.transaction_id in overrides),
+        (p) =>
+          p.transaction_id != null &&
+          (changesValue(p) || p.source === "missing" || p.transaction_id in overrides),
       ),
     [proposalsQ.data, overrides],
   );
   const openings = new Map(
     (proposalsQ.data ?? []).filter((p) => !p.transaction_id).map((p) => [p.account_id, p]),
   );
-  const changed = (proposalsQ.data ?? []).filter(changesValue).length;
+  // Confirming a guess as it is changes no value, but it is no longer a guess.
+  const changed = (proposalsQ.data ?? []).filter(
+    (p) => changesValue(p) || (p.current_source === "missing" && p.source !== "missing"),
+  ).length;
   const ids = rows.flatMap((p) => (p.transaction_id ? [p.transaction_id] : []));
   const txQ = useQuery({
     queryKey: ["transactions", "by_ids", ids],
@@ -116,6 +122,7 @@ function CurrenciesPage() {
   const settled =
     !proposalsQ.isFetching && !previewQ.isFetching && previewQ.isSuccess && !previewQ.isError;
   const firstTime = (foreignQ.data ?? []).some((a) => !a.converted);
+  const listTexts = firstTime ? "confirm" : rows.some(changesValue) ? "recalc" : "guess";
   const preview = (previewQ.data ?? []).filter(
     (r) =>
       r.kind !== "account" && !(r.kind === "envelope" && nameById.get(r.ref_id ?? "")?.is_scope),
@@ -259,11 +266,9 @@ function CurrenciesPage() {
             {rows.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">
-                    {t(firstTime ? "base.confirm.title" : "base.recalc.title")}
-                  </CardTitle>
+                  <CardTitle className="text-base">{t(`base.${listTexts}.title`)}</CardTitle>
                   <p className="text-sm text-muted-foreground">
-                    {t(firstTime ? "base.confirm.text" : "base.recalc.text", { main })}
+                    {t(`base.${listTexts}.text`, { main })}
                   </p>
                 </CardHeader>
                 <CardContent>
@@ -329,7 +334,8 @@ function ProposalRow({
     if (text.trim() === "") return onType(null);
     if (!Number.isFinite(n) || n < 0) return setText(value.toFixed(2));
     setText(formatAmountInput(text));
-    if (Math.abs(n - value) >= 0.005) onType(n);
+    // Leaving the field of a guess confirms it, even with the same value.
+    if (Math.abs(n - value) >= 0.005 || p.source === "missing") onType(n);
   };
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-sm">

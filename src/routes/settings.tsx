@@ -49,6 +49,7 @@ import {
   fetchCategories,
   fetchCategoryGroups,
   fetchCategoryMonthRows,
+  fetchHasTransactions,
   fetchSettings,
   monthKey,
   type Account,
@@ -127,7 +128,9 @@ function SettingsPage() {
     [budgetByCategory],
   );
 
-  // Currency
+  // Currency. The database refuses a change once there are bookings.
+  const hasTxQ = useQuery({ queryKey: ["transactions", "any"], queryFn: fetchHasTransactions });
+  const currencyLocked = hasTxQ.data !== false;
   const setCurrency = async (code: string) => {
     const sym = CURRENCIES.find((c) => c.code === code)?.symbol ?? code;
     if (!settingsQ.data) return;
@@ -676,6 +679,7 @@ function SettingsPage() {
                     <Select
                       value={settingsQ.data?.currency_code ?? "CHF"}
                       onValueChange={setCurrency}
+                      disabled={currencyLocked}
                     >
                       <SelectTrigger id="pref-currency" className="mt-1 w-64">
                         <SelectValue />
@@ -688,6 +692,9 @@ function SettingsPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {tr(hasTxQ.data ? "settings.currency.locked" : "settings.currency.hint")}
+                    </p>
                   </div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-0.5">

@@ -490,14 +490,19 @@ Rules, in `base_value_for` and the trigger `set_base_amount`:
 The database cannot fetch rates. The browser gets them from Frankfurter and keeps
 them in `fx_day_rates`; a weekend uses the last rate before it. Bookings that
 need a day rate but are saved without a browser (recurring rules, API) get the rate
-of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit.
+of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit. While one is
+left, the banner and `/currencies` call it a guess.
 
 **Conversion is confirmed by the user.** While an account has a booking or opening
 balance without a value, its new bookings also stay without one
 (`account_is_converted`), so an account never mixes both. `/currencies` shows
 `propose_base_values`, the effect (`preview_base_values` runs the change and rolls
 it back) and applies it with `apply_base_values`. Changing the currency of an
-account, or the main currency, puts the bookings concerned back to unconverted.
+account puts its bookings back to unconverted.
+
+**The main currency is fixed from the first booking on** (`lock_main_currency`):
+budgets, category openings, scope plans and reallocations are plain amounts in it,
+and a change would relabel them without converting. Before that it can be changed.
 
 A **closed scope** whose bookings get another value stays closed:
 `resettle_closed_scope` adjusts the reallocation that closed it, so the difference

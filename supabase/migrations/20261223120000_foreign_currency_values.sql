@@ -334,7 +334,8 @@ CREATE TRIGGER trg_revalue_repayments_of_expense
   EXECUTE FUNCTION public.revalue_repayments_of_expense();
 
 -- Another currency makes every value meaningless: back to "not converted", so
--- the user confirms new ones.
+-- the user confirms new ones. An opening balance changed from 0 has no rate to
+-- keep either: its value becomes NULL on purpose, which asks for one.
 CREATE OR REPLACE FUNCTION public.reset_base_on_account_change()
  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $function$
