@@ -1934,6 +1934,12 @@ const de: Dict = {
   "base.guess.text":
     "Für diese Buchungen wurde kein Kurs gefunden. Ihr Wert in {main} ist geschätzt, nach dem nächstgelegenen Wechsel oder 1:1. Tippe den Wert ein, oder klicke ins Feld und wieder heraus, um ihn so zu bestätigen.",
   "base.accounts": "Konten",
+  "base.why": "Warum?",
+  "base.hint.split": "Gilt für alle Positionen zusammen.",
+  "base.account.cost": "Hat dich gekostet: {v}",
+  "base.account.today": "Heute wert: {v}",
+  "base.rate_change":
+    "Budgets zählen, was dich dein Geld gekostet hat. Das Nettovermögen zeigt, was es heute wert ist. Der Unterschied betrifft deine Budgets erst, wenn du zurückwechselst. Dann landet er in «Nicht zugeordnet».",
   "base.none": "Alle Konten sind in {main}.",
   "base.account.unconverted": "Noch nicht umgerechnet",
   "base.account.rate": "Durchschnittskurs: 1 {cur} = {rate} {main}",
@@ -4028,6 +4034,12 @@ const en: Dict = {
   "base.guess.text":
     "No rate was found for these bookings. Their value in {main} is a guess, from the nearest exchange or 1:1. Type the value, or click into the field and out again to confirm it as it is.",
   "base.accounts": "Accounts",
+  "base.why": "Why?",
+  "base.hint.split": "For all lines together.",
+  "base.account.cost": "Cost you: {v}",
+  "base.account.today": "Worth today: {v}",
+  "base.rate_change":
+    "Budgets count what your money cost you. Net worth shows what it is worth today. The difference only reaches your budgets when you change the money back. It then lands in «Unallocated».",
   "base.none": "All accounts are in {main}.",
   "base.account.unconverted": "Not converted yet",
   "base.account.rate": "Average rate: 1 {cur} = {rate} {main}",

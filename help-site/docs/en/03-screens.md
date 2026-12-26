@@ -119,7 +119,7 @@ Create, edit and switch your scopes (trips, projects, shared households). The ac
 
 ## Foreign currencies (/currencies) [#foreign-currencies-currencies]
 
-Reached from **Settings → Accounts** once an account has a currency other than your main one. At the top, each account shows what it holds, what that cost you in the main currency, and the average rate. The value of an opening balance can be changed here at any time. What the stored value means is under [Foreign currencies](./02-concepts.md#foreign-currencies).
+Reached from **Settings → Accounts** once an account has a currency other than your main one. At the top, each account shows what it holds, what that cost you in the main currency, what it is worth today, and the average rate. The value of an opening balance can be changed here at any time. What the stored value means is under [Foreign currencies](./02-concepts.md#foreign-currencies).
 
 **Convert existing bookings:** Bookings from before the app stored values count 1:1 until you review them here; the dashboard, budgets and scopes point it out. The same goes for a new account with an opening balance. The page suggests a value for every booking and shows the old and new figures of your budgets and scopes under **What changes**. You can type over any value. Nothing changes until you press **Apply**. Closed scopes stay closed; the difference goes to their funding category.
 

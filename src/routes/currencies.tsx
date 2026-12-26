@@ -21,6 +21,7 @@ import {
   type BaseOverrides,
   type BaseProposal,
 } from "@/lib/baseValues";
+import { convert, useFxRates } from "@/lib/fx";
 import { useDateFormat } from "@/lib/dateFormat";
 import {
   fetchAccounts,
@@ -55,6 +56,9 @@ function CurrenciesPage() {
   const foreignQ = useQuery({ queryKey: ["foreign_accounts"], queryFn: fetchForeignAccounts });
   const categoriesQ = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
   const scopesQ = useQuery({ queryKey: ["scopes"], queryFn: fetchScopes });
+
+  // Today's rate, only to show what the money is worth now next to what it cost.
+  const fxQ = useFxRates(settingsQ.data?.currency_code, (foreignQ.data ?? []).length > 0);
 
   // Typed values, by booking or account. Every one can shift later averages, so
   // the whole proposal is worked out again when a field is left.
@@ -164,6 +168,8 @@ function CurrenciesPage() {
                 {(foreignQ.data ?? []).map((a) => {
                   const acc = accountById.get(a.account_id);
                   const opening = openings.get(a.account_id);
+                  const today = convert(a.units, a.currency_code, main, fxQ.data);
+                  const gain = today == null ? 0 : Math.round((today - a.base_value) * 100) / 100;
                   return (
                     <li key={a.account_id} className="py-2 text-sm">
                       <div className="flex items-center justify-between gap-3">
@@ -187,7 +193,16 @@ function CurrenciesPage() {
                           </div>
                           {a.converted && (
                             <div className="text-xs text-muted-foreground">
-                              {fmtMoney(a.base_value, mainSym)}
+                              <div className="whitespace-nowrap">
+                                {t("base.account.cost", { v: fmtMoney(a.base_value, mainSym) })}
+                              </div>
+                              {today != null && a.units !== 0 && (
+                                <div className="whitespace-nowrap">
+                                  {t("base.account.today", { v: fmtMoney(today, mainSym) })} (
+                                  {gain > 0 ? "+" : ""}
+                                  {gain.toFixed(2)})
+                                </div>
+                              )}
                             </div>
                           )}
                         </div>
@@ -209,6 +224,9 @@ function CurrenciesPage() {
                   );
                 })}
               </ul>
+            )}
+            {(foreignQ.data ?? []).some((a) => a.converted) && (
+              <p className="mt-3 text-xs text-muted-foreground">{t("base.rate_change")}</p>
             )}
           </CardContent>
         </Card>
