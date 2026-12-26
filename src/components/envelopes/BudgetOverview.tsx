@@ -304,7 +304,16 @@ export function BudgetOverview({
                 {g.rows.map((r) => {
                   const isOpen = open.has(r.id);
                   return (
-                    <li key={r.id} data-tour={r.type === "spend" ? "budget-row" : undefined}>
+                    <li
+                      key={r.id}
+                      data-tour={
+                        r.type === "spend"
+                          ? "budget-row"
+                          : r.type === "savings"
+                            ? "savings-row"
+                            : undefined
+                      }
+                    >
                       <RowLine
                         row={r}
                         open={isOpen}

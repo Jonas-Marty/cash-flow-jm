@@ -11,7 +11,7 @@ Track every transaction across your accounts, plan spending with monthly envelop
 
 ## Three-minute setup [#three-minute-setup]
 
-The **walkthrough** starts by itself when you sign in for the first time. It sets up your account and your first budgets with you, and shows you how to enter an expense. It also suggests a *Savings* budget: whatever is left in the other budgets at the end of the month goes there by itself ([sweep](./02-concepts.md#sweep-savings-target)). You can add more budgets in Settings at any time. You can skip any step and carry on later where you stopped, even on another device.
+The **walkthrough** starts by itself when you sign in for the first time. It asks for your currency, sets up your account and your first budgets with you, and shows you how to enter an expense. Then it explains how planned money differs from the money in your accounts. It also suggests a *Savings* budget: whatever is left in the other budgets at the end of the month goes there by itself ([sweep](./02-concepts.md#sweep-savings-target)). You can add more budgets in Settings at any time. You can skip any step and carry on later where you stopped, even on another device.
 
 To see it again, click your avatar in the top-right and then **Start the walkthrough**, or find it under **More** on mobile. Your accounts and budgets stay as they are.
 

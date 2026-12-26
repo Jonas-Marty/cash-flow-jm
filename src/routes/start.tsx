@@ -29,11 +29,13 @@ import {
   setDefaultSweepTarget,
   type AccountType,
   type Category,
+  type Settings,
 } from "@/lib/finance";
 import {
   createAccount,
   createMonthlyBudget,
   parseMoney,
+  setMainCurrency,
   startIncomeNextMonth,
   type BudgetKind,
 } from "@/lib/onboarding";
@@ -59,6 +61,8 @@ function StartPage() {
     if (step === "accounts" && neverAsked) void setStep("accounts");
   }, [step, neverAsked, setStep]);
 
+  const { ask: askCurrency, chosen: currencyChosen, choose: chooseCurrency } = useMainCurrency();
+
   const elsewhere = step !== null && step !== "accounts" && step !== "budgets";
   React.useEffect(() => {
     if (elsewhere) navigate({ to: "/", replace: true });
@@ -73,6 +77,7 @@ function StartPage() {
   }
 
   const n = step === "accounts" ? 1 : 2;
+  const mainCurrency = { ask: askCurrency, chosen: currencyChosen, choose: chooseCurrency };
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4">
@@ -111,12 +116,88 @@ function StartPage() {
           </div>
         </div>
         {step === "accounts" ? (
-          <AccountsStep onDone={() => void setStep("budgets")} />
+          <AccountsStep mainCurrency={mainCurrency} onDone={() => void setStep("budgets")} />
         ) : (
-          <BudgetsStep onDone={() => void setStep("expense")} />
+          <BudgetsStep mainCurrency={mainCurrency} onDone={() => void setStep("expense")} />
         )}
       </main>
     </div>
+  );
+}
+
+interface MainCurrency {
+  /** True while the user has nothing yet that is kept in some currency. */
+  ask: boolean;
+  chosen: string | null;
+  choose: (currency: { code: string; symbol: string }) => Promise<void>;
+}
+
+/**
+ * A new user picks the main currency before the first amount exists. Later it
+ * is not offered here: changing it does not convert budgets that are there.
+ */
+function useMainCurrency(): MainCurrency {
+  const qc = useQueryClient();
+  const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
+  const balancesQ = useQuery({ queryKey: ["account_balances"], queryFn: fetchAccountBalances });
+  const categoriesQ = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const [chosen, setChosen] = React.useState<string | null>(null);
+  const settingsId = settingsQ.data?.id;
+
+  const choose: MainCurrency["choose"] = async (currency) => {
+    if (!settingsId) return;
+    try {
+      await setMainCurrency(settingsId, currency);
+      await qc.cancelQueries({ queryKey: ["settings"] });
+      qc.setQueryData<Settings>(["settings"], (s) =>
+        s ? { ...s, currency_code: currency.code, currency_symbol: currency.symbol } : s,
+      );
+      // Only now: "Next" waits for it, so the first account is saved after it.
+      setChosen(currency.code);
+      void qc.invalidateQueries({ queryKey: ["settings"] });
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  return {
+    ask: balancesQ.data?.length === 0 && categoriesQ.data?.length === 0,
+    chosen,
+    choose,
+  };
+}
+
+function MainCurrencyCard({ ask, chosen, choose }: MainCurrency) {
+  const { t } = useI18n();
+  const [busy, setBusy] = React.useState(false);
+  if (!ask) return null;
+  return (
+    <Card>
+      <CardContent className="space-y-3 py-5">
+        <h2 id="start-currency" className="font-medium">
+          {t("start.currency.title")}
+        </h2>
+        <div role="group" aria-labelledby="start-currency" className="flex flex-wrap gap-2">
+          {CURRENCIES.map((c) => (
+            <Button
+              key={c.code}
+              type="button"
+              size="sm"
+              variant={c.code === chosen ? "default" : "outline"}
+              aria-pressed={c.code === chosen}
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await choose(c);
+                setBusy(false);
+              }}
+            >
+              {c.code}
+            </Button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">{t("start.currency.hint")}</p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -147,7 +228,12 @@ function StepFooter({
   );
 }
 
-function AccountsStep({ onDone }: { onDone: () => void }) {
+interface StepProps {
+  mainCurrency: MainCurrency;
+  onDone: () => void;
+}
+
+function AccountsStep({ mainCurrency, onDone }: StepProps) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
@@ -162,12 +248,17 @@ function AccountsStep({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = React.useState(false);
   const nameRef = React.useRef<HTMLInputElement>(null);
 
+  const needsCurrency = mainCurrency.ask && !mainCurrency.chosen;
   const code = currency ?? settingsQ.data?.currency_code ?? "CHF";
   const symbol = CURRENCIES.find((c) => c.code === code)?.symbol ?? code;
   const filled = name.trim() !== "" || amount.trim() !== "";
 
   /** Saves the form. False when something in it still needs fixing. */
   const saveForm = async () => {
+    if (needsCurrency) {
+      toast.error(t("start.error.currency"));
+      return false;
+    }
     if (!name.trim()) {
       toast.error(t("start.error.name"));
       return false;
@@ -210,6 +301,7 @@ function AccountsStep({ onDone }: { onDone: () => void }) {
         <h1 className="text-2xl font-semibold tracking-tight">{t("start.accounts.title")}</h1>
         <p className="text-muted-foreground">{t("start.accounts.intro")}</p>
       </div>
+      <MainCurrencyCard {...mainCurrency} />
       {accounts.length > 0 && (
         <Card>
           <CardContent className="py-4">
@@ -242,7 +334,6 @@ function AccountsStep({ onDone }: { onDone: () => void }) {
               <Input
                 id="start-account-name"
                 ref={nameRef}
-                autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("start.accounts.name_placeholder")}
@@ -251,7 +342,7 @@ function AccountsStep({ onDone }: { onDone: () => void }) {
             <MoneyField
               id="start-account-amount"
               label={t(type === "liability" ? "start.accounts.debt" : "start.accounts.balance")}
-              symbol={symbol}
+              symbol={needsCurrency && !currency ? "" : symbol}
               value={amount}
               onChange={setAmount}
             />
@@ -327,13 +418,14 @@ interface ExpenseRow {
   amount: string;
 }
 
-function BudgetsStep({ onDone }: { onDone: () => void }) {
+function BudgetsStep({ mainCurrency, onDone }: StepProps) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
   const groupsQ = useQuery({ queryKey: ["category_groups"], queryFn: fetchCategoryGroups });
   const categoriesQ = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
-  const symbol = settingsQ.data?.currency_symbol ?? "CHF";
+  const needsCurrency = mainCurrency.ask && !mainCurrency.chosen;
+  const symbol = needsCurrency ? "" : (settingsQ.data?.currency_symbol ?? "CHF");
 
   const [incomeName, setIncomeName] = React.useState<string | null>(null);
   const [incomeAmount, setIncomeAmount] = React.useState("");
@@ -398,6 +490,7 @@ function BudgetsStep({ onDone }: { onDone: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (needsCurrency) return void toast.error(t("start.error.currency"));
     const entries = [
       ...(incomeFilled
         ? [{ name: incomeName ?? t("start.budgets.income_default"), amount: incomeAmount }]
@@ -468,6 +561,7 @@ function BudgetsStep({ onDone }: { onDone: () => void }) {
         <h1 className="text-2xl font-semibold tracking-tight">{t("start.budgets.title")}</h1>
         <p className="text-muted-foreground">{t("start.budgets.intro")}</p>
       </div>
+      <MainCurrencyCard {...mainCurrency} />
 
       <Card>
         <CardContent className="space-y-3 py-5">

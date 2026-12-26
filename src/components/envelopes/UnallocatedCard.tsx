@@ -66,7 +66,7 @@ export function UnallocatedCard({
   ).filter(([, v]) => Math.abs(v) > 0.005);
 
   return (
-    <Card>
+    <Card data-tour="unallocated">
       <CardContent className="space-y-1 py-3 text-sm">
         {showOutstanding && (
           <div className="flex items-baseline justify-between gap-3">

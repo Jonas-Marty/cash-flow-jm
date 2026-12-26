@@ -1,10 +1,17 @@
 import * as React from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Rocket, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useI18n } from "@/i18n";
 import { celebrate } from "@/lib/confetti";
+import {
+  fetchCategories,
+  fetchEnvelopeReconciliation,
+  fetchSettings,
+  fmtMoney,
+} from "@/lib/finance";
 import { TOUR_HINTS, hintIndexFor, type TourHint } from "@/lib/onboarding";
 import { useOnboarding } from "@/lib/useOnboarding";
 import { cn } from "@/lib/utils";
@@ -126,9 +133,18 @@ function HintCard({
 }) {
   const { t } = useI18n();
   const titleId = React.useId();
+  const [incomplete, setIncomplete] = React.useState(false);
   const { rect, missing } = useTargetRect(hint.target);
   const nextKey = `tour.${hint.key}.next`;
   const nextLabel = t(nextKey) === nextKey ? t("tour.next") : t(nextKey);
+
+  const goOn = () => {
+    const field = hint.required ? findTarget(hint.target!)?.querySelector("input") : null;
+    if (field && !field.value.trim()) {
+      setIncomplete(true);
+      field.focus();
+    } else onNext?.();
+  };
 
   const body = (
     <>
@@ -138,7 +154,17 @@ function HintCard({
         </h2>
         {onNext && hint.key === "finish" ? null : <EndButton onClick={onEnd} />}
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{t(`tour.${hint.key}.body`)}</p>
+      {hint.key === "sweep" ? (
+        <SweepBody />
+      ) : (
+        <p className="mt-1 text-sm text-muted-foreground">{t(`tour.${hint.key}.body`)}</p>
+      )}
+      {hint.key === "plan" && <PlanFigures />}
+      {incomplete && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {t(`tour.${hint.key}.required`)}
+        </p>
+      )}
       {(onNext || onSkip) && (
         <div className="mt-3 flex items-center justify-end gap-2">
           {onSkip && (
@@ -147,7 +173,7 @@ function HintCard({
             </Button>
           )}
           {onNext && (
-            <Button type="button" size="sm" onClick={onNext}>
+            <Button type="button" size="sm" onClick={goOn}>
               {nextLabel}
             </Button>
           )}
@@ -203,6 +229,63 @@ function HintCard({
         {body}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** The user's own numbers: the same money, once on accounts and once as a plan. */
+function PlanFigures() {
+  const { t } = useI18n();
+  const { data: rec } = useQuery({
+    queryKey: ["reconciliation", "walkthrough"],
+    queryFn: () => fetchEnvelopeReconciliation(),
+    staleTime: 0,
+  });
+  const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
+  if (!rec) return null;
+  const total = Number(rec.accounts_total);
+  const free = Number(rec.unallocated);
+  const planned = total - free;
+  // With a salary still to come or money owed the three do not read as a simple sum.
+  const simple =
+    planned >= 0 &&
+    free >= 0 &&
+    Math.abs(Number(rec.income_open)) < 0.005 &&
+    Math.abs(Number(rec.outstanding_reimbursements)) < 0.005;
+  if (!simple) return null;
+  const symbol = settingsQ.data?.currency_symbol ?? "CHF";
+  return (
+    <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2 text-sm">
+      {(
+        [
+          ["accounts", total],
+          ["budgets", planned],
+          ["free", free],
+        ] as const
+      ).map(([key, value]) => (
+        <React.Fragment key={key}>
+          <dt className={cn(key === "accounts" ? "font-medium" : "pl-3 text-muted-foreground")}>
+            {t(`tour.plan.${key}`)}
+          </dt>
+          <dd className={cn("text-right tabular-nums", key === "accounts" && "font-medium")}>
+            {fmtMoney(value, symbol)}
+          </dd>
+        </React.Fragment>
+      ))}
+    </dl>
+  );
+}
+
+function SweepBody() {
+  const { t } = useI18n();
+  const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
+  const categoriesQ = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const id = settingsQ.data?.default_sweep_category_id;
+  const name = id ? categoriesQ.data?.find((c) => c.id === id)?.name : undefined;
+  return (
+    <div className="mt-1 space-y-2 text-sm text-muted-foreground">
+      <p>{name ? t("tour.sweep.body", { name }) : t("tour.sweep.body_none")}</p>
+      <p>{t("tour.sweep.bank")}</p>
+    </div>
   );
 }
 

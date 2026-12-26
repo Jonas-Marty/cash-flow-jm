@@ -11,7 +11,7 @@ Erfasse jede Buchung über alle Konten hinweg, plane mit monatlichen Umschlägen
 
 ## Drei-Minuten-Setup [#three-minute-setup]
 
-Beim ersten Anmelden startet die **Einführung** von selbst. Sie legt mit dir dein Konto und deine ersten Budgets an und zeigt dir, wie du eine Ausgabe erfasst. Dazu schlägt sie ein Budget *Sparen* vor: Was am Monatsende in den anderen Budgets übrig ist, kommt automatisch dorthin ([Sweep](./02-concepts.md#sweep-savings-target)). Weitere Budgets legst du jederzeit in den Einstellungen an. Du kannst jeden Schritt überspringen und später an derselben Stelle weitermachen, auch auf einem anderen Gerät.
+Beim ersten Anmelden startet die **Einführung** von selbst. Sie fragt nach deiner Währung, legt mit dir dein Konto und deine ersten Budgets an und zeigt dir, wie du eine Ausgabe erfasst. Danach erklärt sie, wie sich verplantes Geld vom Geld auf deinen Konten unterscheidet. Dazu schlägt sie ein Budget *Sparen* vor: Was am Monatsende in den anderen Budgets übrig ist, kommt automatisch dorthin ([Sweep](./02-concepts.md#sweep-savings-target)). Weitere Budgets legst du jederzeit in den Einstellungen an. Du kannst jeden Schritt überspringen und später an derselben Stelle weitermachen, auch auf einem anderen Gerät.
 
 Noch einmal ansehen: Klick auf dein Avatar oben rechts und dann auf **Einführung starten**, auf dem Handy unter **Mehr**. Deine Konten und Budgets bleiben dabei, wie sie sind.
 

@@ -63,6 +63,14 @@ for (const [device, viewport] of [
     await page.getByLabel("Name").fill("Salary account");
     await page.getByLabel("Balance today").fill("4'250.50");
     await page.getByRole("button", { name: "Another account" }).click();
+    await expect(page.getByText("Please pick your currency first.")).toBeVisible();
+    expect(saved("accounts")).toHaveLength(0);
+    await page.getByRole("button", { name: "CHF", exact: true }).click();
+    await expect(page.getByRole("button", { name: "CHF", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Another account" }).click();
     await expect(page.getByRole("listitem").filter({ hasText: "Salary account" })).toBeVisible();
 
     await page.getByRole("button", { name: "More options" }).click();
@@ -130,12 +138,31 @@ for (const [device, viewport] of [
       .filter({ visible: true })
       .click();
     await hint(page, "What for?").getByRole("button", { name: "Next" }).click();
+    // Neither the hint nor saving lets an expense through without a description.
+    const what = hint(page, "What was it?");
+    await what.getByRole("button", { name: "Next" }).click();
+    await expect(what.getByRole("alert")).toHaveText("Please enter a description first.");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    expect(saved("transactions")).toHaveLength(0);
+    await page.locator("#description").fill("Coffee with Anja");
+    await what.getByRole("button", { name: "Next" }).click();
+    await page.locator("#note").fill("#happy-coffee");
+    await hint(page, "Note and tags").getByRole("button", { name: "Next" }).click();
+    await hint(page, "When was it?").getByRole("button", { name: "Next" }).click();
+    await expect(page.locator("[data-tour-ring=impact]")).toBeVisible();
+    await hint(page, "This is what changes").getByRole("button", { name: "Next" }).click();
     await expect(hint(page, "Save")).toBeVisible();
     await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect(page).toHaveURL(/\/envelopes/);
-    expect(saved("transactions")).toMatchObject([{ amount: 45.6, type: "expense" }]);
+    expect(saved("transactions")).toMatchObject([
+      { amount: 45.6, type: "expense", description: "Coffee with Anja", note: "#happy-coffee" },
+    ]);
     await hint(page, "This is what you have left").getByRole("button", { name: "Next" }).click();
+    await hint(page, "Budgets are a plan").getByRole("button", { name: "Next" }).click();
+    const sweep = hint(page, "What happens at month-end");
+    await expect(sweep).toContainText("counts towards “Savings”");
+    await sweep.getByRole("button", { name: "Next" }).click();
     for (const title of [
       "Your money at a glance",
       "Every day",
@@ -150,6 +177,27 @@ for (const [device, viewport] of [
     });
   });
 }
+
+test("keeps the first account and the budgets in the currency the user picks", async ({ page }) => {
+  const calls = await setup(page, { step: null });
+  await page.goto("/");
+  await page.getByRole("button", { name: "EUR", exact: true }).click();
+  await page.getByLabel("Name").fill("Giro");
+  await page.getByLabel("Balance today").fill("100");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator("#start-income-amount").fill("3000");
+  await expect(page.getByText(/Not planned yet: € 3.000\.00/)).toBeVisible();
+  // Something is kept in it now, so it is not offered any more.
+  await expect(page.getByRole("button", { name: "EUR", exact: true })).toHaveCount(0);
+  const at = (match: object) =>
+    calls.writes.findIndex((w) =>
+      Object.entries(match).every(([k, v]) => (w.body as Record<string, unknown>)[k] === v),
+    );
+  expect(at({ currency_code: "EUR", currency_symbol: "€" })).toBeLessThan(at({ name: "Giro" }));
+  expect(calls.writes.filter((w) => w.table === "accounts")[0]!.body).toMatchObject({
+    currency_code: "EUR",
+  });
+});
 
 test("leaves a user who already has accounts alone", async ({ page }) => {
   const calls = await setup(page, { step: null, accounts: [ACCOUNT] });

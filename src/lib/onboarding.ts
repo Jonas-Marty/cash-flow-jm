@@ -40,18 +40,26 @@ export interface TourHint {
   target: string | null;
   /** Its texts are `tour.<key>.title` and `tour.<key>.body`. */
   key: string;
+  /** The field inside the target has to be filled in before "Next" works. */
+  required?: boolean;
 }
 
 export const TOUR_HINTS: Record<"expense" | "review", TourHint[]> = {
   expense: [
     { path: "/", target: "add", key: "open_add" },
-    { path: "/add", target: "amount", key: "amount" },
+    { path: "/add", target: "amount", key: "amount", required: true },
     { path: "/add", target: "account", key: "account" },
     { path: "/add", target: "category", key: "category" },
+    { path: "/add", target: "description", key: "description", required: true },
+    { path: "/add", target: "note", key: "note" },
+    { path: "/add", target: "date", key: "date" },
+    { path: "/add", target: "impact", key: "impact" },
     { path: "/add", target: "save", key: "save" },
   ],
   review: [
     { path: "/envelopes", target: "budget-row", key: "left" },
+    { path: "/envelopes", target: "unallocated", key: "plan" },
+    { path: "/envelopes", target: "savings-row", key: "sweep" },
     { path: "/", target: "balances", key: "balances" },
     { path: "/", target: "add", key: "add" },
     { path: "/", target: "help", key: "help" },
@@ -86,6 +94,21 @@ export function parseMoney(raw: string): number | null {
 /** What is stored for "today's balance". A card's debt is typed as a plain number. */
 export function openingFor(type: AccountType, amount: number): number {
   return type === "liability" ? 0 - Math.abs(amount) : amount;
+}
+
+/**
+ * Sets the currency budgets and totals are kept in. Only for someone who has
+ * nothing yet: amounts that exist already are not converted.
+ */
+export async function setMainCurrency(
+  settingsId: string,
+  currency: { code: string; symbol: string },
+): Promise<void> {
+  const { error } = await supabase
+    .from("settings")
+    .update({ currency_code: currency.code, currency_symbol: currency.symbol })
+    .eq("id", settingsId);
+  if (error) throw error;
 }
 
 export async function createAccount(input: {

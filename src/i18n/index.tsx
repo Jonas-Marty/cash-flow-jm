@@ -2061,7 +2061,7 @@ const de: Dict = {
   "start.next": "Weiter",
   "start.accounts.title": "Willkommen! Wo liegt dein Geld?",
   "start.accounts.intro":
-    "Trage dein Konto und den heutigen Saldo ein. Mehr als eines geht auch. Alles lässt sich später in den Einstellungen ändern.",
+    "Trage dein Konto und den heutigen Saldo ein. Mehr als eines geht auch. Weitere Konten kannst du später in den Einstellungen anlegen.",
   "start.accounts.existing": "Deine Konten",
   "start.accounts.name": "Name",
   "start.accounts.name_placeholder": "z. B. Lohnkonto",
@@ -2073,6 +2073,10 @@ const de: Dict = {
   "start.accounts.kind_card": "Kreditkarte",
   "start.accounts.currency": "Währung",
   "start.accounts.add_another": "Weiteres Konto",
+  "start.currency.title": "In welcher Währung rechnest du?",
+  "start.currency.hint":
+    "In ihr laufen deine Budgets und Summen. Wähle sie jetzt richtig: Bestehende Budgets werden später nicht umgerechnet. Konten in anderen Währungen sind trotzdem möglich.",
+  "start.error.currency": "Bitte wähle zuerst deine Währung.",
   "start.error.name": "Bitte gib einen Namen ein.",
   "start.error.amount": "Bitte gib einen Betrag ein, zum Beispiel 1250.50.",
   "start.budgets.title": "Was kommt rein, und wofür gibst du es aus?",
@@ -2109,20 +2113,46 @@ const de: Dict = {
   "tour.resume": "Einführung fortsetzen",
   "tour.open_add.title": "Deine erste Ausgabe",
   "tour.open_add.body":
-    "Über diesen Knopf erfasst du jede Ausgabe. Probier es mit etwas, das du heute bezahlt hast.",
+    "Über diesen Knopf erfasst du jede Ausgabe. Probier es mit etwas, das du heute oder gestern bezahlt hast.",
   "tour.open_add.next": "Los",
   "tour.amount.title": "Wie viel?",
-  "tour.amount.body": "Tippe den Betrag ein, den du bezahlt hast, z. B. 3.60 für einen Kaffee.",
+  "tour.amount.body":
+    "Tippe den Betrag ein, den du bezahlt hast, z. B. 3.60 für den Kaffee gestern.",
   "tour.account.title": "Womit bezahlt?",
   "tour.account.body": "Wähle das Konto, von dem das Geld weggeht.",
   "tour.category.title": "Wofür?",
   "tour.category.body": "Wähle dein Budget. Passt es nicht dazu, lass die Kategorie leer.",
+  "tour.amount.required": "Bitte gib zuerst einen Betrag ein.",
+  "tour.description.title": "Was war es?",
+  "tour.description.body":
+    "Gib der Ausgabe eine Beschreibung, z. B. «Kaffee mit Anja». Damit findest du sie später wieder.",
+  "tour.description.required": "Bitte gib zuerst eine Beschreibung ein.",
+  "tour.note.title": "Notiz und Tags",
+  "tour.note.body":
+    "Ein Wort mit # davor ist ein Tag. Nach Tags kannst du später filtern, auch quer über deine Budgets. Probier es aus, z. B. mit #kaffee-glücklich.",
+  "tour.date.title": "Wann war das?",
+  "tour.date.body": "Wähle den Tag, an dem du bezahlt hast. Vorgeschlagen ist heute.",
+  "tour.impact.title": "Das ändert sich",
+  "tour.impact.body":
+    "Noch vor dem Speichern siehst du, was der Betrag bewirkt: auf deinem Konto, beim Nettovermögen und im gewählten Budget.",
   "tour.save.title": "Speichern",
-  "tour.save.body":
-    "Mehr braucht es nicht. Klick auf «Speichern», dann siehst du, was übrig bleibt.",
+  "tour.save.body": "Das war alles. Klick auf «Speichern», dann siehst du, was übrig bleibt.",
   "tour.left.title": "Das bleibt dir übrig",
   "tour.left.body":
     "Hier siehst du für jedes Budget, wie viel du diesen Monat noch ausgeben kannst.",
+  "tour.plan.title": "Budgets sind ein Plan",
+  "tour.plan.body":
+    "Dein Geld liegt auf deinen Konten und bleibt dort. Budgets halten nur fest, wofür es gedacht ist. Änderst du ein Budget, bewegt sich auf der Bank nichts.",
+  "tour.plan.accounts": "Auf deinen Konten",
+  "tour.plan.budgets": "in Budgets verplant",
+  "tour.plan.free": "nicht zugeordnet",
+  "tour.sweep.title": "Was am Monatsende passiert",
+  "tour.sweep.body":
+    "Jeden Monat starten die Budgets neu. Was übrig ist, zählt dann zu «{name}», und was du zu viel ausgegeben hast, wird dort abgezogen.",
+  "tour.sweep.body_none":
+    "Jeden Monat starten die Budgets neu. Wohin der Rest zählt, wählst du in den Einstellungen unter «Sparen & Übertrag».",
+  "tour.sweep.bank":
+    "Auch das passiert nur im Plan. Soll das Geld auf dein Sparkonto, überweist du es selbst bei der Bank.",
   "tour.balances.title": "Dein Geld auf einen Blick",
   "tour.balances.body":
     "Die Übersicht zeigt, wie viel du insgesamt hast. Darunter stehen die einzelnen Konten.",
@@ -4149,7 +4179,7 @@ const en: Dict = {
   "start.next": "Next",
   "start.accounts.title": "Welcome! Where is your money?",
   "start.accounts.intro":
-    "Enter your account and today's balance. You can add more than one. Everything can be changed later in Settings.",
+    "Enter your account and today's balance. You can add more than one. More accounts can be added later in Settings.",
   "start.accounts.existing": "Your accounts",
   "start.accounts.name": "Name",
   "start.accounts.name_placeholder": "e.g. Salary account",
@@ -4161,6 +4191,10 @@ const en: Dict = {
   "start.accounts.kind_card": "Credit card",
   "start.accounts.currency": "Currency",
   "start.accounts.add_another": "Another account",
+  "start.currency.title": "Which currency do you use?",
+  "start.currency.hint":
+    "Your budgets and totals are kept in it. Pick the right one now: existing budgets are not converted later. You can still have accounts in other currencies.",
+  "start.error.currency": "Please pick your currency first.",
   "start.error.name": "Please enter a name.",
   "start.error.amount": "Please enter an amount, for example 1250.50.",
   "start.budgets.title": "What comes in, and what do you spend it on?",
@@ -4197,18 +4231,44 @@ const en: Dict = {
   "tour.resume": "Continue the walkthrough",
   "tour.open_add.title": "Your first expense",
   "tour.open_add.body":
-    "This button is where you enter every expense. Try it with something you paid for today.",
+    "This button is where you enter every expense. Try it with something you paid for today or yesterday.",
   "tour.open_add.next": "Go",
   "tour.amount.title": "How much?",
-  "tour.amount.body": "Type the amount you paid, e.g. 3.60 for a coffee.",
+  "tour.amount.body": "Type the amount you paid, e.g. 3.60 for yesterday's coffee.",
   "tour.account.title": "Paid from where?",
   "tour.account.body": "Pick the account the money leaves.",
   "tour.category.title": "What for?",
   "tour.category.body": "Pick your budget. If it doesn't fit, leave the category empty.",
+  "tour.amount.required": "Please enter an amount first.",
+  "tour.description.title": "What was it?",
+  "tour.description.body":
+    "Give the expense a description, e.g. “Coffee with Anja”. That's how you find it again later.",
+  "tour.description.required": "Please enter a description first.",
+  "tour.note.title": "Note and tags",
+  "tour.note.body":
+    "A word with # in front is a tag. You can filter by tags later, across all your budgets. Try one, e.g. #happy-coffee.",
+  "tour.date.title": "When was it?",
+  "tour.date.body": "Pick the day you paid. Today is preselected.",
+  "tour.impact.title": "This is what changes",
+  "tour.impact.body":
+    "Even before saving you see what the amount does: to your account, your net worth and the budget you picked.",
   "tour.save.title": "Save",
   "tour.save.body": "That's all it takes. Click “Save” to see what is left.",
   "tour.left.title": "This is what you have left",
   "tour.left.body": "For each budget you can see how much you can still spend this month.",
+  "tour.plan.title": "Budgets are a plan",
+  "tour.plan.body":
+    "Your money is in your accounts and stays there. Budgets only note what it is meant for. When you change a budget, nothing moves at the bank.",
+  "tour.plan.accounts": "In your accounts",
+  "tour.plan.budgets": "planned in budgets",
+  "tour.plan.free": "unallocated",
+  "tour.sweep.title": "What happens at month-end",
+  "tour.sweep.body":
+    "Budgets start fresh every month. What is left then counts towards “{name}”, and what you overspent is taken from there.",
+  "tour.sweep.body_none":
+    "Budgets start fresh every month. You choose where the rest counts in Settings, under “Savings & Sweeps”.",
+  "tour.sweep.bank":
+    "This too only happens in the plan. If you want the money in your savings account, you transfer it at the bank yourself.",
   "tour.balances.title": "Your money at a glance",
   "tour.balances.body":
     "The overview shows how much you have in total. Your accounts are listed below it.",
