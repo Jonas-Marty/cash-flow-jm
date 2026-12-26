@@ -1243,6 +1243,11 @@ const de: Dict = {
   "auth.or": "Oder",
   "auth.continue_with": "Mit {p} fortfahren",
   "auth.provider_failed": "Anmeldung beim Anbieter fehlgeschlagen",
+  "auth.demo.title": "Demo-Login (nur DEV)",
+  "auth.demo.lea": "18 Monate Daten",
+  "auth.demo.max": "Zweiter Haushalt",
+  "auth.demo.admin": "Verwaltung",
+  "auth.demo.new": "Leeres Konto",
   "auth.gdpr.accept_prefix": "Ich habe die",
   "auth.gdpr.policy_link": "Datenschutzerklärung / DSGVO-Hinweis",
   "auth.gdpr.accept_suffix": "gelesen und stimme ihr zu.",
@@ -2201,6 +2206,12 @@ const de: Dict = {
   "guides.salary.description.title": "Beschreibung",
   "guides.salary.description.body":
     "Dieser Text steht später bei jeder Buchung. Über die Platzhalter darunter kannst du zum Beispiel den Monat einsetzen.",
+  "guides.salary.note.title": "Notiz und Tags",
+  "guides.salary.note.body":
+    "Freiwillig. Tags wie #lohn stehen dann bei jeder Buchung, und du kannst danach filtern.",
+  "guides.salary.interval.title": "Wie oft?",
+  "guides.salary.interval.body":
+    "Lohn kommt monatlich. Für andere Regeln gibt es auch Abstände wie alle 3 oder 12 Monate.",
   "guides.salary.day.title": "An welchem Tag?",
   "guides.salary.day.body":
     "Trage den Tag ein, an dem dein Lohn kommt. Fällt er auf ein Wochenende, bucht die App hier am Werktag davor.",
@@ -3430,6 +3441,11 @@ const en: Dict = {
   "auth.or": "Or",
   "auth.continue_with": "Continue with {p}",
   "auth.provider_failed": "Sign-in with the provider failed",
+  "auth.demo.title": "Demo login (dev only)",
+  "auth.demo.lea": "18 months of data",
+  "auth.demo.max": "Second user",
+  "auth.demo.admin": "Admin views",
+  "auth.demo.new": "Empty account",
   "auth.gdpr.accept_prefix": "I have read and agree to the",
   "auth.gdpr.policy_link": "Privacy Policy / GDPR notice",
   "auth.gdpr.accept_suffix": ".",
@@ -4372,6 +4388,12 @@ const en: Dict = {
   "guides.salary.description.title": "Description",
   "guides.salary.description.body":
     "Every booking gets this text. The placeholders below let you add the month, for example.",
+  "guides.salary.note.title": "Note and tags",
+  "guides.salary.note.body":
+    "Optional. Tags such as #salary are added to every booking, and you can filter by them.",
+  "guides.salary.interval.title": "How often?",
+  "guides.salary.interval.body":
+    "A salary is monthly. Other rules can repeat every 3 or 12 months, for example.",
   "guides.salary.day.title": "On which day?",
   "guides.salary.day.body":
     "Enter the day your salary arrives. If it falls on a weekend, the app books it on the working day before.",

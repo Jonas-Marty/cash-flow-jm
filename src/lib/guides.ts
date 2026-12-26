@@ -46,6 +46,8 @@ export const SALARY_HINTS: Hint[] = [
   { target: "rule-account", key: "account" },
   { target: "rule-category", key: "category" },
   { target: "rule-description", key: "description" },
+  { target: "rule-note", key: "note" },
+  { target: "rule-interval", key: "interval" },
   { target: "rule-day", key: "day" },
   { target: "rule-period", key: "period" },
   { target: "rule-start", key: "start" },

@@ -746,7 +746,7 @@ export function RecurringRulesCard() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle className="text-base">{t("recurring.title")}</CardTitle>
         <div className="flex items-center gap-2">
           <TooltipProvider delayDuration={200}>
@@ -1056,33 +1056,35 @@ export function RecurringRulesCard() {
                     </div>
                   );
                 })()}
-                <div data-tour="rule-description">
-                  <Label className="text-xs" htmlFor="rec-description">
-                    {t("add.description")}
-                  </Label>
-                  <Input
-                    id="rec-description"
-                    ref={descRef}
-                    value={draft.description}
-                    onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                    onFocus={() => setActiveField("description")}
+                <div className="grid gap-3" data-tour="rule-description">
+                  <div>
+                    <Label className="text-xs" htmlFor="rec-description">
+                      {t("add.description")}
+                    </Label>
+                    <Input
+                      id="rec-description"
+                      ref={descRef}
+                      value={draft.description}
+                      onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                      onFocus={() => setActiveField("description")}
+                    />
+                  </div>
+                  <PlaceholderPalette
+                    formatLocaleCode={settingsQ.data?.format_locale}
+                    ruleCtx={draftRuleShape(draft)}
+                    onInsert={(snippet) =>
+                      insertPlaceholder({
+                        snippet,
+                        target: activeField,
+                        draft,
+                        setDraft,
+                        descRef,
+                        noteRef,
+                      })
+                    }
                   />
                 </div>
-                <PlaceholderPalette
-                  formatLocaleCode={settingsQ.data?.format_locale}
-                  ruleCtx={draftRuleShape(draft)}
-                  onInsert={(snippet) =>
-                    insertPlaceholder({
-                      snippet,
-                      target: activeField,
-                      draft,
-                      setDraft,
-                      descRef,
-                      noteRef,
-                    })
-                  }
-                />
-                <div>
+                <div data-tour="rule-note">
                   <Label className="text-xs" htmlFor="rec-note">
                     {t("add.note")}
                   </Label>
@@ -1098,7 +1100,7 @@ export function RecurringRulesCard() {
                 </div>
               </>
             )}
-            <div>
+            <div data-tour="rule-interval">
               <Label className="text-xs">{t("recurring.field.interval")}</Label>
               <Select
                 value={String(draft.recurrence_interval)}

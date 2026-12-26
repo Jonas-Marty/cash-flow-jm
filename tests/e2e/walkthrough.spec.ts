@@ -41,7 +41,14 @@ const setup = (
       category_budgets: [],
     },
     rpc: { ...DEFAULT_FIXTURES.rpc, category_month_spending: [] },
-    live: ["settings", "accounts", "categories", "category_groups", "transactions"],
+    live: [
+      "settings",
+      "accounts",
+      "categories",
+      "category_groups",
+      "transactions",
+      "recurring_rules",
+    ],
   });
 
 const hint = (page: Page, title: string) => page.getByRole("dialog", { name: title });
@@ -170,11 +177,57 @@ for (const [device, viewport] of [
     ])
       await hint(page, title).getByRole("button", { name: "Next" }).click();
     await expect(page.locator("canvas[data-celebrate=big]")).toBeAttached();
-    await hint(page, "You did it!").getByRole("button", { name: "Done" }).click();
+    // The salary can wait: the guide stays on the overview.
+    await hint(page, "You did it!").getByRole("button", { name: "Later" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(calls.writes.filter((w) => w.table === "settings").at(-1)?.body).toEqual({
       onboarding_step: "done",
     });
+    await expect(heading(page, /Your next steps/)).toBeVisible();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+
+    await expect(page).toHaveURL(/guide=salary/);
+    await expect(hint(page, "A new rule")).toBeVisible();
+    await page.locator("[data-tour=rule-add]").click();
+    const name = hint(page, "Name of the rule");
+    await expect(page.locator("[data-tour=rule-name] input")).toHaveValue("Salary");
+    await name.getByRole("button", { name: "Next" }).click();
+    await expect(page.locator("[data-tour=rule-amount] input")).toHaveValue("6000.00");
+    for (const title of [
+      "Type and amount",
+      "Different every month?",
+      "Into which account?",
+      "Which budget?",
+      "Description",
+      "Note and tags",
+      "How often?",
+    ])
+      await hint(page, title).getByRole("button", { name: "Next" }).click();
+    // A menu opened from the dialog lies above the dimmed page and can be used.
+    await page.locator("[data-tour=rule-day]").getByRole("combobox").first().click();
+    await page.getByRole("option", { name: "End of month" }).click();
+    for (const title of [
+      "On which day?",
+      "For which month?",
+      "Starting when?",
+      "Book by itself?",
+      "Preview",
+    ])
+      await hint(page, title).getByRole("button", { name: "Next" }).click();
+    await page.locator("[data-tour=rule-save]").click();
+    await hint(page, "Your salary is set up").getByRole("button", { name: "Done" }).click();
+    expect(saved("recurring_rules")).toMatchObject([
+      {
+        name: "Salary",
+        type: "income",
+        amount: 6000,
+        execution_day_rule: "LastDay",
+        execution_weekend_adjustment: "PreviousBusinessDay",
+      },
+    ]);
+    // Done, so the list has nothing left to offer.
+    await expect(heading(page, /Dashboard|Overview/)).toBeVisible();
+    await expect(heading(page, /Your next steps/)).toHaveCount(0);
   });
 }
 
@@ -241,11 +294,10 @@ test("continues where the user stopped and creates nothing twice", async ({ page
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("a salary still to come and no savings budget: both can be chosen", async ({ page }) => {
+test("goes without a savings budget, and an extra row needs a name", async ({ page }) => {
   const calls = await setup(page, { step: "budgets", accounts: [ACCOUNT] });
   await page.goto("/");
   await page.locator("#start-income-amount").fill("6000");
-  await page.getByLabel(/salary is already/).click();
   await page.getByRole("switch", { name: "Set up savings" }).click();
   await expect(page.locator("#start-savings-amount")).toHaveCount(0);
   await page.getByRole("button", { name: "Another budget" }).click();
@@ -260,7 +312,6 @@ test("a salary still to come and no savings budget: both can be chosen", async (
     { name: "Salary" },
     { name: "Gym" },
   ]);
-  expect(calls.rpc.filter((r) => r.name === "set_category_budget")).toHaveLength(0);
   expect(
     calls.writes.filter((w) => "default_sweep_category_id" in (w.body as object)),
   ).toHaveLength(0);
@@ -340,6 +391,32 @@ test("shows amounts during the walkthrough on a device that hides them", async (
   await expect(shown).toBeAttached();
   await page.getByRole("button", { name: "End the walkthrough" }).click();
   await expect(hidden).toBeAttached();
+});
+
+test("the list of guides can be hidden and brought back", async ({ page }) => {
+  await setup(page, { step: "done", accounts: [ACCOUNT] });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Hide the list" }).click();
+  await expect(heading(page, /Your next steps/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Guides" }).click();
+  await expect(heading(page, /Your next steps/)).toBeVisible();
+
+  // Closing the dialog leads back to its button; ending the guide to the overview.
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.locator("[data-tour=rule-add]").click();
+  await expect(hint(page, "Name of the rule")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(hint(page, "A new rule")).toBeVisible();
+  await page.getByRole("button", { name: "End the guide" }).click();
+  await expect(heading(page, /Your next steps/)).toBeVisible();
+});
+
+test("a long-time user does not get the list of guides", async ({ page }) => {
+  await setup(page, { step: null, accounts: [ACCOUNT] });
+  await page.goto("/");
+  await expect(page.getByText("Main bank").first()).toBeVisible();
+  await expect(heading(page, /Your next steps/)).toHaveCount(0);
 });
 
 test("every step can be skipped, without confetti", async ({ page }) => {
