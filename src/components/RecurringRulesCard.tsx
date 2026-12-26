@@ -563,11 +563,12 @@ export function RecurringRulesCard() {
       }
     }
     if (salaryGuide.running && isNew && draft.type === "income") {
-      const first = nextDueDate(payload as RecurringRule, parseISO(todayStr()));
+      const today = parseISO(todayStr());
+      const first = nextDueDate(payload as RecurringRule, today);
       const budget = categories.find((c) => c.id === payload.category_id);
-      if (budget && first && format(first, "yyyy-MM") === todayStr().slice(0, 7)) {
+      if (budget && first && format(first, "yyyy-MM") === format(today, "yyyy-MM")) {
         try {
-          await startIncomeThisMonth(budget);
+          await startIncomeThisMonth(budget, today);
         } catch (e) {
           toast.error((e as Error).message);
         }
