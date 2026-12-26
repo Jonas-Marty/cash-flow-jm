@@ -124,5 +124,8 @@ describe("subscription guide", () => {
     expect(draft.name).toBe("Spotify");
     expect(draft.description).toBe("Spotify ${periodFrom:dd.MM.} – ${periodTo:dd.MM.yyyy}");
     expect(renameDraft({ ...draft, description: "Musik" }, "Deezer").description).toBe("Musik");
+    // Also when the name is cleared first.
+    const own = renameDraft({ ...draft, description: "Musik" }, "");
+    expect(renameDraft(own, "Deezer").description).toBe("Musik");
   });
 });

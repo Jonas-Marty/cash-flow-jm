@@ -101,7 +101,11 @@ export function withPeriodOfPayment(guide: GuideId, draft: Draft): Draft {
 
 /** Renames the rule, also at the start of the description that repeats the name. */
 export function renameDraft(draft: Draft, name: string): Draft {
-  const description = draft.description.startsWith(draft.name)
+  // With the name cleared, a text that began with it now begins with a space or is empty.
+  const repeatsName = draft.name
+    ? draft.description.startsWith(draft.name)
+    : /^( |$)/.test(draft.description);
+  const description = repeatsName
     ? name + draft.description.slice(draft.name.length)
     : draft.description;
   return { ...draft, name, description };
