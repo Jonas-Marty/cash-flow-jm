@@ -125,6 +125,8 @@ Reached from **Settings → Accounts** once an account has a currency other than
 
 **Recalculate:** If you add or change a withdrawal later, the page suggests new values for the bookings it affects. Nothing changes by itself.
 
+**Guessed values:** If the app finds no rate for a booking, it guesses the value from your nearest exchange, or else 1:1, and tries to fetch the rate the next time you open it. If that fails, the dashboard, budgets and scopes say so, and the booking is listed here as *Guessed* until you enter or confirm its value.
+
 ## Settings (/settings) [#settings-settings]
 
 All configuration:

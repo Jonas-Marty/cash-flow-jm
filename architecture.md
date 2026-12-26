@@ -490,7 +490,8 @@ Rules, in `base_value_for` and the trigger `set_base_amount`:
 The database cannot fetch rates. The browser gets them from Frankfurter and keeps
 them in `fx_day_rates`; a weekend uses the last rate before it. Bookings that
 need a day rate but are saved without a browser (recurring rules, API) get the rate
-of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit.
+of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit. While one is
+left, the banner and `/currencies` call it a guess.
 
 **Conversion is confirmed by the user.** While an account has a booking or opening
 balance without a value, its new bookings also stay without one

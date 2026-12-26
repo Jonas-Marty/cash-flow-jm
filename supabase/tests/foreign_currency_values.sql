@@ -209,11 +209,59 @@ BEGIN
   PERFORM pg_temp.books_close('reopened');
 END $$;
 
+-- ------------------------------------------------ an opening balance from 0 --
+DO $$
+DECLARE v_acc uuid;
+BEGIN
+  INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code)
+    VALUES (auth.uid(), 'Euro 4', 'asset', 0, 'EUR') RETURNING id INTO v_acc;
+  PERFORM pg_temp.is(public.account_is_converted(v_acc)::text, 'true', 'nothing to convert at 0');
+  UPDATE public.accounts SET opening_balance = 40 WHERE id = v_acc;
+  PERFORM pg_temp.is(public.account_is_converted(v_acc)::text, 'false', 'from 0: asks for a value');
+  UPDATE public.accounts SET opening_base_amount = 38 WHERE id = v_acc;
+  UPDATE public.accounts SET opening_balance = 80 WHERE id = v_acc;
+  PERFORM pg_temp.is((SELECT opening_base_amount FROM public.accounts WHERE id = v_acc), 76, 'later changes keep the rate');
+END $$;
+
+-- ------------------------------ reviewing with a closed scope, both directions --
+DO $$
+DECLARE v_acc uuid; v_t uuid; v_saving numeric;
+BEGIN
+  INSERT INTO public.categories (user_id, name, rolls_over, opening_balance) VALUES (auth.uid(), 'Other fund', true, 500);
+  INSERT INTO public.categories (user_id, name, rolls_over, is_scope, funding_category_id)
+    VALUES (auth.uid(), 'Weekend', true, true, pg_temp.cat('Other fund'));
+  SELECT id INTO v_acc FROM public.accounts WHERE name = 'Euro 4';
+  v_t := pg_temp.tx('expense', '2026-12-10', 40, 'Euro 4', 'Weekend');
+  PERFORM pg_temp.is(pg_temp.base(v_t), 38, 'at the opening rate');
+  PERFORM public.close_scope(pg_temp.cat('Weekend'));
+  v_saving := pg_temp.saving();
+  -- Typed on the review page: dearer than it was closed at, then cheaper.
+  PERFORM public.apply_base_values(jsonb_build_object(v_t, 42));
+  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Other fund'), 458, 'the funding category pays the difference');
+  PERFORM public.apply_base_values(jsonb_build_object(v_t, 30));
+  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Other fund'), 470, 'and gets it back');
+  PERFORM pg_temp.is(public.scope_balance(pg_temp.cat('Weekend')), 0, 'the scope holds 0');
+  PERFORM pg_temp.is((SELECT (closed_at IS NOT NULL)::text FROM public.categories WHERE name = 'Weekend'), 'true', 'still closed');
+  PERFORM pg_temp.is(pg_temp.saving(), v_saving, 'no other category is touched');
+  PERFORM pg_temp.books_close('closed scope reviewed');
+END $$;
+
 -- ------------------------------------------------------- another main currency --
 DO $$
 BEGIN
   UPDATE public.settings SET currency_code = 'EUR' WHERE user_id = auth.uid();
-  PERFORM pg_temp.is((SELECT count(*) FROM public.transactions WHERE base_amount IS NOT NULL), 0, 'values cleared');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.transactions
+                       WHERE base_amount IS NOT NULL OR destination_base_amount IS NOT NULL OR base_source IS NOT NULL), 0, 'values cleared');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.accounts WHERE opening_base_amount IS NOT NULL), 0, 'opening values cleared');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.fx_day_rates), 0, 'rates for the old currency are gone');
   PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview()), 2, 'bank and dollar are foreign now');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview() WHERE converted), 0, 'and wait for a review');
   PERFORM pg_temp.books_close('another main currency');
+  -- Reviewed: every franc and dollar booking has a value in euros.
+  INSERT INTO public.fx_day_rates (currency_code, on_date, rate)
+    SELECT c, d::date, r FROM (VALUES ('CHF', 1.06), ('USD', 0.86)) x(c, r),
+      generate_series('2026-09-25'::date, '2026-12-31', '7 days') d;
+  PERFORM public.apply_base_values();
+  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview() WHERE NOT converted), 0, 'converted');
+  PERFORM pg_temp.books_close('another main currency, reviewed');
 END $$;

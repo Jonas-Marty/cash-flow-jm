@@ -96,6 +96,14 @@ describe("loadDayRates", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 
+  it("stores nothing when the answer has no rates", async () => {
+    answer({ base: "EUR", rates: {} });
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    answer({ base: "EUR" });
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it("stores nothing when the service fails", async () => {
     answer({}, false);
     expect(await loadDayRates(need, "CHF")).toBe(false);

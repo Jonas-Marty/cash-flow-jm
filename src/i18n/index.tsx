@@ -1918,7 +1918,12 @@ const de: Dict = {
   "base.hint.linked": "Zum Kurs der Ausgabe, die damit zurückbezahlt wird.",
   "base.hint.day": "Kurs an diesem Tag.",
   "base.hint.manual": "Von dir festgelegt.",
-  "base.hint.missing": "Kein Kurs gefunden, bitte prüfen.",
+  "base.hint.missing": "Geschätzt: kein Kurs gefunden, bitte prüfen.",
+  "base.banner_guess":
+    "Für einzelne Buchungen in einer anderen Währung wurde kein Kurs gefunden. Ihr Wert in {main} ist geschätzt.",
+  "base.guess.title": "Geschätzte Werte",
+  "base.guess.text":
+    "Für diese Buchungen wurde kein Kurs gefunden. Ihr Wert in {main} ist geschätzt, nach dem nächstgelegenen Wechsel oder 1:1. Tippe den Wert ein, oder klicke ins Feld und wieder heraus, um ihn so zu bestätigen.",
   "base.accounts": "Konten",
   "base.none": "Alle Konten sind in {main}.",
   "base.account.unconverted": "Noch nicht umgerechnet",
@@ -3998,7 +4003,12 @@ const en: Dict = {
   "base.hint.linked": "At the rate of the expense it repays.",
   "base.hint.day": "The rate on that day.",
   "base.hint.manual": "Set by you.",
-  "base.hint.missing": "No rate found, please check.",
+  "base.hint.missing": "Guessed: no rate found, please check.",
+  "base.banner_guess":
+    "No rate was found for some bookings in another currency. Their value in {main} is a guess.",
+  "base.guess.title": "Guessed values",
+  "base.guess.text":
+    "No rate was found for these bookings. Their value in {main} is a guess, from the nearest exchange or 1:1. Type the value, or click into the field and out again to confirm it as it is.",
   "base.accounts": "Accounts",
   "base.none": "All accounts are in {main}.",
   "base.account.unconverted": "Not converted yet",

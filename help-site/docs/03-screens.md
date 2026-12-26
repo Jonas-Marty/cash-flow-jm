@@ -125,6 +125,8 @@ Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Wäh
 
 **Neu berechnen:** Hast du später einen Bezug nachgetragen oder geändert, schlägt die Seite neue Werte für die betroffenen Buchungen vor. Von selbst ändert sich nichts.
 
+**Geschätzte Werte:** Findet die App für eine Buchung keinen Kurs, schätzt sie den Wert nach deinem nächstgelegenen Wechsel, sonst 1:1, und holt den Kurs beim nächsten Öffnen nach. Gelingt das nicht, weisen Übersicht, Budgets und Scopes darauf hin, und die Buchung steht hier als *Geschätzt*, bis du ihren Wert einträgst oder bestätigst.
+
 ## Einstellungen (/settings) [#settings-settings]
 
 Sämtliche Konfiguration:
