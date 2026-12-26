@@ -1140,10 +1140,13 @@ export function TransactionForm({
   );
   /** The same per line of a split: a typed value is shared out by amount. */
   const sliceBaseColumns = React.useCallback(
-    (amounts: number[]): { base_amount?: number | null }[] => {
+    (amounts: number[]): { base_amount?: number | null; base_source?: string }[] => {
       if (baseTypedNum == null)
         return amounts.map(() => (isEdit && baseReset ? { base_amount: null } : {}));
-      return splitBase(baseTypedNum, amounts).map((base_amount) => ({ base_amount }));
+      return splitBase(baseTypedNum, amounts).map((base_amount) => ({
+        base_amount,
+        ...(isEdit ? { base_source: "typed" } : {}),
+      }));
     },
     [baseTypedNum, isEdit, baseReset],
   );
@@ -1247,8 +1250,7 @@ export function TransactionForm({
         };
         if (existingIds.has(sl.id)) {
           keptIds.add(sl.id);
-          const typed = bases[i].base_amount != null ? { base_source: "typed" } : {};
-          ops.push({ op: "update", id: sl.id, row: { ...row, ...typed } });
+          ops.push({ op: "update", id: sl.id, row });
         } else ops.push({ op: "insert", row });
       }
       if (ops.length === 0) return null;
