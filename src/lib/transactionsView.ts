@@ -1,3 +1,4 @@
+import { baseAmount } from "@/lib/baseValues";
 import type { Transaction } from "@/lib/finance";
 
 /**
@@ -54,4 +55,43 @@ export function groupUnitsByDate(units: CardUnit[], byDate: boolean): [string, C
     else out.push([d, [u]]);
   }
   return out;
+}
+
+export interface CurrencyTotal {
+  code: string;
+  income: number;
+  expense: number;
+  /** Income minus expense. */
+  net: number;
+}
+
+/**
+ * What a set of bookings adds up to, main currency first. Transfers move money
+ * between own accounts and are left out. A foreign booking counts at its stored
+ * value; one without a value yet keeps its own currency instead of being added
+ * 1:1.
+ */
+export function sumTransactions(
+  txs: Pick<Transaction, "type" | "amount" | "base_amount" | "source_account_id">[],
+  currencyOf: (accountId: string) => string | undefined,
+  mainCurrency: string,
+): CurrencyTotal[] {
+  // Whole cents, so long lists don't collect rounding errors.
+  const cents = new Map<string, { income: number; expense: number }>();
+  for (const t of txs) {
+    if (t.type === "transfer") continue;
+    const code =
+      t.base_amount != null ? mainCurrency : (currencyOf(t.source_account_id) ?? mainCurrency);
+    const c = cents.get(code) ?? { income: 0, expense: 0 };
+    c[t.type] += Math.round(baseAmount(t) * 100);
+    cents.set(code, c);
+  }
+  return Array.from(cents, ([code, { income, expense }]) => ({
+    code,
+    income: income / 100,
+    expense: expense / 100,
+    net: (income - expense) / 100,
+  })).sort((a, b) =>
+    a.code === mainCurrency ? -1 : b.code === mainCurrency ? 1 : a.code.localeCompare(b.code),
+  );
 }

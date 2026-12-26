@@ -78,6 +78,7 @@ import { useProgressiveCount } from "@/hooks/use-progressive-count";
 import { useStableCallback } from "@/hooks/use-stable-callback";
 import { statementName } from "@/lib/statementName";
 import { buildCardUnits, groupUnitsByDate } from "@/lib/transactionsView";
+import { TransactionsSum } from "@/components/transactions/TransactionsSum";
 import { SearchBox } from "@/components/transactions/SearchBox";
 import { tokenize, normalize, parseLooseNumber } from "@/lib/highlight";
 import { matchesAmount, type AmountOp } from "@/lib/amountFilter";
@@ -929,6 +930,12 @@ function TransactionsPage() {
               <span className="text-xs text-muted-foreground">
                 {tr("tx.results_count", { n: filtered.length })}
               </span>
+              <TransactionsSum
+                txs={filtered}
+                accountById={accountById}
+                settings={settingsQ.data}
+                className="text-xs"
+              />
               {activeFilterCount > 0 && (
                 <Button
                   type="button"
@@ -1316,10 +1323,16 @@ function TransactionsPage() {
       {/* Bulk action bar */}
       {selected.size > 0 && (
         <div className="fixed inset-x-0 bottom-16 z-40 px-3 sm:bottom-4">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
+          <div className="mx-auto flex w-fit max-w-7xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
             <span className="px-1 text-sm font-medium">
               {tr("tx.bulk.n_selected", { n: selected.size })}
             </span>
+            <TransactionsSum
+              txs={selectedTxs}
+              accountById={accountById}
+              settings={settingsQ.data}
+              className="px-1 text-sm"
+            />
             <Button size="sm" variant="outline" onClick={() => setBulkAction("category")}>
               <FolderTree className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.set_category")}
             </Button>
