@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { STORAGE_KEY, stubSupabase, SUPABASE_HOST, USER_ID } from "./support/stub";
-import { CATEGORIES, DEFAULT_FIXTURES, GROUPS, SETTINGS } from "./support/fixtures";
+import { CATEGORIES, DEFAULT_FIXTURES, GROUPS, SETTINGS, month } from "./support/fixtures";
 
 /** The first-start walkthrough: /start, then hints on the real screens. */
 
@@ -17,12 +17,24 @@ const ACCOUNT = {
 
 const setup = (
   page: Page,
-  o: { step: string | null; accounts?: object[]; categories?: object[]; groups?: object[] },
+  o: {
+    step: string | null;
+    accounts?: object[];
+    categories?: object[];
+    groups?: object[];
+    sweepTarget?: string;
+  },
 ) =>
   stubSupabase(page, {
     tables: {
       ...DEFAULT_FIXTURES.tables,
-      settings: [{ ...SETTINGS[0], onboarding_step: o.step }],
+      settings: [
+        {
+          ...SETTINGS[0],
+          onboarding_step: o.step,
+          default_sweep_category_id: o.sweepTarget ?? null,
+        },
+      ],
       accounts: o.accounts ?? [],
       categories: o.categories ?? [],
       category_groups: o.groups ?? [],
@@ -70,14 +82,39 @@ for (const [device, viewport] of [
 
     await page.locator("#start-income-amount").fill("6000");
     await page.locator("#start-expense-amount").fill("400");
-    await expect(page.getByText(/Not planned yet: CHF 5.600\.00/)).toBeVisible();
+    await page.getByRole("button", { name: "Another budget" }).click();
+    // The new row has the focus, so its name can be typed right away.
+    await page.keyboard.type("Rent");
+    await page.locator("#start-expense-2-amount").fill("1500");
+    // A row that stays empty is no reason to complain.
+    await page.getByRole("button", { name: "Another budget" }).click();
+    await page.locator("#start-savings-amount").fill("200");
+    await expect(page.getByText(/Not planned yet: CHF 3.900\.00/)).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
 
     await expect(hint(page, "Your first expense")).toBeVisible();
-    expect(saved("category_groups")).toMatchObject([{ kind: "income" }, { kind: "expense" }]);
+    expect(saved("category_groups")).toMatchObject([
+      { kind: "income" },
+      { kind: "expense" },
+      { kind: "savings" },
+    ]);
     expect(saved("categories")).toMatchObject([
       { name: "Salary", allocated_budget: 6000, rolls_over: false },
       { name: "Groceries", allocated_budget: 400, rolls_over: false },
+      { name: "Rent", allocated_budget: 1500, rolls_over: false },
+      { name: "Savings", allocated_budget: 200, rolls_over: true },
+    ]);
+    // Leftovers go to the savings budget. The stub names a row after its place among the writes.
+    const savingsId = `new-${calls.writes.findIndex((w) => (w.body as { name?: string }).name === "Savings" && w.table === "categories") + 1}`;
+    expect(calls.writes.filter((w) => w.table === "settings").map((w) => w.body)).toContainEqual({
+      default_sweep_category_id: savingsId,
+    });
+    // This month's salary is in the balance already, so the plan starts next month.
+    expect(
+      calls.rpc.filter((r) => r.name === "set_category_budget").map((r) => r.body),
+    ).toMatchObject([
+      { p_month: month(1), p_amount: 6000, p_scope: "month" },
+      { p_month: month(0), p_amount: 0, p_scope: "month" },
     ]);
 
     // The highlighted button itself works too, not only the one on the hint.
@@ -154,6 +191,70 @@ test("continues where the user stopped and creates nothing twice", async ({ page
   await expect(hint(page, "Your first expense")).toBeVisible();
   await page.getByRole("button", { name: "End the walkthrough" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a salary still to come and no savings budget: both can be chosen", async ({ page }) => {
+  const calls = await setup(page, { step: "budgets", accounts: [ACCOUNT] });
+  await page.goto("/");
+  await page.locator("#start-income-amount").fill("6000");
+  await page.getByLabel(/salary is already/).click();
+  await page.getByRole("switch", { name: "Set up savings" }).click();
+  await expect(page.locator("#start-savings-amount")).toHaveCount(0);
+  await page.getByRole("button", { name: "Another budget" }).click();
+  await page.locator("#start-expense-2-amount").fill("50");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Please enter a name.")).toBeVisible();
+  await page.locator("#start-expense-2-name").fill("Gym");
+  await page.getByRole("button", { name: "Remove Groceries" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(hint(page, "Your first expense")).toBeVisible();
+  expect(calls.writes.filter((w) => w.table === "categories").map((w) => w.body)).toMatchObject([
+    { name: "Salary" },
+    { name: "Gym" },
+  ]);
+  expect(calls.rpc.filter((r) => r.name === "set_category_budget")).toHaveLength(0);
+  expect(
+    calls.writes.filter((w) => "default_sweep_category_id" in (w.body as object)),
+  ).toHaveLength(0);
+});
+
+test("leaves the savings of someone who has them alone", async ({ page }) => {
+  const calls = await setup(page, {
+    step: "budgets",
+    accounts: [ACCOUNT],
+    groups: GROUPS,
+    categories: [...CATEGORIES, { ...CATEGORIES[2], id: "c-pot", name: "Pot", rolls_over: true }],
+    sweepTarget: "c-pot",
+  });
+  await page.goto("/");
+  await expect(page.getByRole("listitem").filter({ hasText: "Pot" })).toBeVisible();
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(hint(page, "Your first expense")).toBeVisible();
+  expect(calls.writes.filter((w) => w.table !== "settings")).toHaveLength(0);
+});
+
+test("shows amounts during the walkthrough on a device that hides them", async ({ page }) => {
+  await page.addInitScript(() =>
+    window.localStorage.setItem("cashflow.dashboard.privacy-hidden", "true"),
+  );
+  await setup(page, { step: "expense", accounts: [ACCOUNT] });
+  await page.goto("/");
+  await expect(hint(page, "Your first expense")).toBeVisible();
+  const shown = page.locator("[data-dashboard-private=visible]").first();
+  const hidden = page.locator("[data-dashboard-private=hidden]").first();
+  await expect(shown).toBeAttached();
+  await expect(hidden).toHaveCount(0);
+  // The button still works, and afterwards the device's own setting counts again.
+  await page.getByRole("button", { name: "Hide dashboard amounts" }).click();
+  await expect(hidden).toBeAttached();
+  await page.getByRole("button", { name: "Show dashboard amounts" }).click();
+  await expect(hidden).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem("cashflow.dashboard.privacy-hidden", "true"));
+  await page.reload();
+  await expect(shown).toBeAttached();
+  await page.getByRole("button", { name: "End the walkthrough" }).click();
+  await expect(hidden).toBeAttached();
 });
 
 test("every step can be skipped, without confetti", async ({ page }) => {

@@ -3,7 +3,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { fmtMoney } from "@/lib/finance";
 import { useI18n } from "@/i18n";
-import { computeMonthTotals, monthVerdict, type MonthBudgetTotals } from "@/lib/budgetSummary";
+import {
+  computeMonthTotals,
+  hasIncome,
+  monthVerdict,
+  type MonthBudgetTotals,
+} from "@/lib/budgetSummary";
 import type { CategoryMonthRow, PendingCategorySigned } from "@/lib/finance";
 import { PrivacyValue } from "@/components/DashboardPrivacy";
 
@@ -27,6 +32,7 @@ export function MonthBudgetSummary({
     () => computeMonthTotals(rows, pendingMap),
     [rows, pendingMap],
   );
+  const comparable = hasIncome(totals);
   const verdict = monthVerdict(totals);
   const tone =
     verdict === "ok" ? "text-success" : verdict === "tight" ? "text-warning" : "text-destructive";
@@ -56,13 +62,15 @@ export function MonthBudgetSummary({
           <div className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {monthLabel}
           </div>
-          <div className="flex items-baseline gap-2 text-sm">
-            <span className="text-muted-foreground">{t("dashboard.month_verdict.label")}</span>
-            <PrivacyValue className={cn("text-base font-bold tabular-nums", tone)}>
-              {netStr}
-            </PrivacyValue>
-            <PrivacyValue className={cn("text-xs", tone)}>· {verdictLabel}</PrivacyValue>
-          </div>
+          {comparable && (
+            <div className="flex items-baseline gap-2 text-sm">
+              <span className="text-muted-foreground">{t("dashboard.month_verdict.label")}</span>
+              <PrivacyValue className={cn("text-base font-bold tabular-nums", tone)}>
+                {netStr}
+              </PrivacyValue>
+              <PrivacyValue className={cn("text-xs", tone)}>· {verdictLabel}</PrivacyValue>
+            </div>
+          )}
         </div>
 
         <div className="grid gap-2 text-sm sm:grid-cols-3">
@@ -100,7 +108,10 @@ export function MonthBudgetSummary({
 
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted flex" aria-hidden>
           <div
-            className={cn("h-full", verdict === "over" ? "bg-destructive" : "bg-primary")}
+            className={cn(
+              "h-full",
+              comparable && verdict === "over" ? "bg-destructive" : "bg-primary",
+            )}
             style={{ width: `${expW}%` }}
           />
           <div className="h-full bg-success/70" style={{ width: `${savW}%` }} />

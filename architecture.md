@@ -559,7 +559,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/currencies` | `src/routes/currencies.tsx` | Foreign accounts with their value and average rate; reviewing, converting and recalculating stored values (§3.14). |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
 | `/assistant` | `src/routes/assistant.tsx` | AI chat. |
-| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: accounts, then one income and one expense budget. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. |
+| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: accounts, then one income budget, any number of expense budgets and a savings budget that becomes `settings.default_sweep_category_id`. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. |
 | `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
@@ -588,10 +588,18 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 
 ### 2026-12-26 — First-start walkthrough
 
-- A new user landed in an empty app. `/start` now creates their accounts and one
-  income and one expense budget; hints on the real screens lead through the
+- A new user landed in an empty app. `/start` now creates their accounts and
+  first budgets; hints on the real screens lead through the
   first expense. No sandbox and no demo data: the user ends up with their own
   books. Progress is `settings.onboarding_step`; NULL plus "no accounts" starts it.
+- `/start` proposes a savings budget and makes it the default sweep target. Only
+  a user without budgets gets it switched on: a target also re-reads past months.
+- The first month's income plan is 0 when that salary is already in the opening
+  balance (the default). Otherwise the month-end sweep took the whole unreceived
+  salary out of the savings budget. A month with neither planned nor booked
+  income shows no verdict against income (`hasIncome`).
+- The overview shows its amounts during the walkthrough, whatever the device's
+  hide-amounts setting says; the button still hides them.
 - The demo seed has a fourth user, `neu@demo.invalid`, who owns nothing, to try
   the walkthrough with.
 - Signing out clears the query cache. Query keys do not name the user, so a

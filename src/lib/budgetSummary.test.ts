@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   computeMonthTotals,
   computePlanTotals,
+  hasIncome,
   planBalanceVerdict,
   monthVerdict,
   type MonthBudgetTotals,
@@ -28,6 +29,22 @@ function row(
 }
 
 const noPending: Map<string, PendingCategorySigned> = new Map();
+
+describe("hasIncome", () => {
+  it("is false for a month that is lived off the opening balance", () => {
+    const rows = [
+      row({ category_id: "salary", kind: "income" }),
+      row({ category_id: "food", kind: "expense", allocated: 400, spent_or_received: 45 }),
+    ];
+    expect(hasIncome(computeMonthTotals(rows, noPending))).toBe(false);
+  });
+  it("is true as soon as income is planned or booked", () => {
+    const planned = [row({ category_id: "salary", kind: "income", allocated: 6000 })];
+    const booked = [row({ category_id: "salary", kind: "income", spent_or_received: 50 })];
+    expect(hasIncome(computeMonthTotals(planned, noPending))).toBe(true);
+    expect(hasIncome(computeMonthTotals(booked, noPending))).toBe(true);
+  });
+});
 
 describe("computeMonthTotals", () => {
   it("returns all-zero totals for an empty row set", () => {

@@ -1,5 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
-import { fetchCategories, fetchCategoryGroups, type AccountType } from "@/lib/finance";
+import {
+  fetchCategories,
+  fetchCategoryGroups,
+  monthKey,
+  setCategoryBudget,
+  type AccountType,
+} from "@/lib/finance";
 
 /**
  * The first-start walkthrough.
@@ -98,16 +104,19 @@ export async function createAccount(input: {
   if (error) throw error;
 }
 
+export type BudgetKind = "income" | "expense" | "savings";
+
 /**
- * Creates a monthly budget of the given kind. Only a budget inside an income
- * group counts as income, so the group is created along with it when missing.
+ * Creates a monthly budget of the given kind and returns its id. Only a budget
+ * inside an income group counts as income, so the group is created along with
+ * it when missing. A savings budget keeps its balance from month to month.
  */
 export async function createMonthlyBudget(input: {
-  kind: "income" | "expense";
+  kind: BudgetKind;
   name: string;
   amount: number;
   groupName: string;
-}): Promise<void> {
+}): Promise<string> {
   const [groups, categories] = await Promise.all([fetchCategoryGroups(), fetchCategories()]);
   let groupId = groups.find((g) => g.kind === input.kind && !g.archived)?.id;
   if (!groupId) {
@@ -119,12 +128,34 @@ export async function createMonthlyBudget(input: {
     if (error) throw error;
     groupId = data.id;
   }
-  const { error } = await supabase.from("categories").insert({
-    name: input.name,
-    allocated_budget: input.amount,
-    sort_order: categories.length,
-    group_id: groupId,
-    rolls_over: false,
-  });
+  const { data, error } = await supabase
+    .from("categories")
+    .insert({
+      name: input.name,
+      allocated_budget: input.amount,
+      sort_order: categories.length,
+      group_id: groupId,
+      rolls_over: input.kind === "savings",
+    })
+    .select("id")
+    .single();
   if (error) throw error;
+  return data.id;
+}
+
+/**
+ * Plans an income from next month on. This month's salary is already part of
+ * the opening balance: left in the plan it would count as missing, and at
+ * month-end the sweep would take the whole salary out of the savings budget.
+ */
+export async function startIncomeNextMonth(
+  categoryId: string,
+  amount: number,
+  today = new Date(),
+): Promise<void> {
+  const month = (offset: number) =>
+    monthKey(new Date(today.getFullYear(), today.getMonth() + offset, 1));
+  // Next month first: it would otherwise inherit this month's zero.
+  await setCategoryBudget(categoryId, month(1), amount, "month");
+  await setCategoryBudget(categoryId, month(0), 0, "month");
 }
