@@ -266,6 +266,43 @@ test("a salary still to come and no savings budget: both can be chosen", async (
   ).toHaveLength(0);
 });
 
+test("an error halfway is completed by the next try, without duplicates", async ({ page }) => {
+  const calls = await setup(page, { step: "budgets", accounts: [ACCOUNT] });
+  // Both follow-up writes fail once.
+  const failOnce = async (path: string, applies: (body: string) => boolean) => {
+    let failed = false;
+    await page.route(`https://${SUPABASE_HOST}/rest/v1/${path}`, (route) => {
+      if (failed || !applies(route.request().postData() ?? "")) return route.fallback();
+      failed = true;
+      return route.fulfill({ status: 400, json: { message: `${path} failed` } });
+    });
+  };
+  await failOnce("rpc/set_category_budget", () => true);
+  await failOnce("settings**", (body) => body.includes("default_sweep_category_id"));
+  await page.goto("/");
+  await page.locator("#start-income-amount").fill("6000");
+  await page.locator("#start-expense-amount").fill("400");
+  const next = page.getByRole("button", { name: "Next" });
+  await next.click();
+  await expect(page.getByText("rpc/set_category_budget failed")).toBeVisible();
+  await next.click();
+  await expect(page.getByText("settings** failed")).toBeVisible();
+  await next.click();
+  await expect(hint(page, "Your first expense")).toBeVisible();
+
+  expect(calls.writes.filter((w) => w.table === "categories").map((w) => w.body)).toMatchObject([
+    { name: "Salary" },
+    { name: "Groceries" },
+    { name: "Savings" },
+  ]);
+  expect(
+    calls.rpc.filter((r) => r.name === "set_category_budget").map((r) => r.body),
+  ).toMatchObject([{ p_amount: 6000 }, { p_amount: 0 }]);
+  expect(
+    calls.writes.filter((w) => "default_sweep_category_id" in (w.body as object)),
+  ).toHaveLength(1);
+});
+
 test("leaves the savings of someone who has them alone", async ({ page }) => {
   const calls = await setup(page, {
     step: "budgets",

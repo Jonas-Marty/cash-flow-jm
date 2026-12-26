@@ -437,6 +437,12 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
   const [savingsAmount, setSavingsAmount] = React.useState("");
   const [savingsWanted, setSavingsWanted] = React.useState<boolean | null>(null);
   const [busy, setBusy] = React.useState(false);
+  // Budgets that exist but whose second write is still missing. Kept until it
+  // went through, so "Next" after an error completes them.
+  const started = React.useRef<{
+    income?: { id: string; amount: number };
+    sweepTarget?: string;
+  }>({});
 
   // On a second run the budgets are there already: show them, create nothing twice.
   const existing = React.useMemo(() => {
@@ -487,6 +493,18 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
     filledRows.length > 0 ||
     (withSavings && isFilled(savingsName, savingsAmount));
 
+  const finishStarted = async () => {
+    const { income: salary, sweepTarget } = started.current;
+    if (salary) {
+      await startIncomeNextMonth(salary.id, salary.amount);
+      delete started.current.income;
+    }
+    if (sweepTarget) {
+      await setDefaultSweepTarget(sweepTarget);
+      delete started.current.sweepTarget;
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -518,30 +536,36 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
         amount: parseMoney(amount) ?? 0,
         groupName: t(`start.budgets.group_${kind}`),
       });
+    // Each budget leaves the form as soon as it is saved: after an error the rest
+    // is sent again, and nothing may be created twice.
     setBusy(true);
     setSavingsWanted(withSavings);
     try {
+      await finishStarted();
       if (incomeFilled) {
+        const amount = parseMoney(incomeAmount) ?? 0;
         const id = await create(
           "income",
           incomeName ?? t("start.budgets.income_default"),
           incomeAmount,
         );
-        if (incomeReceived) await startIncomeNextMonth(id, parseMoney(incomeAmount) ?? 0);
+        if (incomeReceived) started.current.income = { id, amount };
+        setIncomeName(null);
+        setIncomeAmount("");
+        await finishStarted();
       }
       for (const r of filledRows) {
         await create("expense", rowName(r), r.amount);
-        // Out of the form as soon as it is saved: after an error the rest is
-        // sent again, and this one must not be created twice.
         setTypedRows((left) => (left ?? rows).filter((x) => x.id !== r.id));
       }
       if (withSavings) {
-        const id = await create(
+        started.current.sweepTarget = await create(
           "savings",
           savingsName ?? t("start.budgets.savings_default"),
           savingsAmount,
         );
-        await setDefaultSweepTarget(id);
+        setSavingsWanted(false);
+        await finishStarted();
       }
       celebrate("small");
       onDone();
