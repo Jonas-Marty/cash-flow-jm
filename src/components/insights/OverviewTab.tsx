@@ -21,6 +21,7 @@ import {
   fmtMoney,
   type Transaction,
 } from "@/lib/finance";
+import { baseAmount } from "@/lib/baseValues";
 import { aggregateMonthly, normalizeMerchant } from "@/lib/insights";
 
 export function OverviewTab({ from, to, symbol }: { from: string; to: string; symbol: string }) {
@@ -40,8 +41,8 @@ export function OverviewTab({ from, to, symbol }: { from: string; to: string; sy
     let income = 0;
     let expense = 0;
     for (const r of tx) {
-      if (r.type === "income") income += Number(r.amount) || 0;
-      else if (r.type === "expense") expense += Number(r.amount) || 0;
+      if (r.type === "income") income += baseAmount(r);
+      else if (r.type === "expense") expense += baseAmount(r);
     }
     return {
       income,
@@ -65,7 +66,7 @@ export function OverviewTab({ from, to, symbol }: { from: string; to: string; sy
     const m = new Map<string, number>();
     for (const r of tx) {
       if (r.type !== "expense" || !r.category_id) continue;
-      m.set(r.category_id, (m.get(r.category_id) ?? 0) + (Number(r.amount) || 0));
+      m.set(r.category_id, (m.get(r.category_id) ?? 0) + baseAmount(r));
     }
     const arr = Array.from(m.entries())
       .map(([id, v]) => ({
@@ -85,7 +86,7 @@ export function OverviewTab({ from, to, symbol }: { from: string; to: string; sy
     for (const tag of tags) {
       const r = txMap.get(tag.transaction_id);
       if (!r || r.type !== "expense") continue;
-      m.set(tag.tag, (m.get(tag.tag) ?? 0) + (Number(r.amount) || 0));
+      m.set(tag.tag, (m.get(tag.tag) ?? 0) + baseAmount(r));
     }
     return Array.from(m.entries())
       .map(([k, v]) => ({ k, v }))
@@ -100,7 +101,7 @@ export function OverviewTab({ from, to, symbol }: { from: string; to: string; sy
       const norm = normalizeMerchant(r.description);
       if (!norm) continue;
       const cur = m.get(norm) ?? { label: r.description ?? norm, v: 0 };
-      cur.v += Number(r.amount) || 0;
+      cur.v += baseAmount(r);
       m.set(norm, cur);
     }
     return Array.from(m.values())

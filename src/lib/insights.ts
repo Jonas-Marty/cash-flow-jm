@@ -3,6 +3,7 @@
  * Insights page. No data fetching or React here — keep it testable.
  */
 import type { Transaction, RecurringRule } from "@/lib/finance";
+import { baseAmount } from "@/lib/baseValues";
 
 export type GroupKey = "category" | "group" | "tag" | "account" | "type";
 export type TxFilter = "expense" | "income" | "both";
@@ -143,8 +144,8 @@ export function aggregateMonthly(tx: Transaction[], fromISO: string, toISO: stri
     const k = t.occurred_on.slice(0, 7);
     const bucket = buckets.get(k);
     if (!bucket) continue;
-    if (t.type === "income") bucket.income += Number(t.amount) || 0;
-    else bucket.expense += Number(t.amount) || 0;
+    if (t.type === "income") bucket.income += baseAmount(t);
+    else bucket.expense += baseAmount(t);
   }
   for (const b of buckets.values()) b.net = b.income - b.expense;
   return Array.from(buckets.values());
@@ -294,7 +295,7 @@ export function detectRecurringCandidates(
       lastSeen: t.occurred_on,
       txIds: [],
     };
-    g.amounts.push(Number(t.amount) || 0);
+    g.amounts.push(baseAmount(t));
     g.months.add(t.occurred_on.slice(0, 7));
     if (t.occurred_on > g.lastSeen) g.lastSeen = t.occurred_on;
     g.txIds.push(t.id);

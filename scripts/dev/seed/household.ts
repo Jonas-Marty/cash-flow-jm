@@ -222,7 +222,17 @@ const ACCOUNTS: Account[] = [
     emoji: "🐖",
   },
   { key: "cash", name: "Bargeld", type: "asset", currency: "CHF", opening: 150, emoji: "💵" },
+  // Its opening balance has no value in francs, so the app has not converted its
+  // bookings: /currencies has something to review, as after the upgrade.
   { key: "eur", name: "Revolut EUR", type: "asset", currency: "EUR", opening: 320, emoji: "💶" },
+  {
+    key: "eurCash",
+    name: "Bargeld EUR",
+    type: "asset",
+    currency: "EUR",
+    opening: 0,
+    emoji: "💶",
+  },
   { key: "usd", name: "Wise USD", type: "asset", currency: "USD", opening: 0, emoji: "💲" },
   {
     key: "giftcard",

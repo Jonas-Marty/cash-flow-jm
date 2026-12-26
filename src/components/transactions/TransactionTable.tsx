@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { EntityVisual } from "@/components/EntityVisual";
-import { LinkMarker, RowActions, type RowContext } from "@/components/transactions/rows";
+import { LinkMarker, RowActions, valueNote, type RowContext } from "@/components/transactions/rows";
 import { fmtMoney, type Transaction } from "@/lib/finance";
 
 interface Props {
@@ -85,6 +85,11 @@ function AmountCell({
         {fmtMoney(Number(t.amount), sym).replace("-", "")}
       </span>
       {arrives && <span className="text-xs font-normal">→ {arrives}</span>}
+      {valueNote(t, ctx.symbol) && (
+        <span className="text-xs font-normal text-muted-foreground">
+          {valueNote(t, ctx.symbol)}
+        </span>
+      )}
     </span>
   );
 }

@@ -21,6 +21,7 @@ import { Route as LinksRouteImport } from './routes/links'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as EnvelopesRouteImport } from './routes/envelopes'
+import { Route as CurrenciesRouteImport } from './routes/currencies'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as AiUsageRouteImport } from './routes/ai-usage'
 import { Route as AddRouteImport } from './routes/add'
@@ -100,6 +101,11 @@ const HelpRoute = HelpRouteImport.update({
 const EnvelopesRoute = EnvelopesRouteImport.update({
   id: '/envelopes',
   path: '/envelopes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CurrenciesRoute = CurrenciesRouteImport.update({
+  id: '/currencies',
+  path: '/currencies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssistantRoute = AssistantRouteImport.update({
@@ -212,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/add': typeof AddRoute
   '/ai-usage': typeof AiUsageRoute
   '/assistant': typeof AssistantRoute
+  '/currencies': typeof CurrenciesRoute
   '/envelopes': typeof EnvelopesRoute
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/add': typeof AddRoute
   '/ai-usage': typeof AiUsageRoute
   '/assistant': typeof AssistantRoute
+  '/currencies': typeof CurrenciesRoute
   '/envelopes': typeof EnvelopesRoute
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
@@ -281,6 +289,7 @@ export interface FileRoutesById {
   '/add': typeof AddRoute
   '/ai-usage': typeof AiUsageRoute
   '/assistant': typeof AssistantRoute
+  '/currencies': typeof CurrenciesRoute
   '/envelopes': typeof EnvelopesRoute
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
@@ -317,6 +326,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/ai-usage'
     | '/assistant'
+    | '/currencies'
     | '/envelopes'
     | '/help'
     | '/insights'
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/ai-usage'
     | '/assistant'
+    | '/currencies'
     | '/envelopes'
     | '/help'
     | '/insights'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/ai-usage'
     | '/assistant'
+    | '/currencies'
     | '/envelopes'
     | '/help'
     | '/insights'
@@ -420,6 +432,7 @@ export interface RootRouteChildren {
   AddRoute: typeof AddRoute
   AiUsageRoute: typeof AiUsageRoute
   AssistantRoute: typeof AssistantRoute
+  CurrenciesRoute: typeof CurrenciesRoute
   EnvelopesRoute: typeof EnvelopesRoute
   HelpRoute: typeof HelpRoute
   InsightsRoute: typeof InsightsRoute
@@ -527,6 +540,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/currencies': {
+      id: '/currencies'
+      path: '/currencies'
+      fullPath: '/currencies'
+      preLoaderRoute: typeof CurrenciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/envelopes': {
@@ -684,6 +704,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddRoute: AddRoute,
   AiUsageRoute: AiUsageRoute,
   AssistantRoute: AssistantRoute,
+  CurrenciesRoute: CurrenciesRoute,
   EnvelopesRoute: EnvelopesRoute,
   HelpRoute: HelpRoute,
   InsightsRoute: InsightsRoute,

@@ -351,6 +351,12 @@ export function RowActions({ tx, ctx }: { tx: Transaction; ctx: RowContext }) {
 
 const CHIP = "shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase";
 
+/** What a foreign booking counts for in the main currency; null when that is the amount itself. */
+export function valueNote(t: Transaction, symbol: string): string | null {
+  const value = t.type === "transfer" ? null : t.base_amount;
+  return value == null ? null : fmtMoney(Number(value), symbol);
+}
+
 export const CardRow = React.memo(function CardRow({
   tx: t,
   selected,
@@ -396,6 +402,11 @@ export const CardRow = React.memo(function CardRow({
       {showDstAmount && (
         <span className="ml-1 text-xs font-normal text-muted-foreground">
           → {fmtMoney(Number(t.destination_amount), dstSym).replace("-", "")}
+        </span>
+      )}
+      {valueNote(t, ctx.symbol) && (
+        <span className="ml-1 text-xs font-normal text-muted-foreground">
+          {valueNote(t, ctx.symbol)}
         </span>
       )}
     </div>

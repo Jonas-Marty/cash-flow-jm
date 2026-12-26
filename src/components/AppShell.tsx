@@ -52,6 +52,7 @@ import {
 import { useRestartWalkthrough } from "@/components/onboarding/useRestartWalkthrough";
 import { useOnboarding } from "@/lib/useOnboarding";
 import { ActiveScopeChip } from "@/components/ActiveScopeChip";
+import { ForeignValuesBanner } from "@/components/ForeignValuesBanner";
 
 type Tab = {
   to:
@@ -223,6 +224,7 @@ export function AppShell({
         <div className="mb-2 flex justify-end md:hidden">
           <ActiveScopeChip compact />
         </div>
+        {user && <ForeignValuesBanner />}
         {children}
       </main>
 
