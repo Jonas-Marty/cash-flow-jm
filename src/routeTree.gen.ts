@@ -542,18 +542,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/currencies': {
-      id: '/currencies'
-      path: '/currencies'
-      fullPath: '/currencies'
-      preLoaderRoute: typeof CurrenciesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/envelopes': {
       id: '/envelopes'
       path: '/envelopes'
       fullPath: '/envelopes'
       preLoaderRoute: typeof EnvelopesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/currencies': {
+      id: '/currencies'
+      path: '/currencies'
+      fullPath: '/currencies'
+      preLoaderRoute: typeof CurrenciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assistant': {

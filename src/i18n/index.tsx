@@ -846,6 +846,9 @@ const de: Dict = {
   "tx.amount.tolerance": "±{x}%",
   "tx.search_amount_hint": "Tipp: Suche nach „{x}“ liefert nichts. Vielleicht ungefähr {x}?",
   "tx.results_count": "{n} Ergebnisse",
+  "tx.sum": "Summe",
+  "tx.sum.detail":
+    "Einnahmen {income} · Ausgaben {expense}. Umbuchungen zwischen eigenen Konten zählen nicht.",
   "tx.view.cards": "Karten",
   "tx.view.table": "Tabelle",
   "tx.bulk.select_all": "Alle auswählen",
@@ -2967,6 +2970,9 @@ const en: Dict = {
   "tx.amount.tolerance": "±{x}%",
   "tx.search_amount_hint": "No exact match for “{x}”. Try around {x}?",
   "tx.results_count": "{n} results",
+  "tx.sum": "Sum",
+  "tx.sum.detail":
+    "Income {income} · Expenses {expense}. Transfers between your own accounts don't count.",
   "tx.view.cards": "Cards",
   "tx.view.table": "Table",
   "tx.bulk.select_all": "Select all",

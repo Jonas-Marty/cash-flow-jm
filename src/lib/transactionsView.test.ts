@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Transaction } from "@/lib/finance";
-import { buildCardUnits, groupUnitsByDate } from "@/lib/transactionsView";
+import { buildCardUnits, groupUnitsByDate, sumTransactions } from "@/lib/transactionsView";
 
 const tx = (id: string, occurred_on: string, split_group_id: string | null = null) =>
   ({ id, occurred_on, split_group_id }) as unknown as Transaction;
@@ -50,5 +50,53 @@ describe("groupUnitsByDate", () => {
       ["__flat__", 3],
     ]);
     expect(groupUnitsByDate([], false)).toEqual([]);
+  });
+});
+
+describe("sumTransactions", () => {
+  const currencyOf = (id: string) => (id === "eur" ? "EUR" : id === "chf" ? "CHF" : undefined);
+  const row = (
+    type: "expense" | "income" | "transfer",
+    amount: number,
+    source_account_id = "chf",
+    base_amount: number | null = null,
+  ) => ({ type, amount, source_account_id, base_amount });
+
+  it("counts a converted foreign booking at its stored value", () => {
+    expect(
+      sumTransactions(
+        [
+          row("expense", 50, "eur", 46.84),
+          row("expense", 85),
+          row("expense", 64),
+          row("expense", 250),
+          row("expense", 320),
+        ],
+        currencyOf,
+        "CHF",
+      ),
+    ).toEqual([{ code: "CHF", income: 0, expense: 765.84, net: -765.84 }]);
+  });
+
+  it("nets income against expenses and leaves transfers out", () => {
+    expect(
+      sumTransactions(
+        [row("income", 0.3), row("expense", 0.1), row("expense", 0.2), row("transfer", 999)],
+        currencyOf,
+        "CHF",
+      ),
+    ).toEqual([{ code: "CHF", income: 0.3, expense: 0.3, net: 0 }]);
+    expect(sumTransactions([row("transfer", 999)], currencyOf, "CHF")).toEqual([]);
+  });
+
+  it("keeps a foreign booking without a value in its own currency, after the main one", () => {
+    expect(
+      sumTransactions([row("expense", 50, "eur"), row("expense", 10)], currencyOf, "CHF").map(
+        (t) => [t.code, t.net],
+      ),
+    ).toEqual([
+      ["CHF", -10],
+      ["EUR", -50],
+    ]);
   });
 });
