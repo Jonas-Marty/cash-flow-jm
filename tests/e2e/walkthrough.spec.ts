@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { stubSupabase, USER_ID } from "./support/stub";
+import { STORAGE_KEY, stubSupabase, SUPABASE_HOST, USER_ID } from "./support/stub";
 import { CATEGORIES, DEFAULT_FIXTURES, GROUPS, SETTINGS } from "./support/fixtures";
 
 /** The first-start walkthrough: /start, then hints on the real screens. */
@@ -188,4 +188,45 @@ test("shows a check mark instead of confetti with reduced motion", async ({ page
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.locator("[data-celebrate=check]")).toBeAttached();
   await expect(page.locator("canvas[data-celebrate]")).toHaveCount(0);
+});
+
+test("the next user in the same tab does not get the last one's data", async ({ page }) => {
+  await setup(page, { step: "done", accounts: [ACCOUNT] });
+  await page.goto("/");
+  await expect(page.getByText("Main bank").first()).toBeVisible();
+
+  // From here on the backend answers for a second, new user.
+  const other = "22222222-2222-2222-2222-222222222222";
+  const answer = (path: string, body: unknown) =>
+    page.route(`https://${SUPABASE_HOST}${path}`, (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }),
+    );
+  await answer("/rest/v1/settings**", { ...SETTINGS[0], id: "s-2", onboarding_step: null });
+  await answer("/rest/v1/accounts**", []);
+  await answer("/rest/v1/account_balances**", []);
+  await answer("/auth/v1/token**", {
+    access_token: "second-access-token",
+    refresh_token: "second-refresh-token",
+    token_type: "bearer",
+    expires_in: 3600,
+    user: {
+      id: other,
+      aud: "authenticated",
+      role: "authenticated",
+      email: "second@example.invalid",
+      app_metadata: { provider: "email", providers: ["email"] },
+      user_metadata: {},
+      identities: [],
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  });
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.locator("#email-in").fill("second@example.invalid");
+  await page.locator("#pw-in").fill("not-a-secret");
+  await page.locator("form:has(#pw-in) button[type=submit]").click();
+
+  await expect(heading(page, /Where is your money/)).toBeVisible();
+  await expect(page.getByText("Main bank")).toHaveCount(0);
+  expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toContain(other);
 });

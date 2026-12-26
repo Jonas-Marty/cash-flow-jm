@@ -586,6 +586,19 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-26 — First-start walkthrough
+
+- A new user landed in an empty app. `/start` now creates their accounts and one
+  income and one expense budget; hints on the real screens lead through the
+  first expense. No sandbox and no demo data: the user ends up with their own
+  books. Progress is `settings.onboarding_step`; NULL plus "no accounts" starts it.
+- The demo seed has a fourth user, `neu@demo.invalid`, who owns nothing, to try
+  the walkthrough with.
+- Signing out clears the query cache. Query keys do not name the user, so a
+  second user signing in within `staleTime` saw the first one's settings and
+  accounts, and the walkthrough did not start for them.
+- HTML is served with `Cache-Control: no-cache`, so a reload finds a new release.
+
 ### 2026-12-23 — Foreign bookings carry a value in the main currency
 
 - Envelopes, scopes and insights added up `transactions.amount` whatever the

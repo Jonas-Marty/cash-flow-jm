@@ -109,7 +109,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       </I18nProvider>
     );
   }
-  return <>{children}</>;
+  // Keyed, so nothing on screen survives a change of user.
+  return <React.Fragment key={session.user.id}>{children}</React.Fragment>;
 }
 
 function I18nGate({ children }: { children: React.ReactNode }) {

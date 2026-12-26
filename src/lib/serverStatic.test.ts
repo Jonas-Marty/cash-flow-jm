@@ -3,7 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { acceptedEncodings, safeJoin, serveStatic } from "../../server/static-files.mjs";
+import {
+  acceptedEncodings,
+  revalidateHtml,
+  safeJoin,
+  serveStatic,
+} from "../../server/static-files.mjs";
 
 describe("acceptedEncodings", () => {
   const names = (h?: string) => acceptedEncodings(h).map((v) => v.encoding);
@@ -93,5 +98,18 @@ describe("serveStatic", () => {
     expect(head.body).toBeUndefined();
     expect((await get("/transactions")).served).toBe(false);
     expect((await get("/assets/app.js", "br", "POST")).served).toBe(false);
+  });
+});
+
+describe("revalidateHtml", () => {
+  const html = "text/html; charset=utf-8";
+  it("makes the browser ask for a page again, so a reload finds a new release", () => {
+    expect(revalidateHtml({ "content-type": html })["cache-control"]).toBe("no-cache");
+  });
+  it("leaves other answers and explicit caching alone", () => {
+    const api = { "content-type": "application/json" };
+    expect(revalidateHtml(api)).toEqual(api);
+    const own = { "content-type": html, "cache-control": "no-store" };
+    expect(revalidateHtml(own)).toEqual(own);
   });
 });
