@@ -4,6 +4,7 @@ import {
   weekendShift,
   periodBoundsForDue,
   execIndexForDue,
+  isRuleFinished,
   previewOccurrences,
   parseISODate,
   toISODate,
@@ -229,5 +230,43 @@ describe("previewOccurrences ends_on", () => {
     });
     const rows = previewOccurrences(r, 12);
     expect(rows.map((r) => iso(r.due))).toEqual(["2026-01-10", "2026-02-10", "2026-03-10"]);
+  });
+});
+
+describe("isRuleFinished", () => {
+  const r = rule({ starts_on: "2026-01-15", ends_on: "2026-12-31", execution_day_of_month: 1 });
+
+  it("never finishes without an end date", () => {
+    expect(
+      isRuleFinished({ ...r, ends_on: null }, { hasOpen: false, lastDueOn: "2026-12-01" }),
+    ).toBe(false);
+  });
+
+  it("finishes with the last entry, before the end date", () => {
+    expect(isRuleFinished(r, { hasOpen: false, lastDueOn: "2026-12-01" })).toBe(true);
+    expect(isRuleFinished(r, { hasOpen: false, lastDueOn: "2026-11-01" })).toBe(false);
+  });
+
+  it("stays active while an entry is open", () => {
+    expect(isRuleFinished(r, { hasOpen: true, lastDueOn: "2026-12-01" })).toBe(false);
+  });
+
+  it("counts a due date on the end date itself", () => {
+    const onEnd = { ...r, ends_on: "2026-12-01" };
+    expect(isRuleFinished(onEnd, { hasOpen: false, lastDueOn: "2026-11-01" })).toBe(false);
+    expect(isRuleFinished(onEnd, { hasOpen: false, lastDueOn: "2026-12-01" })).toBe(true);
+  });
+
+  it("waits for entries that do not exist yet", () => {
+    const yearly = { ...r, ends_on: "2030-12-31", recurrence_interval: 12 };
+    expect(isRuleFinished(yearly, { hasOpen: false, lastDueOn: "2027-01-01" })).toBe(false);
+    expect(isRuleFinished(r, { hasOpen: false, lastDueOn: null })).toBe(false);
+  });
+
+  it("is finished when no due date falls into its time span", () => {
+    // The 1st of January lies before the start, the 1st of February after the end.
+    expect(
+      isRuleFinished({ ...r, ends_on: "2026-01-31" }, { hasOpen: false, lastDueOn: null }),
+    ).toBe(true);
   });
 });

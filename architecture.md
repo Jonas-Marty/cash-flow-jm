@@ -595,6 +595,15 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-26 — Recurring rules end when nothing is left to book
+
+- "Ended" used to mean "end date passed". A rule whose last entry was booked
+  stayed in the active list for weeks, and one with an open entry left it.
+- Computed when the list is shown (`isRuleFinished`), not stored: deleting a
+  booking already reopens its entry, so the rule follows without a trigger.
+- Skipped entries count as done. Entries exist only 14 months ahead, so later
+  due dates are worked out from the schedule.
+
 ### 2026-12-26 — Exchange rate changes explained, value field for splits
 
 - `/currencies` shows what each account's money cost next to what it is worth
