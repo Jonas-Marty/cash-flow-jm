@@ -227,7 +227,7 @@ for (const [device, viewport] of [
     ]);
     // The salary is ticked off, the subscription is next.
     await expect(page.getByText("Set up your monthly salary · done")).toBeVisible();
-    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).first().click();
     await expect(page).toHaveURL(/guide=subscription/);
     await expect(hint(page, "A new rule")).toBeVisible();
     await page.locator("[data-tour=rule-add]").click();
@@ -264,6 +264,38 @@ for (const [device, viewport] of [
       period_day_of_month: 8,
       description: "Netflix ${periodFrom:dd.MM.} – ${periodTo:dd.MM.yyyy}",
     });
+
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page).toHaveURL(/scopes\?guide=scope/);
+    await hint(page, "What is a scope?").getByRole("button", { name: "Next" }).click();
+    const event = hint(page, "What is it for?");
+    await event.getByRole("button", { name: "Next" }).click();
+    await expect(event.getByRole("alert")).toHaveText("Please enter a name first.");
+    await page.locator("[data-tour=scope-name] input").fill("Italy");
+    await event.getByRole("button", { name: "Next" }).click();
+    // The savings budget from the walkthrough is proposed to pay for it.
+    await expect(page.locator("[data-tour=scope-funding]")).toContainText("Savings");
+    await hint(page, "What pays for it?").getByRole("button", { name: "Next" }).click();
+    await page.locator("[data-tour=scope-planned] input").fill("1200");
+    await hint(page, "How much may it cost?").getByRole("button", { name: "Next" }).click();
+    await expect(hint(page, "Create")).toBeVisible();
+    await page.locator("[data-tour=scope-create]").click();
+    for (const title of [
+      "The total grows here",
+      "Activate it when it starts",
+      "Close it when everything is paid",
+    ]) {
+      await expect(hint(page, title)).toBeInViewport({ ratio: 1 });
+      await hint(page, title).getByRole("button", { name: "Next" }).click();
+    }
+    await hint(page, "Your scope is ready").getByRole("button", { name: "Done" }).click();
+    expect(saved("categories").at(-1)).toMatchObject({
+      name: "Italy",
+      is_scope: true,
+      allocated_budget: 1200,
+      funding_category_id: savingsId,
+    });
+
     // Done, so the list has nothing left to offer.
     await expect(heading(page, /Dashboard|Overview/)).toBeVisible();
     await expect(heading(page, /Your next steps/)).toHaveCount(0);

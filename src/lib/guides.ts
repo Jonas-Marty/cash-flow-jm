@@ -10,23 +10,43 @@ import type { Hint } from "@/lib/onboarding";
  *
  * A guide is done when its result exists, so nothing has to be stored for it
  * and setting it up without the guide counts as well. A new guide needs an
- * entry here, its texts `guides.<id>.title/body`, and a place that runs it.
+ * entry here, its texts `guides.<id>.title/body`, and a component that runs it
+ * on the page named here.
  */
 export const GUIDES = [
   {
     id: "salary",
+    to: "/settings",
+    hash: "recurring",
     isDone: (d: GuideData) => d.rules.some((r) => r.type === "income" && !r.archived),
   },
   {
     id: "subscription",
+    to: "/settings",
+    hash: "recurring",
     isDone: (d: GuideData) => d.rules.some((r) => r.type === "expense" && !r.archived),
   },
-] as const satisfies readonly { id: string; isDone: (d: GuideData) => boolean }[];
+  {
+    id: "scope",
+    to: "/scopes",
+    hash: undefined,
+    isDone: (d: GuideData) => d.categories.some((c) => c.is_scope),
+  },
+] as const satisfies readonly {
+  id: string;
+  to: string;
+  hash: string | undefined;
+  isDone: (d: GuideData) => boolean;
+}[];
 
 export type GuideId = (typeof GUIDES)[number]["id"];
+/** The guides that run on the card for recurring bookings. */
+export const RULE_GUIDES = ["salary", "subscription"] as const satisfies readonly GuideId[];
+export type RuleGuideId = (typeof RULE_GUIDES)[number];
 
 export interface GuideData {
   rules: Pick<RecurringRule, "type" | "archived">[];
+  categories: Pick<Category, "is_scope">[];
 }
 
 /** The list shows up by itself after the walkthrough, until everything is done. */
@@ -43,7 +63,7 @@ export function showGuides(o: {
 }
 
 /** The guides through the rule dialog, in the order of its fields. */
-export const RULE_HINTS: Record<GuideId, Hint[]> = {
+export const RULE_HINTS: Record<RuleGuideId, Hint[]> = {
   salary: [
     { target: "rule-add", key: "open" },
     { target: "rule-name", key: "name", required: true },
@@ -77,12 +97,27 @@ export const RULE_HINTS: Record<GuideId, Hint[]> = {
   ],
 };
 
+/** The scope guide: the form first, then the row of the scope it created. */
+export const SCOPE_HINTS: Hint[] = [
+  { target: null, key: "intro" },
+  { target: "scope-name", key: "name", required: true },
+  { target: "scope-funding", key: "funding" },
+  { target: "scope-planned", key: "planned" },
+  { target: "scope-create", key: "create" },
+  { target: "scope-row", key: "row" },
+  { target: "scope-switch", key: "activate" },
+  { target: "scope-close", key: "close" },
+  { target: null, key: "done" },
+];
+/** Where the guide goes on once the scope exists. */
+export const SCOPE_CREATED_AT = SCOPE_HINTS.findIndex((h) => h.key === "row");
+
 /**
  * Keeps the period in step with the payment while a guide is running. Without
  * it, a rule that starts after this month's payment day would report the first
  * payment, which is next month's, for this month.
  */
-export function withPeriodOfPayment(guide: GuideId, draft: Draft): Draft {
+export function withPeriodOfPayment(guide: RuleGuideId, draft: Draft): Draft {
   const starts = parseISODate(draft.starts_on);
   const day = Number(draft.execution_day_of_month) || 1;
   const first = seriesStep(starts, draft.execution_day_rule, day, 1, 0);

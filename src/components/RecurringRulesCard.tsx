@@ -73,7 +73,13 @@ import {
 import { useI18n } from "@/i18n";
 import { RuleGuide } from "@/components/onboarding/RuleGuide";
 import { useRunningGuide } from "@/components/onboarding/useGuides";
-import { renameDraft, salaryDraft, subscriptionDraft, withPeriodOfPayment } from "@/lib/guides";
+import {
+  RULE_GUIDES,
+  renameDraft,
+  salaryDraft,
+  subscriptionDraft,
+  withPeriodOfPayment,
+} from "@/lib/guides";
 import { startIncomeThisMonth } from "@/lib/onboarding";
 import { DateInput } from "@/components/DateInput";
 import { useQuery as useRQuery } from "@tanstack/react-query";
@@ -133,7 +139,7 @@ export function RecurringRulesCard() {
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<Draft>(emptyDraft());
   // The guides for recurring bookings run on this card and its dialog.
-  const guide = useRunningGuide();
+  const guide = useRunningGuide(RULE_GUIDES);
   const [guideSaved, setGuideSaved] = React.useState(false);
 
   // When editing, fetch the rule's existing occurrences so we can show what is

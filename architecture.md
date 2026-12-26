@@ -567,7 +567,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/currencies` | `src/routes/currencies.tsx` | Foreign accounts with their value and average rate; reviewing, converting and recalculating stored values (§3.14). |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
 | `/assistant` | `src/routes/assistant.tsx` | AI chat. |
-| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: main currency and accounts, then one income budget, any number of expense budgets and a savings budget that becomes `settings.default_sweep_category_id`. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. Guides for later (salary, subscription): `src/lib/guides.ts`, listed on `/`, run by `RuleGuide` on `/settings?guide=<id>`. |
+| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: main currency and accounts, then one income budget, any number of expense budgets and a savings budget that becomes `settings.default_sweep_category_id`. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. Guides for later: `src/lib/guides.ts`, listed on `/`. Salary and subscription run on `/settings?guide=<id>` (`RuleGuide`), scopes on `/scopes?guide=scope` (`ScopeGuide`). |
 | `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
@@ -622,6 +622,8 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
   While a guide runs, the period follows the payment (`withPeriodOfPayment`): a rule
   started after this month's payment day would otherwise report the first payment,
   which is next month's, for this month.
+- The scope guide creates a real scope and then explains activating and closing on
+  its row. It proposes the default sweep target as funding.
 - The overview shows its amounts during the walkthrough, whatever the device's
   hide-amounts setting says; the button still hides them.
 - The demo seed has a fourth user, `neu@demo.invalid`, who owns nothing, to try

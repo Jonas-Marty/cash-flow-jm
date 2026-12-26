@@ -2,7 +2,7 @@ import * as React from "react";
 import { HintCard } from "@/components/onboarding/HintCard";
 import { useI18n } from "@/i18n";
 import { celebrate } from "@/lib/confetti";
-import { RULE_HINTS, type GuideId } from "@/lib/guides";
+import { RULE_HINTS, type RuleGuideId } from "@/lib/guides";
 
 /**
  * Leads through the dialog for a recurring booking, field by field. It follows
@@ -14,7 +14,7 @@ export function RuleGuide({
   saved,
   onEnd,
 }: {
-  guide: GuideId;
+  guide: RuleGuideId;
   dialogOpen: boolean;
   saved: boolean;
   onEnd: () => void;

@@ -34,10 +34,10 @@ describe("showGuides", () => {
 describe("salary guide", () => {
   const isDone = GUIDES.find((g) => g.id === "salary")!.isDone;
   it("is done once an income repeats", () => {
-    expect(isDone({ rules: [] })).toBe(false);
-    expect(isDone({ rules: [{ type: "expense", archived: false }] })).toBe(false);
-    expect(isDone({ rules: [{ type: "income", archived: true }] })).toBe(false);
-    expect(isDone({ rules: [{ type: "income", archived: false }] })).toBe(true);
+    expect(isDone({ rules: [], categories: [] })).toBe(false);
+    expect(isDone({ rules: [{ type: "expense", archived: false }], categories: [] })).toBe(false);
+    expect(isDone({ rules: [{ type: "income", archived: true }], categories: [] })).toBe(false);
+    expect(isDone({ rules: [{ type: "income", archived: false }], categories: [] })).toBe(true);
   });
 
   const accounts = [
@@ -116,8 +116,8 @@ describe("period while a guide is running", () => {
 describe("subscription guide", () => {
   it("is done once an expense repeats", () => {
     const isDone = GUIDES.find((g) => g.id === "subscription")!.isDone;
-    expect(isDone({ rules: [{ type: "income", archived: false }] })).toBe(false);
-    expect(isDone({ rules: [{ type: "expense", archived: false }] })).toBe(true);
+    expect(isDone({ rules: [{ type: "income", archived: false }], categories: [] })).toBe(false);
+    expect(isDone({ rules: [{ type: "expense", archived: false }], categories: [] })).toBe(true);
   });
   it("carries a new name over into the text", () => {
     const draft = renameDraft(renameDraft(subscriptionDraft([]), ""), "Spotify");
@@ -127,5 +127,13 @@ describe("subscription guide", () => {
     // Also when the name is cleared first.
     const own = renameDraft({ ...draft, description: "Musik" }, "");
     expect(renameDraft(own, "Deezer").description).toBe("Musik");
+  });
+});
+
+describe("scope guide", () => {
+  it("is done once there is a scope, also a closed one", () => {
+    const isDone = GUIDES.find((g) => g.id === "scope")!.isDone;
+    expect(isDone({ rules: [], categories: [{ is_scope: false }] })).toBe(false);
+    expect(isDone({ rules: [], categories: [{ is_scope: true }] })).toBe(true);
   });
 });

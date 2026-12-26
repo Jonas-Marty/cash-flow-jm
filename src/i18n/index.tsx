@@ -2291,6 +2291,38 @@ const de: Dict = {
   "guides.subscription.done.body":
     "Bei der Miete ist es ähnlich: bezahlt Ende Januar, Berichtsperiode Februar. Alle Regeln findest du in den Einstellungen unter «Wiederkehrende Buchungen».",
   "guides.subscription.done.next": "Fertig",
+  "guides.scope.title": "Ferien oder ein Projekt planen",
+  "guides.scope.body": "Mit einem Scope siehst du, was ein Anlass insgesamt kostet.",
+  "guides.scope.intro.title": "Was ist ein Scope?",
+  "guides.scope.intro.body":
+    "Ein Scope sammelt alles, was ein einmaliger Anlass kostet: Ferien, ein Fest oder ein Umzug. Hotel, Essen und Zug stehen dann zusammen, statt sich auf deine Monatsbudgets zu verteilen. Für Ausgaben, die jeden Monat kommen, nimmst du weiter ein Budget.",
+  "guides.scope.name.title": "Wofür ist er?",
+  "guides.scope.name.body":
+    "Gib deinem Anlass einen Namen, z.B. «Italien 2027». Nur zum Ausprobieren? Solange nichts darin gebucht ist, kannst du den Scope wieder löschen.",
+  "guides.scope.name.required": "Bitte gib zuerst einen Namen ein.",
+  "guides.scope.funding.title": "Woraus wird er bezahlt?",
+  "guides.scope.funding.body":
+    "Wähle das Sparbudget, aus dem du den Anlass bezahlst. Abgezogen wird erst am Schluss, und zwar so viel, wie du wirklich ausgegeben hast.",
+  "guides.scope.funding.none":
+    "Hier wählst du sonst das Sparbudget, aus dem du den Anlass bezahlst. Du hast noch keines, darum sammelt dieser Scope die Ausgaben nur.",
+  "guides.scope.planned.title": "Wie viel darf es kosten?",
+  "guides.scope.planned.body":
+    "Freiwillig. Der Betrag ist ein Ziel zum Vergleichen, es wird kein Geld zur Seite gelegt.",
+  "guides.scope.create.title": "Anlegen",
+  "guides.scope.create.body": "Klick auf «Anlegen», um den Scope zu erstellen.",
+  "guides.scope.row.title": "Hier wächst die Summe",
+  "guides.scope.row.body":
+    "Rechts steht, was der Anlass bisher gekostet hat, egal in welchem Monat du bezahlt hast.",
+  "guides.scope.activate.title": "Aktivieren, wenn es losgeht",
+  "guides.scope.activate.body":
+    "Solange der Scope aktiv ist, schlägt die App ihn bei jeder neuen Buchung vor. Gehört eine nicht dazu, wähle dort «Überspringen». Ohne Aktivieren geht es auch: Wähle den Scope beim Buchen als Kategorie.",
+  "guides.scope.close.title": "Abschliessen, wenn alles bezahlt ist",
+  "guides.scope.close.body":
+    "Hast du ein Sparbudget gewählt, zieht die App dann die ganze Summe auf einmal davon ab. Auf deinen Konten ändert sich dabei nichts, dort ist das Geld schon weg. Kommt später noch eine Rechnung, öffnet sich der Scope von selbst wieder.",
+  "guides.scope.done.title": "Dein Scope ist bereit",
+  "guides.scope.done.body":
+    "Du findest alle Scopes in den Einstellungen unter «Scopes». Ist einer aktiv, siehst du ihn oben auf jeder Seite.",
+  "guides.scope.done.next": "Fertig",
 };
 
 const en: Dict = {
@@ -4532,6 +4564,38 @@ const en: Dict = {
   "guides.subscription.done.body":
     "Rent is similar: paid at the end of January, reporting period February. All rules are in Settings, under “Recurring transactions”.",
   "guides.subscription.done.next": "Done",
+  "guides.scope.title": "Plan a holiday or a project",
+  "guides.scope.body": "A scope shows you what an event costs in total.",
+  "guides.scope.intro.title": "What is a scope?",
+  "guides.scope.intro.body":
+    "A scope collects everything a one-off event costs: a holiday, a party or a move. Hotel, food and train then stand together instead of being spread over your monthly budgets. For expenses that come every month, keep using a budget.",
+  "guides.scope.name.title": "What is it for?",
+  "guides.scope.name.body":
+    "Give your event a name, e.g. “Italy 2027”. Just trying it out? As long as nothing is booked in it, you can delete the scope again.",
+  "guides.scope.name.required": "Please enter a name first.",
+  "guides.scope.funding.title": "What pays for it?",
+  "guides.scope.funding.body":
+    "Pick the savings budget that pays for the event. It is only charged at the end, with what you really spent.",
+  "guides.scope.funding.none":
+    "This is where you pick the savings budget that pays for the event. You have none yet, so this scope only collects the expenses.",
+  "guides.scope.planned.title": "How much may it cost?",
+  "guides.scope.planned.body":
+    "Optional. The amount is a target to compare with, no money is set aside.",
+  "guides.scope.create.title": "Create",
+  "guides.scope.create.body": "Click “Create” to add the scope.",
+  "guides.scope.row.title": "The total grows here",
+  "guides.scope.row.body":
+    "On the right is what the event has cost so far, whichever month you paid in.",
+  "guides.scope.activate.title": "Activate it when it starts",
+  "guides.scope.activate.body":
+    "While the scope is active, the app suggests it for every new transaction. If one does not belong to it, choose “Skip” there. It works without activating too: pick the scope as the category when you book.",
+  "guides.scope.close.title": "Close it when everything is paid",
+  "guides.scope.close.body":
+    "If you picked a savings budget, the app then takes the whole total from it at once. Nothing changes on your accounts, that money has already left. If another bill comes later, the scope reopens by itself.",
+  "guides.scope.done.title": "Your scope is ready",
+  "guides.scope.done.body":
+    "All scopes are in Settings, under “Scopes”. While one is active, you see it at the top of every page.",
+  "guides.scope.done.next": "Done",
 };
 
 export const dicts: Record<Lang, Dict> = { de, en };

@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchRecurringRules, fetchSettings, type Settings } from "@/lib/finance";
+import { fetchCategories, fetchRecurringRules, fetchSettings, type Settings } from "@/lib/finance";
 import { GUIDES, showGuides, type GuideId } from "@/lib/guides";
 
 /** The guides with their state, whether the list is on the overview, and how to start one. */
@@ -19,15 +19,23 @@ export function useGuides() {
     queryFn: fetchRecurringRules,
     enabled: wanted,
   });
-  const items = rulesQ.data
-    ? GUIDES.map((g) => ({ id: g.id, done: g.isDone({ rules: rulesQ.data }) }))
-    : [];
+  const categoriesQ = useQuery({
+    queryKey: ["categories"],
+    queryFn: fetchCategories,
+    enabled: wanted,
+  });
+  const data = rulesQ.data &&
+    categoriesQ.data && { rules: rulesQ.data, categories: categoriesQ.data };
+  const items = data ? GUIDES.map((g) => ({ id: g.id, done: g.isDone(data) })) : [];
   return {
     items,
     visible:
       items.length > 0 && showGuides({ hidden, storedStep, anyOpen: items.some((g) => !g.done) }),
     hide: () => setHidden(true),
-    start: (id: GuideId) => navigate({ to: "/settings", search: { guide: id }, hash: "recurring" }),
+    start: (id: GuideId) => {
+      const { to, hash } = GUIDES.find((g) => g.id === id)!;
+      return navigate({ to, search: { guide: id }, hash });
+    },
   };
 }
 
@@ -61,12 +69,15 @@ export function useShowGuides() {
   };
 }
 
-/** The guide named in the address, so it survives a reload and ends on leaving. */
-export function useRunningGuide() {
+/**
+ * Which of these guides is named in the address. Kept there, it survives a
+ * reload and ends on leaving the page.
+ */
+export function useRunningGuide<T extends GuideId>(ids: readonly T[]) {
   const search = useSearch({ strict: false }) as { guide?: string };
   const navigate = useNavigate();
   return {
-    running: GUIDES.find((g) => g.id === search.guide)?.id,
+    running: ids.find((id) => id === search.guide),
     end: () => navigate({ to: "/" }),
   };
 }
