@@ -20,6 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n";
 import { fetchTransactionsRange, fmtMoney } from "@/lib/finance";
+import { baseAmount } from "@/lib/baseValues";
 import { aggregateMonthly } from "@/lib/insights";
 
 type SeriesKind = "income_expense" | "net" | "cumulative_net";
@@ -58,7 +59,7 @@ export function TrendsTab({ from, to, symbol }: { from: string; to: string; symb
       if (r.type !== "expense") continue;
       if (!dowIncludeRecurring && r.recurring_rule_id) continue;
       const d = new Date(r.occurred_on).getDay(); // 0=Sun
-      buckets[d] += Number(r.amount) || 0;
+      buckets[d] += baseAmount(r);
       counts[d] += 1;
     }
     return buckets.map((v, i) => ({ day: i, value: v, count: counts[i] }));

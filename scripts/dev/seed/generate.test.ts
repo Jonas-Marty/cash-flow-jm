@@ -87,6 +87,17 @@ describe("demo seed", () => {
     expect(counts.ai_audit_logs).toBeGreaterThan(50);
   });
 
+  it("has an open trip paid by franc cards and euro cash", () => {
+    const scope = uuid("lea:scope:tuscany");
+    const cash = uuid("lea:account:eurCash");
+    const booked = sql
+      .split("\n")
+      .filter((l) => l.includes(`'${scope}'`) && l.includes("#toskana"));
+    expect(booked).toHaveLength(8);
+    expect(booked.filter((l) => l.includes(`'${cash}'`))).toHaveLength(4);
+    expect(sql).not.toContain(`seed_close_scope('${scope}'`);
+  });
+
   it("keeps ids stable across seeds", () => {
     expect(uuid("lea:account:ubs")).toBe(uuid("lea:account:ubs"));
     expect(generate({ today: TODAY, seed: 5 }).sql).toContain(uuid("lea:account:ubs"));

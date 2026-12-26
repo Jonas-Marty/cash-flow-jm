@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as StatementsRouteImport } from './routes/statements'
+import { Route as StartRouteImport } from './routes/start'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ScopesRouteImport } from './routes/scopes'
 import { Route as ReconcileRouteImport } from './routes/reconcile'
@@ -20,6 +21,7 @@ import { Route as LinksRouteImport } from './routes/links'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as EnvelopesRouteImport } from './routes/envelopes'
+import { Route as CurrenciesRouteImport } from './routes/currencies'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as AiUsageRouteImport } from './routes/ai-usage'
 import { Route as AddRouteImport } from './routes/add'
@@ -49,6 +51,11 @@ const TransactionsRoute = TransactionsRouteImport.update({
 const StatementsRoute = StatementsRouteImport.update({
   id: '/statements',
   path: '/statements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StartRoute = StartRouteImport.update({
+  id: '/start',
+  path: '/start',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -94,6 +101,11 @@ const HelpRoute = HelpRouteImport.update({
 const EnvelopesRoute = EnvelopesRouteImport.update({
   id: '/envelopes',
   path: '/envelopes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CurrenciesRoute = CurrenciesRouteImport.update({
+  id: '/currencies',
+  path: '/currencies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssistantRoute = AssistantRouteImport.update({
@@ -206,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/add': typeof AddRoute
   '/ai-usage': typeof AiUsageRoute
   '/assistant': typeof AssistantRoute
+  '/currencies': typeof CurrenciesRoute
   '/envelopes': typeof EnvelopesRoute
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
@@ -215,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/reconcile': typeof ReconcileRoute
   '/scopes': typeof ScopesRoute
   '/settings': typeof SettingsRoute
+  '/start': typeof StartRoute
   '/statements': typeof StatementsRoute
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
@@ -239,6 +253,7 @@ export interface FileRoutesByTo {
   '/add': typeof AddRoute
   '/ai-usage': typeof AiUsageRoute
   '/assistant': typeof AssistantRoute
+  '/currencies': typeof CurrenciesRoute
   '/envelopes': typeof EnvelopesRoute
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
@@ -248,6 +263,7 @@ export interface FileRoutesByTo {
   '/reconcile': typeof ReconcileRoute
   '/scopes': typeof ScopesRoute
   '/settings': typeof SettingsRoute
+  '/start': typeof StartRoute
   '/statements': typeof StatementsRoute
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
@@ -273,6 +289,7 @@ export interface FileRoutesById {
   '/add': typeof AddRoute
   '/ai-usage': typeof AiUsageRoute
   '/assistant': typeof AssistantRoute
+  '/currencies': typeof CurrenciesRoute
   '/envelopes': typeof EnvelopesRoute
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
@@ -282,6 +299,7 @@ export interface FileRoutesById {
   '/reconcile': typeof ReconcileRoute
   '/scopes': typeof ScopesRoute
   '/settings': typeof SettingsRoute
+  '/start': typeof StartRoute
   '/statements': typeof StatementsRoute
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
@@ -308,6 +326,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/ai-usage'
     | '/assistant'
+    | '/currencies'
     | '/envelopes'
     | '/help'
     | '/insights'
@@ -317,6 +336,7 @@ export interface FileRouteTypes {
     | '/reconcile'
     | '/scopes'
     | '/settings'
+    | '/start'
     | '/statements'
     | '/transactions'
     | '/edit/$id'
@@ -341,6 +361,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/ai-usage'
     | '/assistant'
+    | '/currencies'
     | '/envelopes'
     | '/help'
     | '/insights'
@@ -350,6 +371,7 @@ export interface FileRouteTypes {
     | '/reconcile'
     | '/scopes'
     | '/settings'
+    | '/start'
     | '/statements'
     | '/transactions'
     | '/edit/$id'
@@ -374,6 +396,7 @@ export interface FileRouteTypes {
     | '/add'
     | '/ai-usage'
     | '/assistant'
+    | '/currencies'
     | '/envelopes'
     | '/help'
     | '/insights'
@@ -383,6 +406,7 @@ export interface FileRouteTypes {
     | '/reconcile'
     | '/scopes'
     | '/settings'
+    | '/start'
     | '/statements'
     | '/transactions'
     | '/edit/$id'
@@ -408,6 +432,7 @@ export interface RootRouteChildren {
   AddRoute: typeof AddRoute
   AiUsageRoute: typeof AiUsageRoute
   AssistantRoute: typeof AssistantRoute
+  CurrenciesRoute: typeof CurrenciesRoute
   EnvelopesRoute: typeof EnvelopesRoute
   HelpRoute: typeof HelpRoute
   InsightsRoute: typeof InsightsRoute
@@ -417,6 +442,7 @@ export interface RootRouteChildren {
   ReconcileRoute: typeof ReconcileRoute
   ScopesRoute: typeof ScopesRoute
   SettingsRoute: typeof SettingsRoute
+  StartRoute: typeof StartRoute
   StatementsRoute: typeof StatementsRoute
   TransactionsRoute: typeof TransactionsRoute
   EditIdRoute: typeof EditIdRoute
@@ -451,6 +477,13 @@ declare module '@tanstack/react-router' {
       path: '/statements'
       fullPath: '/statements'
       preLoaderRoute: typeof StatementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/start': {
+      id: '/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof StartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -514,6 +547,13 @@ declare module '@tanstack/react-router' {
       path: '/envelopes'
       fullPath: '/envelopes'
       preLoaderRoute: typeof EnvelopesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/currencies': {
+      id: '/currencies'
+      path: '/currencies'
+      fullPath: '/currencies'
+      preLoaderRoute: typeof CurrenciesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assistant': {
@@ -664,6 +704,7 @@ const rootRouteChildren: RootRouteChildren = {
   AddRoute: AddRoute,
   AiUsageRoute: AiUsageRoute,
   AssistantRoute: AssistantRoute,
+  CurrenciesRoute: CurrenciesRoute,
   EnvelopesRoute: EnvelopesRoute,
   HelpRoute: HelpRoute,
   InsightsRoute: InsightsRoute,
@@ -673,6 +714,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReconcileRoute: ReconcileRoute,
   ScopesRoute: ScopesRoute,
   SettingsRoute: SettingsRoute,
+  StartRoute: StartRoute,
   StatementsRoute: StatementsRoute,
   TransactionsRoute: TransactionsRoute,
   EditIdRoute: EditIdRoute,

@@ -194,7 +194,7 @@ function DashboardContent() {
             >
               {privacyHidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </Button>
-            <Button asChild size="sm" className="hidden md:inline-flex">
+            <Button asChild size="sm" className="hidden md:inline-flex" data-tour="add">
               <Link to="/add">
                 <Plus className="h-4 w-4" /> {t("nav.add_transaction")}
               </Link>
@@ -203,7 +203,7 @@ function DashboardContent() {
         </header>
 
         {/* Net worth */}
-        <Card>
+        <Card data-tour="balances">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t("dashboard.networth")}
@@ -619,7 +619,10 @@ function NetWorthBlock({
       )}
       {useConverted && (
         <div className="mt-1 text-xs text-muted-foreground">
-          {tr("dashboard.networth_converted_hint")}
+          {tr("dashboard.networth_converted_hint")}{" "}
+          <Link to="/currencies" className="underline underline-offset-2">
+            {tr("base.why")}
+          </Link>
         </div>
       )}
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">

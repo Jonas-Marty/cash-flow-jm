@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Wallet } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 
+import { DemoLogins } from "@/components/DemoLogins";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -198,6 +199,8 @@ export function AuthPage() {
               ))}
             </div>
           )}
+
+          <DemoLogins />
         </CardContent>
       </Card>
     </div>

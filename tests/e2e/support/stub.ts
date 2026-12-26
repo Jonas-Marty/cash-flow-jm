@@ -33,6 +33,11 @@ export interface Fixtures {
   rpc?: Record<string, unknown>;
   /** Keyed by table name, e.g. `categories`. */
   tables?: Record<string, unknown>;
+  /**
+   * Tables that remember writes: an insert adds its row, an update with `id=eq.`
+   * changes it. For flows where the next screen shows what the last one saved.
+   */
+  live?: string[];
 }
 
 /** Every call the stub actually served, so a test can assert what did *not* happen. */
@@ -90,6 +95,34 @@ export async function stubSupabase(
       }
     }
     return edits.length;
+  };
+
+  const live = new Map<string, Array<Record<string, unknown>>>(
+    (fixtures.live ?? []).map((t) => [
+      t,
+      structuredClone((fixtures.tables?.[t] as Array<Record<string, unknown>>) ?? []),
+    ]),
+  );
+  /** Applies a write to a live table and returns the rows it touched. */
+  const writeLive = (
+    rows: Array<Record<string, unknown>>,
+    method: string,
+    id: string | undefined,
+    body: unknown,
+  ) => {
+    if (method === "POST") {
+      const added = [body].flat().map((r) => ({
+        id: `new-${calls.writes.length}`,
+        user_id: USER_ID,
+        archived: false,
+        ...(r as Record<string, unknown>),
+      }));
+      rows.push(...added);
+      return added;
+    }
+    const touched = rows.filter((r) => r.id === id);
+    if (method === "PATCH") for (const r of touched) Object.assign(r, body);
+    return touched;
   };
 
   // A session in localStorage is all `getSession()` looks at, so this skips the
@@ -175,9 +208,20 @@ export async function stubSupabase(
       const table = tableMatch[1];
       if (method !== "GET" && method !== "HEAD") {
         calls.writes.push({ table, method, body });
-        return json(route, []);
+        const liveRows = live.get(table);
+        if (!liveRows) return json(route, []);
+        const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+        const touched = writeLive(liveRows, method, id, body);
+        const one = (route.request().headers()["accept"] ?? "").includes("pgrst.object");
+        return json(route, one ? touched[0] : touched);
       }
-      const rows = table === "category_budgets" ? budgets : (fixtures.tables?.[table] ?? []);
+      const liveAccounts = table === "account_balances" ? live.get("accounts") : undefined;
+      const rows =
+        table === "category_budgets"
+          ? budgets
+          : liveAccounts
+            ? liveAccounts.map((a) => ({ ...a, balance: a.opening_balance }))
+            : (live.get(table) ?? fixtures.tables?.[table] ?? []);
       // `.single()` / `.maybeSingle()` ask PostgREST for a bare object rather than
       // a list, and supabase-js chokes on the wrong shape.
       const accept = route.request().headers()["accept"] ?? "";

@@ -627,8 +627,7 @@ export interface ToolDef {
 }
 
 export type ToolResult =
-  | { ok: true; data: unknown; action?: AssistantAction }
-  | { ok: false; error: string };
+  { ok: true; data: unknown; action?: AssistantAction } | { ok: false; error: string };
 
 function num(v: unknown): number | undefined {
   if (typeof v === "number" && Number.isFinite(v)) return v;
@@ -828,7 +827,7 @@ export const TOOLS: ToolDef[] = [
       const [{ data: txs, error }, cats, accs] = await Promise.all([
         sb
           .from("transactions")
-          .select("amount, type, occurred_on, category_id, source_account_id")
+          .select("amount, base_amount, type, occurred_on, category_id, source_account_id")
           .gte("occurred_on", df)
           .lte("occurred_on", dt)
           .eq("type", type)
@@ -860,7 +859,7 @@ export const TOOLS: ToolDef[] = [
           label = key;
         }
         const existing = totals.get(key) ?? { key, label, total: 0, count: 0 };
-        existing.total += Number(r.amount) || 0;
+        existing.total += Number(r.base_amount ?? r.amount) || 0;
         existing.count += 1;
         totals.set(key, existing);
       }
@@ -1234,8 +1233,7 @@ export const TOOLS: ToolDef[] = [
 // ---------------------------------------------------------------------------
 
 export type ContentPart =
-  | { type: "text"; text: string }
-  | { type: "image_url"; image_url: { url: string } };
+  { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 
 interface OAIMessage {
   role: "system" | "user" | "assistant" | "tool";

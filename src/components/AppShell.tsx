@@ -20,6 +20,7 @@ import {
   Sparkles,
   Link2,
   FileText,
+  Rocket,
 } from "lucide-react";
 import { AssistantBubble } from "@/components/AssistantBubble";
 import { useEffect, useState } from "react";
@@ -48,7 +49,10 @@ import {
   DropdownMenuSubContent,
   DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
+import { useRestartWalkthrough } from "@/components/onboarding/useRestartWalkthrough";
+import { useOnboarding } from "@/lib/useOnboarding";
 import { ActiveScopeChip } from "@/components/ActiveScopeChip";
+import { ForeignValuesBanner } from "@/components/ForeignValuesBanner";
 
 type Tab = {
   to:
@@ -123,6 +127,8 @@ export function AppShell({
   });
   const pendingCount = pendingCountQ.data ?? 0;
   const [moreOpen, setMoreOpen] = useState(false);
+  const walkthrough = useOnboarding();
+  const restartWalkthrough = useRestartWalkthrough();
   const qc = useQueryClient();
   // Catch-up sweep: runs on any page, at most once per day per user (the RPC
   // claims the day server-side, so extra tabs/devices are no-ops). This is the
@@ -193,6 +199,7 @@ export function AppShell({
                 href={helpUrl(lang)}
                 target="_blank"
                 rel="noreferrer"
+                data-tour="help"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                 aria-label={t("nav.help")}
                 title={t("nav.help")}
@@ -217,6 +224,7 @@ export function AppShell({
         <div className="mb-2 flex justify-end md:hidden">
           <ActiveScopeChip compact />
         </div>
+        {user && <ForeignValuesBanner />}
         {children}
       </main>
 
@@ -232,6 +240,7 @@ export function AppShell({
                     <PopoverTrigger asChild>
                       <button
                         type="button"
+                        data-tour="help"
                         className={cn(
                           "relative flex w-full flex-col items-center gap-0.5 px-2 py-2.5 text-[11px] font-medium",
                           moreActive ? "text-primary" : "text-muted-foreground",
@@ -300,6 +309,19 @@ export function AppShell({
                             </li>
                           );
                         })}
+                        <li>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMoreOpen(false);
+                              void restartWalkthrough();
+                            }}
+                            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+                          >
+                            <Rocket className="h-4 w-4" />
+                            <span className="flex-1">{t("start.menu")}</span>
+                          </button>
+                        </li>
                       </ul>
                     </PopoverContent>
                   </Popover>
@@ -316,6 +338,7 @@ export function AppShell({
                 <li key={navTab.to} className="flex items-center justify-center">
                   <Link
                     to={navTab.to}
+                    data-tour="add"
                     className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background"
                     aria-label={t("nav.add_transaction")}
                   >
@@ -346,7 +369,7 @@ export function AppShell({
           })}
         </ul>
       </nav>
-      {user && <AssistantBubble />}
+      {user && !walkthrough.active && <AssistantBubble />}
     </div>
   );
 }
@@ -469,6 +492,7 @@ function AccountMenu() {
   const { t, lang, setLang } = useI18n();
   const { user, signOut } = useAuth();
   const qc = useQueryClient();
+  const restartWalkthrough = useRestartWalkthrough();
   const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings, enabled: !!user });
   const theme = ((settingsQ.data?.theme as string) ?? "system") as "light" | "dark" | "system";
 
@@ -506,6 +530,10 @@ function AccountMenu() {
             <SettingsIcon className="h-4 w-4" />
             <span>{t("nav.settings")}</span>
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void restartWalkthrough()}>
+          <Rocket className="h-4 w-4" />
+          <span>{t("start.menu")}</span>
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

@@ -27,6 +27,7 @@ import {
   fmtMoney,
   type Transaction,
 } from "@/lib/finance";
+import { baseAmount } from "@/lib/baseValues";
 import {
   topNWithOther,
   colorForIndex,
@@ -99,10 +100,10 @@ export function BreakdownTab({
         const r = txMap.get(tg.transaction_id);
         if (!r) continue;
         seen.add(r.id);
-        add(tg.tag, `#${tg.tag}`, Number(r.amount) || 0);
+        add(tg.tag, `#${tg.tag}`, baseAmount(r));
       }
       const untagged = filtered.filter((r) => !seen.has(r.id));
-      const sumU = untagged.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+      const sumU = untagged.reduce((a, r) => a + baseAmount(r), 0);
       if (sumU > 0)
         m.set("__none__", {
           key: "__none__",
@@ -112,7 +113,7 @@ export function BreakdownTab({
         });
     } else {
       for (const r of filtered) {
-        const amt = Number(r.amount) || 0;
+        const amt = baseAmount(r);
         if (group === "category") {
           const c = r.category_id ? cats.find((x) => x.id === r.category_id) : undefined;
           add(c?.id ?? "__none__", c?.name ?? t("insights.uncategorized"), amt);

@@ -49,6 +49,7 @@ import {
   fetchCategories,
   fetchCategoryGroups,
   fetchCategoryMonthRows,
+  fetchHasTransactions,
   fetchSettings,
   monthKey,
   type Account,
@@ -72,6 +73,7 @@ import { providerLabel } from "@/lib/authProviders";
 import { Switch } from "@/components/ui/switch";
 import { useQuery as useRQ } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
+import { CURRENCIES } from "@/lib/currencies";
 import { SettingsSectionNav, type SettingsSection } from "@/components/SettingsSectionNav";
 import { formatVersion } from "@/lib/version";
 import { AISettingsCard } from "@/components/AISettingsCard";
@@ -95,16 +97,6 @@ export const Route = createFileRoute("/settings")({
   validateSearch: zodValidator(settingsSearch),
   component: SettingsPage,
 });
-
-const CURRENCIES: { code: string; symbol: string }[] = [
-  { code: "CHF", symbol: "CHF" },
-  { code: "EUR", symbol: "€" },
-  { code: "USD", symbol: "$" },
-  { code: "GBP", symbol: "£" },
-  { code: "JPY", symbol: "¥" },
-  { code: "CAD", symbol: "C$" },
-  { code: "AUD", symbol: "A$" },
-];
 
 function SettingsPage() {
   const { t: tr, lang, setLang, locale } = useI18n();
@@ -136,7 +128,9 @@ function SettingsPage() {
     [budgetByCategory],
   );
 
-  // Currency
+  // Currency. The database refuses a change once there are bookings.
+  const hasTxQ = useQuery({ queryKey: ["transactions", "any"], queryFn: fetchHasTransactions });
+  const currencyLocked = hasTxQ.data !== false;
   const setCurrency = async (code: string) => {
     const sym = CURRENCIES.find((c) => c.code === code)?.symbol ?? code;
     if (!settingsQ.data) return;
@@ -685,6 +679,7 @@ function SettingsPage() {
                     <Select
                       value={settingsQ.data?.currency_code ?? "CHF"}
                       onValueChange={setCurrency}
+                      disabled={currencyLocked}
                     >
                       <SelectTrigger id="pref-currency" className="mt-1 w-64">
                         <SelectValue />
@@ -697,6 +692,9 @@ function SettingsPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {tr(hasTxQ.data ? "settings.currency.locked" : "settings.currency.hint")}
+                    </p>
                   </div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-0.5">
@@ -1362,6 +1360,13 @@ function SettingsPage() {
                 <p className="text-xs text-muted-foreground">
                   {tr("settings.accounts.opening_balance_hint")}
                 </p>
+                {(accountsQ.data ?? []).some(
+                  (a) => a.currency_code !== (settingsQ.data?.currency_code ?? "CHF"),
+                ) && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link to="/currencies">{tr("base.title")}</Link>
+                  </Button>
+                )}
 
                 <OpeningBalancesDialog open={openingOpen} onOpenChange={setOpeningOpen} />
                 <ArchiveAccountDialog

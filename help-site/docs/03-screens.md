@@ -13,6 +13,8 @@ Deine Startseite. Zeigt Kontosalden (Aktiva / Passiva), Monats-Budget, offene IO
 
 Die vollständige Liste. Filter nach Datum, Konto, Kategorie, Typ, Scope oder Tag. Der Betragsfilter versteht Operatoren wie `>100`, `<=50`, `10-30` oder `=42`. Zeile antippen zum Bearbeiten oder Löschen.
 
+Neben der Anzahl Ergebnisse steht die **Summe** der gefilterten Buchungen, neben *ausgewählt* die der angekreuzten: Einnahmen minus Ausgaben. Umbuchungen zwischen deinen Konten zählen nicht. Buchungen in Fremdwährung zählen mit ihrem gespeicherten Wert in der Hauptwährung; haben sie noch keinen, steht ihre Summe separat in ihrer Währung.
+
 Umbuchungen zwischen deinen Konten sind in der Tabelle markiert: statt eines Budgets steht *Umbuchung*, die Kontospalte zeigt Quelle → Ziel, und kommt auf dem Zielkonto ein anderer Betrag an (etwa in einer anderen Währung), steht er neben dem Betrag.
 
 ## Neu (/add) [#add-add]
@@ -117,10 +119,20 @@ Wie du damit einen Fehler findest, steht unter [Kontostand mit der Bank abgleich
 
 Anlegen, bearbeiten und wechseln von Scopes (Reisen, Projekte, gemeinsame Haushalte). Der aktive Scope erscheint als Chip im Header und beeinflusst Übersicht, Add-Formular und Kategorie-Vorgaben.
 
+## Fremdwährungen (/currencies) [#foreign-currencies-currencies]
+
+Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Währung als deine Hauptwährung hat. Oben steht pro Konto, was darauf liegt, was es dich in der Hauptwährung gekostet hat, was es heute wert ist und der Durchschnittskurs. Den Wert eines Anfangssaldos kannst du hier jederzeit ändern. Was der gespeicherte Wert bedeutet, steht unter [Fremdwährungen](./02-concepts.md#foreign-currencies).
+
+**Bisherige Buchungen umrechnen:** Buchungen aus der Zeit, bevor die App Werte speicherte, zählen 1:1, bis du sie hier prüfst; Übersicht, Budgets und Scopes weisen dich darauf hin. Dasselbe gilt für ein neues Konto mit Anfangssaldo. Die Seite schlägt für jede Buchung einen Wert vor und zeigt unter **Das ändert sich** die alten und neuen Stände deiner Budgets und Scopes. Du kannst Werte überschreiben. Erst **Übernehmen** ändert etwas. Abgeschlossene Scopes bleiben abgeschlossen; die Differenz geht an ihre Finanzierungs-Kategorie.
+
+**Neu berechnen:** Hast du später einen Bezug nachgetragen oder geändert, schlägt die Seite neue Werte für die betroffenen Buchungen vor. Von selbst ändert sich nichts.
+
+**Geschätzte Werte:** Findet die App für eine Buchung keinen Kurs, schätzt sie den Wert nach deinem nächstgelegenen Wechsel, sonst 1:1, und holt den Kurs beim nächsten Öffnen nach. Gelingt das nicht, weisen Übersicht, Budgets und Scopes darauf hin, und die Buchung steht hier als *Geschätzt*, bis du ihren Wert einträgst oder bestätigst.
+
 ## Einstellungen (/settings) [#settings-settings]
 
 Sämtliche Konfiguration:
-- **Einstellungen** — Sprache, Datumsformat, Erscheinungsbild und Währung.
+- **Einstellungen** — Sprache, Datumsformat, Erscheinungsbild und Währung. Die Währung ist ab der ersten Buchung fest, weil Budgets beim Wechsel nicht umgerechnet würden; Konten können trotzdem andere Währungen haben.
 - **Konten** — deine realen Konten. Archivieren geht nur mit einem leeren Konto; hat es noch Geld, fragt die App, wohin der Rest geht: auf ein anderes Konto in derselben Währung, oder als Ausgabe bzw. Einnahme in eine Kategorie (etwa eine abgelaufene Geschenkkarte oder eine erlassene Schuld).
 - **Kategorien & Budgets** — Wofür und wie viel. Mit eigenem Monatswechsler: die Beträge gehören zum gewählten Monat. Hat ein Umschlag im laufenden Monat Buchungen oder ein Budget, fragt die App vor dem **Archivieren** nach: Er verschwindet aus der Budget-Übersicht und dem Monatseditor, seine Buchungen bleiben, und das Budget dieses Monats wird am Monatsende wie bisher abgerechnet.
 - **Sparen & Sweeps** — wohin Restbudget am Monatsende fließt.

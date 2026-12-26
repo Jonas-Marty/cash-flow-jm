@@ -1,0 +1,130 @@
+import { supabase } from "@/integrations/supabase/client";
+import { fetchCategories, fetchCategoryGroups, type AccountType } from "@/lib/finance";
+
+/**
+ * The first-start walkthrough.
+ *
+ * `accounts` and `budgets` run on /start; `expense` and `review` are hints on
+ * top of the real screens (WalkthroughTour). The step lives in
+ * `settings.onboarding_step`, so it follows the user across devices.
+ */
+export const ONBOARDING_STEPS = ["accounts", "budgets", "expense", "review", "done"] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+/**
+ * The step to show, or null while that is not known yet. A user who was never
+ * asked starts only when they have no account: everyone else already knows the app.
+ */
+export function resolveStep(
+  stored: string | null | undefined,
+  accountCount: number | undefined,
+): OnboardingStep | null {
+  if (stored === null) {
+    if (accountCount === undefined) return null;
+    return accountCount === 0 ? "accounts" : "done";
+  }
+  // Undefined is a database without the column: behave as if there were no walkthrough.
+  return ONBOARDING_STEPS.find((s) => s === stored) ?? "done";
+}
+
+export interface TourHint {
+  /** The page the hint belongs to. */
+  path: "/" | "/add" | "/envelopes";
+  /** `data-tour` value of the element it points at; null for a card in the middle. */
+  target: string | null;
+  /** Its texts are `tour.<key>.title` and `tour.<key>.body`. */
+  key: string;
+}
+
+export const TOUR_HINTS: Record<"expense" | "review", TourHint[]> = {
+  expense: [
+    { path: "/", target: "add", key: "open_add" },
+    { path: "/add", target: "amount", key: "amount" },
+    { path: "/add", target: "account", key: "account" },
+    { path: "/add", target: "category", key: "category" },
+    { path: "/add", target: "save", key: "save" },
+  ],
+  review: [
+    { path: "/envelopes", target: "budget-row", key: "left" },
+    { path: "/", target: "balances", key: "balances" },
+    { path: "/", target: "add", key: "add" },
+    { path: "/", target: "help", key: "help" },
+    { path: "/", target: null, key: "finish" },
+  ],
+};
+
+/**
+ * The hint to show after a page change: the current one if it belongs there,
+ * otherwise the first of that page. -1 when the page has no hint.
+ */
+export function hintIndexFor(hints: TourHint[], current: number, path: string): number {
+  if (hints[current]?.path === path) return current;
+  return hints.findIndex((h) => h.path === path);
+}
+
+/** Reads an amount as people type it here: 1'234.50, 1 234,50, 1.234,50, -20. */
+export function parseMoney(raw: string): number | null {
+  let s = raw.replace(/['’\s]/g, "");
+  const comma = s.lastIndexOf(",");
+  const dot = s.lastIndexOf(".");
+  if (comma >= 0 && dot >= 0) {
+    // The later of the two is the decimal sign, the other one groups thousands.
+    s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  } else {
+    s = s.replace(",", ".");
+  }
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  return Math.round(Number(s) * 100) / 100;
+}
+
+/** What is stored for "today's balance". A card's debt is typed as a plain number. */
+export function openingFor(type: AccountType, amount: number): number {
+  return type === "liability" ? 0 - Math.abs(amount) : amount;
+}
+
+export async function createAccount(input: {
+  name: string;
+  type: AccountType;
+  amount: number;
+  currency: { code: string; symbol: string };
+}): Promise<void> {
+  const { error } = await supabase.from("accounts").insert({
+    name: input.name,
+    type: input.type,
+    opening_balance: openingFor(input.type, input.amount),
+    currency_code: input.currency.code,
+    currency_symbol: input.currency.symbol,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Creates a monthly budget of the given kind. Only a budget inside an income
+ * group counts as income, so the group is created along with it when missing.
+ */
+export async function createMonthlyBudget(input: {
+  kind: "income" | "expense";
+  name: string;
+  amount: number;
+  groupName: string;
+}): Promise<void> {
+  const [groups, categories] = await Promise.all([fetchCategoryGroups(), fetchCategories()]);
+  let groupId = groups.find((g) => g.kind === input.kind && !g.archived)?.id;
+  if (!groupId) {
+    const { data, error } = await supabase
+      .from("category_groups")
+      .insert({ name: input.groupName, kind: input.kind, sort_order: groups.length })
+      .select("id")
+      .single();
+    if (error) throw error;
+    groupId = data.id;
+  }
+  const { error } = await supabase.from("categories").insert({
+    name: input.name,
+    allocated_budget: input.amount,
+    sort_order: categories.length,
+    group_id: groupId,
+    rolls_over: false,
+  });
+  if (error) throw error;
+}

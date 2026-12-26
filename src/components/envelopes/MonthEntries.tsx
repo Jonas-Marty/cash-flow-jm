@@ -13,6 +13,7 @@ import {
   type PendingOccurrence,
   type Transaction,
 } from "@/lib/finance";
+import { baseAmount } from "@/lib/baseValues";
 
 export type ReallocEntry = {
   id: string;
@@ -242,8 +243,10 @@ export function MonthEntries({
                 ? tr("env.reimb_short")
                 : tr("env.expense_label");
         const acc = accountById.get(t.source_account_id);
-        const txSym = acc?.currency_symbol ?? symbol;
-        const amt = Math.abs(Number(t.amount));
+        // A foreign booking counts at its value; what was paid stands below.
+        const paidSym = acc?.currency_symbol ?? symbol;
+        const txSym = t.base_amount != null ? symbol : paidSym;
+        const amt = baseAmount(t);
         const intensity =
           rowKind === "expense" && !isInflow && maxOutflow > 0 ? Math.min(1, amt / maxOutflow) : 0;
         const bgStyle =
@@ -269,7 +272,10 @@ export function MonthEntries({
           >
             <div className="min-w-0 flex-1">
               <div className="truncate">{t.description || label}</div>
-              <div className="text-xs text-muted-foreground">{day(t.occurred_on)}</div>
+              <div className="text-xs text-muted-foreground">
+                {day(t.occurred_on)}
+                {t.base_amount != null && ` · ${fmtMoney(Number(t.amount), paidSym)}`}
+              </div>
             </div>
             <div
               className={cn(
