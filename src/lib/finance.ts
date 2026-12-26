@@ -1859,6 +1859,13 @@ export async function fetchRefundCandidates(opts: {
   return { rows: (rowsRes.data ?? []) as Transaction[], otherCurrency: otherRes.count ?? 0 };
 }
 
+/** Whether there is any booking yet; from the first one on the main currency is fixed. */
+export async function fetchHasTransactions(): Promise<boolean> {
+  const { data, error } = await supabase.from("transactions").select("id").limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
 /** Transactions by id, for the other side of reimbursement links. */
 export async function fetchTransactionsByIds(ids: string[]): Promise<Transaction[]> {
   if (ids.length === 0) return [];

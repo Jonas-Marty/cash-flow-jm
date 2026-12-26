@@ -59,6 +59,23 @@ export interface ForeignAccount {
 /** Values typed on the review page, by transaction or account id. */
 export type BaseOverrides = Record<string, number | null>;
 
+/**
+ * Splits a typed value over the lines of a split booking, by their amounts. The
+ * last line takes what rounding leaves, so the lines add up to the value.
+ */
+export function splitBase(total: number, amounts: number[]): number[] {
+  const sum = amounts.reduce((s, a) => s + a, 0);
+  let doneAmount = 0;
+  let doneValue = 0;
+  return amounts.map((a) => {
+    doneAmount += a;
+    const upTo = Math.round((sum > 0 ? (total * doneAmount) / sum : 0) * 100) / 100;
+    const own = Math.round((upTo - doneValue) * 100) / 100;
+    doneValue = upTo;
+    return own;
+  });
+}
+
 // ------------------------------------------------------------------ day rates --
 
 export interface RateNeed {

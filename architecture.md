@@ -483,21 +483,29 @@ Rules, in `base_value_for` and the trigger `set_base_amount`:
 - **Back to the main currency:** what arrives is what arrives. The gain or loss
   against the average rate lands in *Nicht zugeordnet*, under transfers.
 - **Edits:** another amount keeps the booking's rate; another account, type or (for
-  a day rate) date is worked out anew; a typed value stays.
+  a day rate) date is worked out anew; a typed value stays. An update marks a typed
+  value with `base_source = 'typed'`, which the trigger stores as `manual`.
+- **Splits:** each line has its own value. A value typed in the form is for all lines
+  and shared out by amount (`splitBase`).
 - **Later changes do not ripple.** A withdrawal entered afterwards does not touch
   bookings already saved; `/currencies` offers to recalculate them.
 
 The database cannot fetch rates. The browser gets them from Frankfurter and keeps
 them in `fx_day_rates`; a weekend uses the last rate before it. Bookings that
 need a day rate but are saved without a browser (recurring rules, API) get the rate
-of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit.
+of the nearest exchange, marked `missing`, and `fillMissingValues` replaces it on the next visit. While one is
+left, the banner and `/currencies` call it a guess.
 
 **Conversion is confirmed by the user.** While an account has a booking or opening
 balance without a value, its new bookings also stay without one
 (`account_is_converted`), so an account never mixes both. `/currencies` shows
 `propose_base_values`, the effect (`preview_base_values` runs the change and rolls
 it back) and applies it with `apply_base_values`. Changing the currency of an
-account, or the main currency, puts the bookings concerned back to unconverted.
+account puts its bookings back to unconverted.
+
+**The main currency is fixed from the first booking on** (`lock_main_currency`):
+budgets, category openings, scope plans and reallocations are plain amounts in it,
+and a change would relabel them without converting. Before that it can be changed.
 
 A **closed scope** whose bookings get another value stays closed:
 `resettle_closed_scope` adjusts the reallocation that closed it, so the difference
@@ -622,6 +630,14 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
   second user signing in within `staleTime` saw the first one's settings and
   accounts, and the walkthrough did not start for them.
 - HTML is served with `Cache-Control: no-cache`, so a reload finds a new release.
+
+### 2026-12-26 — Exchange rate changes explained, value field for splits
+
+- `/currencies` shows what each account's money cost next to what it is worth
+  today, because net worth and budgets differ by exactly that. *Why?* links on
+  `/envelopes` and the dashboard lead there.
+- The value field was hidden for splits, which read as if the value was lost. It
+  now stands for all lines; a field per line would be more to fill in than it helps.
 
 ### 2026-12-26 — One-click demo logins on dev
 

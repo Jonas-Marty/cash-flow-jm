@@ -8,6 +8,7 @@ import {
   changesValue,
   loadDayRates,
   rateRanges,
+  splitBase,
   type BaseProposal,
 } from "./baseValues";
 
@@ -17,6 +18,14 @@ describe("baseAmount", () => {
     expect(baseAmount({ amount: 100, base_amount: 0 })).toBe(0);
     expect(baseAmount({ amount: "12.50", base_amount: null })).toBe(12.5);
     expect(baseAmount({ amount: 7 })).toBe(7);
+  });
+});
+
+describe("splitBase", () => {
+  it("shares a value out by amount, to the cent", () => {
+    expect(splitBase(90, [60, 40])).toEqual([54, 36]);
+    expect(splitBase(10, [1, 1, 1])).toEqual([3.33, 3.34, 3.33]);
+    expect(splitBase(0, [5, 5])).toEqual([0, 0]);
   });
 });
 
@@ -92,6 +101,14 @@ describe("loadDayRates", () => {
 
   it("ignores rates for another base currency", async () => {
     answer({ base: "USD", rates: { "2026-03-06": { CHF: 0.8 } } });
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing when the answer has no rates", async () => {
+    answer({ base: "EUR", rates: {} });
+    expect(await loadDayRates(need, "CHF")).toBe(false);
+    answer({ base: "EUR" });
     expect(await loadDayRates(need, "CHF")).toBe(false);
     expect(upsert).not.toHaveBeenCalled();
   });

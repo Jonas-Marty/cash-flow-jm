@@ -622,7 +622,10 @@ function NetWorthBlock({
       )}
       {useConverted && (
         <div className="mt-1 text-xs text-muted-foreground">
-          {tr("dashboard.networth_converted_hint")}
+          {tr("dashboard.networth_converted_hint")}{" "}
+          <Link to="/currencies" className="underline underline-offset-2">
+            {tr("base.why")}
+          </Link>
         </div>
       )}
       <div className="mt-3 grid grid-cols-2 gap-3 text-sm">

@@ -209,11 +209,99 @@ BEGIN
   PERFORM pg_temp.books_close('reopened');
 END $$;
 
+-- ------------------------------------------------------------ split bookings --
+DO $$
+DECLARE g uuid := gen_random_uuid(); ids uuid[]; one uuid; v_acc uuid;
+BEGIN
+  INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code, opening_base_amount)
+    VALUES (auth.uid(), 'Euro 5', 'asset', 200, 'EUR', 190) RETURNING id INTO v_acc;
+  ids := public.save_split_group(g, '2026-12-11', 'expense', v_acc,
+    '[{"amount": 60, "base_amount": 54}, {"amount": 40}]');
+  PERFORM pg_temp.is(pg_temp.base(ids[1]), 54, 'typed slice');
+  PERFORM pg_temp.is(pg_temp.src(ids[1]), 'manual', 'typed slice');
+  PERFORM pg_temp.is(pg_temp.base(ids[2]), 38.86, 'automatic slice: average of the rest');
+  -- The same value with another amount is still typed; one not sent keeps its rate.
+  PERFORM public.save_split_group(g, '2026-12-11', 'expense', v_acc, jsonb_build_array(
+    jsonb_build_object('id', ids[1], 'amount', 50, 'base_amount', 54), jsonb_build_object('id', ids[2], 'amount', 50)));
+  PERFORM pg_temp.is(pg_temp.base(ids[1]), 54, 'typed again, not rescaled');
+  PERFORM pg_temp.is(pg_temp.base(ids[2]), 48.58, 'the slice keeps its rate');
+  PERFORM public.save_split_group(g, '2026-12-11', 'expense', v_acc, jsonb_build_array(
+    jsonb_build_object('id', ids[1], 'amount', 50, 'base_amount', NULL), jsonb_build_object('id', ids[2], 'amount', 50)));
+  PERFORM pg_temp.is(pg_temp.src(ids[1]), 'average', 'back to automatic');
+  one := pg_temp.tx('expense', '2026-12-12', 10, 'Euro 5', 'Food', NULL, NULL, 9.90);
+  UPDATE public.transactions SET amount = 20, base_amount = 9.90, base_source = 'typed' WHERE id = one;
+  PERFORM pg_temp.is(pg_temp.base(one), 9.90, 'corrected amount, same typed value');
+  PERFORM pg_temp.is(pg_temp.src(one), 'manual', 'stored as manual');
+  PERFORM pg_temp.books_close('splits');
+END $$;
+
+-- ------------------------------------------------ an opening balance from 0 --
+DO $$
+DECLARE v_acc uuid;
+BEGIN
+  INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code)
+    VALUES (auth.uid(), 'Euro 4', 'asset', 0, 'EUR') RETURNING id INTO v_acc;
+  PERFORM pg_temp.is(public.account_is_converted(v_acc)::text, 'true', 'nothing to convert at 0');
+  UPDATE public.accounts SET opening_balance = 40 WHERE id = v_acc;
+  PERFORM pg_temp.is(public.account_is_converted(v_acc)::text, 'false', 'from 0: asks for a value');
+  UPDATE public.accounts SET opening_base_amount = 38 WHERE id = v_acc;
+  UPDATE public.accounts SET opening_balance = 80 WHERE id = v_acc;
+  PERFORM pg_temp.is((SELECT opening_base_amount FROM public.accounts WHERE id = v_acc), 76, 'later changes keep the rate');
+END $$;
+
+-- ------------------------------ reviewing with a closed scope, both directions --
+DO $$
+DECLARE v_acc uuid; v_t uuid; v_saving numeric;
+BEGIN
+  INSERT INTO public.categories (user_id, name, rolls_over, opening_balance) VALUES (auth.uid(), 'Other fund', true, 500);
+  INSERT INTO public.categories (user_id, name, rolls_over, is_scope, funding_category_id)
+    VALUES (auth.uid(), 'Weekend', true, true, pg_temp.cat('Other fund'));
+  SELECT id INTO v_acc FROM public.accounts WHERE name = 'Euro 4';
+  v_t := pg_temp.tx('expense', '2026-12-10', 40, 'Euro 4', 'Weekend');
+  PERFORM pg_temp.is(pg_temp.base(v_t), 38, 'at the opening rate');
+  PERFORM public.close_scope(pg_temp.cat('Weekend'));
+  v_saving := pg_temp.saving();
+  -- Typed on the review page: dearer than it was closed at, then cheaper.
+  PERFORM public.apply_base_values(jsonb_build_object(v_t, 42));
+  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Other fund'), 458, 'the funding category pays the difference');
+  PERFORM public.apply_base_values(jsonb_build_object(v_t, 30));
+  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Other fund'), 470, 'and gets it back');
+  PERFORM pg_temp.is(public.scope_balance(pg_temp.cat('Weekend')), 0, 'the scope holds 0');
+  PERFORM pg_temp.is((SELECT (closed_at IS NOT NULL)::text FROM public.categories WHERE name = 'Weekend'), 'true', 'still closed');
+  PERFORM pg_temp.is(pg_temp.saving(), v_saving, 'no other category is touched');
+  PERFORM pg_temp.books_close('closed scope reviewed');
+END $$;
+
 -- ------------------------------------------------------- another main currency --
+DO $$
+DECLARE v_values bigint; v_refused boolean := false;
+BEGIN
+  SELECT count(*) INTO v_values FROM public.transactions WHERE base_amount IS NOT NULL;
+  BEGIN
+    UPDATE public.settings SET currency_code = 'EUR' WHERE user_id = auth.uid();
+  EXCEPTION WHEN raise_exception THEN v_refused := true;
+  END;
+  PERFORM pg_temp.is(v_refused::text, 'true', 'refused once there are bookings');
+  PERFORM pg_temp.is(public.main_currency(auth.uid()), 'CHF', 'still francs');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.transactions WHERE base_amount IS NOT NULL), v_values, 'no value lost');
+  -- Other settings, and saving the same currency, are not affected.
+  UPDATE public.settings SET currency_code = 'CHF', currency_symbol = 'Fr.' WHERE user_id = auth.uid();
+  PERFORM pg_temp.books_close('main currency refused');
+END $$;
+
+-- Before the first booking it can be changed; opening values then start over.
+INSERT INTO auth.users (id, email) VALUES ('00000000-0000-0000-0000-0000000000a2', 'sql-test-2@test.invalid');
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a2', false);
+INSERT INTO public.settings (user_id, currency_code, currency_symbol) VALUES (auth.uid(), 'CHF', 'CHF')
+  ON CONFLICT (user_id) DO UPDATE SET currency_code = 'CHF';
+INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code, opening_base_amount) VALUES
+  (auth.uid(), 'New francs', 'asset', 100, 'CHF', NULL), (auth.uid(), 'New dollars', 'asset', 100, 'USD', 80);
+INSERT INTO public.fx_day_rates (currency_code, on_date, rate) VALUES ('USD', '2026-12-01', 0.8);
 DO $$
 BEGIN
   UPDATE public.settings SET currency_code = 'EUR' WHERE user_id = auth.uid();
-  PERFORM pg_temp.is((SELECT count(*) FROM public.transactions WHERE base_amount IS NOT NULL), 0, 'values cleared');
-  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview()), 2, 'bank and dollar are foreign now');
-  PERFORM pg_temp.books_close('another main currency');
+  PERFORM pg_temp.is(public.main_currency(auth.uid()), 'EUR', 'changed before the first booking');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.accounts WHERE user_id = auth.uid() AND opening_base_amount IS NOT NULL), 0, 'opening values cleared');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.fx_day_rates WHERE user_id = auth.uid()), 0, 'rates for the old currency are gone');
+  PERFORM pg_temp.is((SELECT count(*) FROM public.foreign_account_overview() WHERE NOT converted), 2, 'both wait for a review');
 END $$;

@@ -22,19 +22,25 @@ export function ForeignValuesBanner() {
   const accountsQ = useQuery({ queryKey: ["foreign_accounts"], queryFn: fetchForeignAccounts });
   const main = settingsQ.data?.currency_code;
 
+  // Guesses are only mentioned once fetching their rates was tried.
+  const [tried, setTried] = React.useState(false);
   React.useEffect(() => {
     if (!main || !accountsQ.data) return;
-    void fillMissingValues(accountsQ.data, main, qc).catch(() => {
-      /* non-fatal: the guess stays and the next load tries again */
-    });
+    void fillMissingValues(accountsQ.data, main, qc)
+      .catch(() => {
+        /* non-fatal: the guess stays and the next load tries again */
+      })
+      .finally(() => setTried(true));
   }, [main, accountsQ.data, qc]);
 
-  if (!SHOWN_ON.includes(pathname) || !accountsQ.data?.some((a) => !a.converted)) return null;
+  const unconverted = !!accountsQ.data?.some((a) => !a.converted);
+  const guessed = tried && !!accountsQ.data?.some((a) => a.converted && a.missing > 0);
+  if (!SHOWN_ON.includes(pathname) || (!unconverted && !guessed)) return null;
   return (
     <div className="mb-4 flex items-start gap-3 rounded-md border border-warning/60 bg-warning/10 p-3 text-sm">
       <Coins className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
       <p>
-        {t("base.banner", { main: main ?? "CHF" })}{" "}
+        {t(unconverted ? "base.banner" : "base.banner_guess", { main: main ?? "CHF" })}{" "}
         <Link to="/currencies" className="font-medium underline underline-offset-2">
           {t("base.review")}
         </Link>

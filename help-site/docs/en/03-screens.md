@@ -119,16 +119,18 @@ Create, edit and switch your scopes (trips, projects, shared households). The ac
 
 ## Foreign currencies (/currencies) [#foreign-currencies-currencies]
 
-Reached from **Settings → Accounts** once an account has a currency other than your main one. At the top, each account shows what it holds, what that cost you in the main currency, and the average rate. The value of an opening balance can be changed here at any time. What the stored value means is under [Foreign currencies](./02-concepts.md#foreign-currencies).
+Reached from **Settings → Accounts** once an account has a currency other than your main one. At the top, each account shows what it holds, what that cost you in the main currency, what it is worth today, and the average rate. The value of an opening balance can be changed here at any time. What the stored value means is under [Foreign currencies](./02-concepts.md#foreign-currencies).
 
 **Convert existing bookings:** Bookings from before the app stored values count 1:1 until you review them here; the dashboard, budgets and scopes point it out. The same goes for a new account with an opening balance. The page suggests a value for every booking and shows the old and new figures of your budgets and scopes under **What changes**. You can type over any value. Nothing changes until you press **Apply**. Closed scopes stay closed; the difference goes to their funding category.
 
 **Recalculate:** If you add or change a withdrawal later, the page suggests new values for the bookings it affects. Nothing changes by itself.
 
+**Guessed values:** If the app finds no rate for a booking, it guesses the value from your nearest exchange, or else 1:1, and tries to fetch the rate the next time you open it. If that fails, the dashboard, budgets and scopes say so, and the booking is listed here as *Guessed* until you enter or confirm its value.
+
 ## Settings (/settings) [#settings-settings]
 
 All configuration:
-- **Preferences** — language, date format, appearance and currency.
+- **Preferences** — language, date format, appearance and currency. The currency is fixed from the first booking on, because a change would not convert your budgets; accounts can still have other currencies.
 - **Accounts** — your real-world accounts. Only an empty account can be archived; if it still holds money, the app asks where the rest goes: to another account in the same currency, or as an expense or income into a category (an expired gift card, say, or a forgiven debt).
 - **Categories & envelopes** — what you spend on and your monthly plan. It has its own month stepper: the amounts belong to the month you pick. When an envelope has bookings or a budget in the current month, **archiving** it asks first: it leaves the budget overview and the month editor, its bookings stay, and this month's budget is still settled at month end as before.
 - **Savings & sweeps** — where leftover budget goes at month-end.

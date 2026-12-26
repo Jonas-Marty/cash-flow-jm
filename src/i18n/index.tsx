@@ -918,6 +918,10 @@ const de: Dict = {
   "settings.title": "Einstellungen",
   "settings.language": "Sprache",
   "settings.currency": "Währung",
+  "settings.currency.hint":
+    "Hauptwährung für Budgets und Scopes. Ab der ersten Buchung ist sie fest. Bei einem Wechsel bleiben schon erfasste Budgetbeträge als Zahl stehen.",
+  "settings.currency.locked":
+    "Fest, weil es schon Buchungen gibt: Budgets würden sonst nicht umgerechnet. Konten können trotzdem andere Währungen haben.",
   "settings.theme": "Erscheinungsbild",
   "settings.theme.light": "Hell",
   "settings.theme.dark": "Dunkel",
@@ -1927,8 +1931,19 @@ const de: Dict = {
   "base.hint.linked": "Zum Kurs der Ausgabe, die damit zurückbezahlt wird.",
   "base.hint.day": "Kurs an diesem Tag.",
   "base.hint.manual": "Von dir festgelegt.",
-  "base.hint.missing": "Kein Kurs gefunden, bitte prüfen.",
+  "base.hint.missing": "Geschätzt: kein Kurs gefunden, bitte prüfen.",
+  "base.banner_guess":
+    "Für einzelne Buchungen in einer anderen Währung wurde kein Kurs gefunden. Ihr Wert in {main} ist geschätzt.",
+  "base.guess.title": "Geschätzte Werte",
+  "base.guess.text":
+    "Für diese Buchungen wurde kein Kurs gefunden. Ihr Wert in {main} ist geschätzt, nach dem nächstgelegenen Wechsel oder 1:1. Tippe den Wert ein, oder klicke ins Feld und wieder heraus, um ihn so zu bestätigen.",
   "base.accounts": "Konten",
+  "base.why": "Warum?",
+  "base.hint.split": "Gilt für alle Positionen zusammen.",
+  "base.account.cost": "Hat dich gekostet: {v}",
+  "base.account.today": "Heute wert: {v}",
+  "base.rate_change":
+    "Budgets zählen, was dich dein Geld gekostet hat. Das Nettovermögen zeigt, was es heute wert ist. Der Unterschied betrifft deine Budgets erst, wenn du zurückwechselst. Dann landet er in «Nicht zugeordnet».",
   "base.none": "Alle Konten sind in {main}.",
   "base.account.unconverted": "Noch nicht umgerechnet",
   "base.account.rate": "Durchschnittskurs: 1 {cur} = {rate} {main}",
@@ -3169,6 +3184,10 @@ const en: Dict = {
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.currency": "Currency",
+  "settings.currency.hint":
+    "Main currency for budgets and scopes. Fixed from the first booking on. If you change it, budget amounts you already entered keep their number.",
+  "settings.currency.locked":
+    "Fixed, because there are bookings already: budgets would not be converted. Accounts can still have other currencies.",
   "settings.theme": "Appearance",
   "settings.theme.light": "Light",
   "settings.theme.dark": "Dark",
@@ -4160,8 +4179,19 @@ const en: Dict = {
   "base.hint.linked": "At the rate of the expense it repays.",
   "base.hint.day": "The rate on that day.",
   "base.hint.manual": "Set by you.",
-  "base.hint.missing": "No rate found, please check.",
+  "base.hint.missing": "Guessed: no rate found, please check.",
+  "base.banner_guess":
+    "No rate was found for some bookings in another currency. Their value in {main} is a guess.",
+  "base.guess.title": "Guessed values",
+  "base.guess.text":
+    "No rate was found for these bookings. Their value in {main} is a guess, from the nearest exchange or 1:1. Type the value, or click into the field and out again to confirm it as it is.",
   "base.accounts": "Accounts",
+  "base.why": "Why?",
+  "base.hint.split": "For all lines together.",
+  "base.account.cost": "Cost you: {v}",
+  "base.account.today": "Worth today: {v}",
+  "base.rate_change":
+    "Budgets count what your money cost you. Net worth shows what it is worth today. The difference only reaches your budgets when you change the money back. It then lands in «Unallocated».",
   "base.none": "All accounts are in {main}.",
   "base.account.unconverted": "Not converted yet",
   "base.account.rate": "Average rate: 1 {cur} = {rate} {main}",
