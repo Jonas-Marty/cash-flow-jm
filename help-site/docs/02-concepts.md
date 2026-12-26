@@ -72,11 +72,17 @@ So entsteht der Wert:
 - **Eingenommen:** zum Kurs des Tages. Zahlt die Einnahme eine Ausgabe zurück, etwa eine Kaution, gilt der Kurs dieser Ausgabe, und beides hebt sich genau auf.
 - **Anfangssaldo:** zum Kurs des Tages, an dem das Konto beginnt. Den Wert kannst du unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies) anpassen.
 
-Das Formular zeigt den Wert unter dem Konto. Weisst du es genauer, überschreibst du ihn; **Automatisch** stellt ihn zurück.
+Das Formular zeigt den Wert unter dem Konto. Bei einer aufgeteilten Buchung gilt er für alle Positionen zusammen. Weisst du es genauer, überschreibst du ihn, und die App verteilt ihn bei einer Aufteilung nach Betrag; **Automatisch** stellt ihn zurück.
 
 **Beispiel:** Du hebst 400 EUR ab und zahlst dafür 376 CHF, also 0.94 CHF pro Euro. Ein Abendessen für 96 EUR zählt im Scope der Reise als 90.24 CHF. Wechselst du übrige Euro zurück und bekommst mehr oder weniger, als sie gekostet haben, landet die Differenz in *Nicht zugeordnet*, nicht bei der Reise.
 
-Dein Nettovermögen auf der Übersicht rechnet weiterhin mit dem heutigen Kurs, weil es zeigt, was das Geld jetzt wert ist.
+**Was passiert, wenn sich der Kurs ändert?** Budgets zählen, was dich deine Euro gekostet haben. Das Nettovermögen auf der Übersicht zeigt, was sie heute wert sind. Angenommen, du hast noch 60 EUR, gekauft zu 0.94, also für 56.40 CHF, und der Euro fällt auf 0.90:
+
+- **Budgets, Scopes und bisherige Buchungen** ändern sich nicht. Die 60 EUR zählen weiter als 56.40 CHF.
+- **Das Nettovermögen** zählt sie noch mit 54.00 CHF. Der Unterschied steht unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies).
+- **Gibst du sie aus,** zählt das als 56.40 CHF.
+- **Wechselst du sie zurück** und bekommst 54.00 CHF, sinkt *Nicht zugeordnet* um 2.40 CHF. Deine Budgets bleiben gleich.
+- **Hebst du weitere Euro ab,** ändert sich nur der Durchschnittskurs für spätere Ausgaben.
 
 ## IOU / erstattungsfähig [#iou-reimbursable]
 

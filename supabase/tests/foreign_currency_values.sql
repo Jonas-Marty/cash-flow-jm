@@ -209,6 +209,32 @@ BEGIN
   PERFORM pg_temp.books_close('reopened');
 END $$;
 
+-- ------------------------------------------------------------ split bookings --
+DO $$
+DECLARE g uuid := gen_random_uuid(); ids uuid[]; one uuid; v_acc uuid;
+BEGIN
+  INSERT INTO public.accounts (user_id, name, type, opening_balance, currency_code, opening_base_amount)
+    VALUES (auth.uid(), 'Euro 5', 'asset', 200, 'EUR', 190) RETURNING id INTO v_acc;
+  ids := public.save_split_group(g, '2026-12-11', 'expense', v_acc,
+    '[{"amount": 60, "base_amount": 54}, {"amount": 40}]');
+  PERFORM pg_temp.is(pg_temp.base(ids[1]), 54, 'typed slice');
+  PERFORM pg_temp.is(pg_temp.src(ids[1]), 'manual', 'typed slice');
+  PERFORM pg_temp.is(pg_temp.base(ids[2]), 38.86, 'automatic slice: average of the rest');
+  -- The same value with another amount is still typed; one not sent keeps its rate.
+  PERFORM public.save_split_group(g, '2026-12-11', 'expense', v_acc, jsonb_build_array(
+    jsonb_build_object('id', ids[1], 'amount', 50, 'base_amount', 54), jsonb_build_object('id', ids[2], 'amount', 50)));
+  PERFORM pg_temp.is(pg_temp.base(ids[1]), 54, 'typed again, not rescaled');
+  PERFORM pg_temp.is(pg_temp.base(ids[2]), 48.58, 'the slice keeps its rate');
+  PERFORM public.save_split_group(g, '2026-12-11', 'expense', v_acc, jsonb_build_array(
+    jsonb_build_object('id', ids[1], 'amount', 50, 'base_amount', NULL), jsonb_build_object('id', ids[2], 'amount', 50)));
+  PERFORM pg_temp.is(pg_temp.src(ids[1]), 'average', 'back to automatic');
+  one := pg_temp.tx('expense', '2026-12-12', 10, 'Euro 5', 'Food', NULL, NULL, 9.90);
+  UPDATE public.transactions SET amount = 20, base_amount = 9.90, base_source = 'typed' WHERE id = one;
+  PERFORM pg_temp.is(pg_temp.base(one), 9.90, 'corrected amount, same typed value');
+  PERFORM pg_temp.is(pg_temp.src(one), 'manual', 'stored as manual');
+  PERFORM pg_temp.books_close('splits');
+END $$;
+
 -- ------------------------------------------------ an opening balance from 0 --
 DO $$
 DECLARE v_acc uuid;

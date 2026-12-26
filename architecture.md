@@ -483,7 +483,10 @@ Rules, in `base_value_for` and the trigger `set_base_amount`:
 - **Back to the main currency:** what arrives is what arrives. The gain or loss
   against the average rate lands in *Nicht zugeordnet*, under transfers.
 - **Edits:** another amount keeps the booking's rate; another account, type or (for
-  a day rate) date is worked out anew; a typed value stays.
+  a day rate) date is worked out anew; a typed value stays. An update marks a typed
+  value with `base_source = 'typed'`, which the trigger stores as `manual`.
+- **Splits:** each line has its own value. A value typed in the form is for all lines
+  and shared out by amount (`splitBase`).
 - **Later changes do not ripple.** A withdrawal entered afterwards does not touch
   bookings already saved; `/currencies` offers to recalculate them.
 
@@ -591,6 +594,14 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-12-26 — Exchange rate changes explained, value field for splits
+
+- `/currencies` shows what each account's money cost next to what it is worth
+  today, because net worth and budgets differ by exactly that. *Why?* links on
+  `/envelopes` and the dashboard lead there.
+- The value field was hidden for splits, which read as if the value was lost. It
+  now stands for all lines; a field per line would be more to fill in than it helps.
 
 ### 2026-12-26 — One-click demo logins on dev
 

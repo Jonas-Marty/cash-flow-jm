@@ -93,7 +93,7 @@ import { AttachmentsSection, type DraftAttachment } from "@/components/Attachmen
 import { TransactionStatementRow } from "@/components/StatementDocLink";
 import { Markdown } from "@/components/Markdown";
 import { useFxRates, convert } from "@/lib/fx";
-import { fetchBaseSuggestion, type BaseSuggestion } from "@/lib/baseValues";
+import { fetchBaseSuggestion, splitBase, type BaseSuggestion } from "@/lib/baseValues";
 import { BaseValueField } from "@/components/BaseValueField";
 import { clampLinkAmounts } from "@/lib/reimbMatch";
 import type { FxRates } from "@/lib/fx";
@@ -1078,17 +1078,23 @@ export function TransactionForm({
   const mainCode = settingsQ.data?.currency_code ?? "CHF";
   const baseOn = format(date, "yyyy-MM-dd");
   const isForeign =
-    type !== "transfer" &&
-    !splitMode &&
-    !!sourceAccount &&
-    sourceAccount.currency_code !== mainCode;
+    type !== "transfer" && !!sourceAccount && sourceAccount.currency_code !== mainCode;
   const storedBase = ((): BaseSuggestion | null => {
     const tx = isEdit ? editQ.data?.tx : null;
     if (!tx || tx.base_amount == null || baseReset || !amountNum) return null;
     if (tx.type !== type || tx.source_account_id !== sourceId) return null;
     if (tx.base_source === "day" && tx.occurred_on !== baseOn) return null;
-    const base = (Number(tx.base_amount) / Number(tx.amount)) * amountNum;
-    return { base: Math.round(base * 100) / 100, source: tx.base_source ?? null, converted: true };
+    // A split shows its lines' values together.
+    const rows = (editQ.data?.group?.length ?? 0) > 1 ? editQ.data!.group! : [tx];
+    if (rows.some((r) => r.base_amount == null)) return null;
+    const stored = rows.reduce((s, r) => s + Number(r.base_amount), 0);
+    const units = rows.reduce((s, r) => s + Number(r.amount), 0);
+    const source = rows.some((r) => r.base_source === "manual") ? "manual" : tx.base_source;
+    return {
+      base: Math.round((stored / units) * amountNum * 100) / 100,
+      source: source ?? null,
+      converted: true,
+    };
   })();
   const baseQ = useQuery({
     queryKey: ["base_suggestion", sourceId, type, baseOn, amountNum, editId, mainCode],
@@ -1110,7 +1116,9 @@ export function TransactionForm({
   const baseLinked =
     type === "income" &&
     (refundTouched
-      ? Object.keys(refundPicks).length > 0
+      ? splitMode
+        ? slices.some((s) => Object.keys(s.refunds).length > 0)
+        : Object.keys(refundPicks).length > 0
       : storedBase?.source === "linked" && baseTyped == null);
   const baseTypedNum = (() => {
     if (!isForeign || baseLinked || !baseSuggestion?.converted || baseTyped == null) return null;
@@ -1121,12 +1129,25 @@ export function TransactionForm({
   })();
   // Only sent when the user decided something; otherwise the column stays out.
   const baseColumn = React.useMemo(
-    (): { base_amount?: number | null } =>
+    (): { base_amount?: number | null; base_source?: string } =>
       baseTypedNum != null
-        ? { base_amount: baseTypedNum }
+        ? // "typed": an edit counts even when the value equals the stored one.
+          { base_amount: baseTypedNum, ...(isEdit ? { base_source: "typed" } : {}) }
         : isEdit && baseReset
           ? { base_amount: null }
           : {},
+    [baseTypedNum, isEdit, baseReset],
+  );
+  /** The same per line of a split: a typed value is shared out by amount. */
+  const sliceBaseColumns = React.useCallback(
+    (amounts: number[]): { base_amount?: number | null; base_source?: string }[] => {
+      if (baseTypedNum == null)
+        return amounts.map(() => (isEdit && baseReset ? { base_amount: null } : {}));
+      return splitBase(baseTypedNum, amounts).map((base_amount) => ({
+        base_amount,
+        ...(isEdit ? { base_source: "typed" } : {}),
+      }));
+    },
     [baseTypedNum, isEdit, baseReset],
   );
   // A value typed for one account means nothing on another.
@@ -1182,9 +1203,13 @@ export function TransactionForm({
     // change on the expenses (the links themselves are not part of it).
     if (type === "income" && refundTouched) {
       const kept = new Set<string>();
+      const bases = splitMode
+        ? sliceBaseColumns(refundPlan.flatMap((r) => r.parts.map((part) => part.amount)))
+        : [];
+      let n = 0;
       for (const { line, parts } of refundPlan) {
         parts.forEach((part, i) => {
-          const row = { ...base, amount: part.amount, category_id: part.categoryId };
+          const row = { ...base, ...bases[n++], amount: part.amount, category_id: part.categoryId };
           const id = i === 0 ? line.rowId : null;
           if (id) {
             kept.add(id);
@@ -1209,11 +1234,15 @@ export function TransactionForm({
         isEdit && og ? (og.group && og.group.length > 0 ? og.group : [og.tx]).map((r) => r.id) : [],
       );
       const keptIds = new Set<string>();
-      for (const sl of slices) {
+      const lines = slices.flatMap((sl) => {
         const a = num(sl.amount);
-        if (a == null) continue;
+        return a == null ? [] : [{ sl, a }];
+      });
+      const bases = sliceBaseColumns(lines.map((l) => l.a));
+      for (const [i, { sl, a }] of lines.entries()) {
         const row = {
           ...base,
+          ...bases[i],
           amount: a,
           category_id: sl.categoryId || null,
           is_reimbursable: sl.isReimbursable,
@@ -1267,6 +1296,7 @@ export function TransactionForm({
     refundExpenseById,
     refundOpenFor,
     baseColumn,
+    sliceBaseColumns,
   ]);
   // The rows that make up the entry being edited, so the preview can also show
   // it as if booked new: its slices, or the booking and its transfer fee.
@@ -1596,6 +1626,7 @@ export function TransactionForm({
         fee_amount: null,
         fee_category_id: null,
         fee_transaction_id: null,
+        ...baseColumn,
         ...locationToColumns(location),
       };
       if (isEdit && editId) {
@@ -1634,12 +1665,13 @@ export function TransactionForm({
         og?.tx.split_group_id ??
         globalThis.crypto?.randomUUID?.() ??
         Math.random().toString(36).slice(2);
+      const bases = sliceBaseColumns(rows.map((r) => r.amount));
       const { data, error } = await supabase.rpc("save_split_group", {
         p_group_id: groupId,
         p_occurred_on: occurred_on,
         p_type: type,
         p_source_account_id: sourceId,
-        p_slices: rows.map(({ links: _links, ...r }) => r),
+        p_slices: rows.map(({ links: _links, ...r }, i) => ({ ...r, ...bases[i] })),
         p_location: locationToColumns(location),
       });
       if (error) {
@@ -1799,6 +1831,8 @@ export function TransactionForm({
         return;
       }
 
+      const bases = sliceBaseColumns(parsed.map((p) => p.amount));
+
       setSaving(true);
       const occurred_on = format(date, "yyyy-MM-dd");
       // Edit-mode split save: diff existing slices vs incoming and apply
@@ -1818,7 +1852,8 @@ export function TransactionForm({
 
         // Slices that are already rows keep their id (and with it their
         // reimbursement links and attachments); new ones go in with id null.
-        const rows = parsed.map((p) => ({
+        const rows = parsed.map((p, i) => ({
+          ...bases[i],
           id: existingIds.has(p.id) ? p.id : null,
           amount: p.amount,
           description: p.description,
@@ -1892,7 +1927,8 @@ export function TransactionForm({
         return;
       }
       const groupId = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
-      const rows = parsed.map((p) => ({
+      const rows = parsed.map((p, i) => ({
+        ...bases[i],
         occurred_on,
         amount: p.amount,
         description: p.description,
@@ -2402,6 +2438,7 @@ export function TransactionForm({
                 setBaseReset(true);
               }}
               linked={baseLinked}
+              split={splitMode}
             />
           )}
 

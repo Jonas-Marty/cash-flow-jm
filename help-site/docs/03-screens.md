@@ -119,7 +119,7 @@ Anlegen, bearbeiten und wechseln von Scopes (Reisen, Projekte, gemeinsame Hausha
 
 ## Fremdwährungen (/currencies) [#foreign-currencies-currencies]
 
-Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Währung als deine Hauptwährung hat. Oben steht pro Konto, was darauf liegt, was es dich in der Hauptwährung gekostet hat und der Durchschnittskurs. Den Wert eines Anfangssaldos kannst du hier jederzeit ändern. Was der gespeicherte Wert bedeutet, steht unter [Fremdwährungen](./02-concepts.md#foreign-currencies).
+Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Währung als deine Hauptwährung hat. Oben steht pro Konto, was darauf liegt, was es dich in der Hauptwährung gekostet hat, was es heute wert ist und der Durchschnittskurs. Den Wert eines Anfangssaldos kannst du hier jederzeit ändern. Was der gespeicherte Wert bedeutet, steht unter [Fremdwährungen](./02-concepts.md#foreign-currencies).
 
 **Bisherige Buchungen umrechnen:** Buchungen aus der Zeit, bevor die App Werte speicherte, zählen 1:1, bis du sie hier prüfst; Übersicht, Budgets und Scopes weisen dich darauf hin. Dasselbe gilt für ein neues Konto mit Anfangssaldo. Die Seite schlägt für jede Buchung einen Wert vor und zeigt unter **Das ändert sich** die alten und neuen Stände deiner Budgets und Scopes. Du kannst Werte überschreiben. Erst **Übernehmen** ändert etwas. Abgeschlossene Scopes bleiben abgeschlossen; die Differenz geht an ihre Finanzierungs-Kategorie.
 

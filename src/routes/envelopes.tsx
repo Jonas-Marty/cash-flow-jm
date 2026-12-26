@@ -523,7 +523,10 @@ function EnvelopesPage() {
         </div>
         {hasForeign && (
           <div className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-            {tr("env.fx_converted_hint", { cur: mainCode })}
+            {tr("env.fx_converted_hint", { cur: mainCode })}{" "}
+            <Link to="/currencies" className="underline underline-offset-2">
+              {tr("base.why")}
+            </Link>
           </div>
         )}
 

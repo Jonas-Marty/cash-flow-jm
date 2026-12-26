@@ -22,6 +22,7 @@ export function BaseValueField({
   onChange,
   onAutomatic,
   linked,
+  split = false,
 }: {
   currency: string;
   mainCode: string;
@@ -35,6 +36,8 @@ export function BaseValueField({
   onAutomatic: () => void;
   /** The income repays expenses: it takes their rate, nothing to type. */
   linked: boolean;
+  /** The value is for all lines of a split together. */
+  split?: boolean;
 }) {
   const { t } = useI18n();
   if (!suggestion) return null;
@@ -89,6 +92,7 @@ export function BaseValueField({
       <p className="mt-1 text-xs text-muted-foreground">
         {t(`base.hint.${source}`, { main: mainCode })}
         {rate != null && ` 1 ${currency} = ${rate.toFixed(4)} ${mainCode}`}
+        {split && ` ${t("base.hint.split")}`}
       </p>
     </div>
   );
