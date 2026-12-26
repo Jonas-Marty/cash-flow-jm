@@ -572,6 +572,7 @@ Per-user RLS (`user_id = auth.uid()`) is in place, so a new sign-in method needs
 - The login page and the linking UI list only providers that are enabled in `auth_providers` **and** working in GoTrue (`listSignInProviders`), so there is never a dead button.
 - `GOTRUE_CUSTOM_OAUTH_EXTERNAL_URL` must be `<API_EXTERNAL_URL>/auth/v1`: GoTrue builds a custom provider's callback as `<that>/callback`, and it sits behind Kong's `/auth/v1`.
 - Existing accounts attach a provider through manual linking (`GOTRUE_SECURITY_MANUAL_LINKING_ENABLED`). Automatic linking by e-mail needs `email_verified: true` from the provider, which Authentik does not send by default.
+- **Demo logins (dev only)**: the login page offers the seeded `*@demo.invalid` users without a password. `src/utils/demoLogin.server.ts` has the service role issue a one-time magic-link token, which the browser redeems. Production runs the same code, so the server checks on every call that its own `SUPABASE_URL` is the dev stack (`isDevSupabaseUrl`), that the address is on the fixed list, and that the user exists.
 
 Encryption at rest with a per-user key (device key + recovery code, pgcrypto blobs behind
 same-name views) was analysed on 2026-09-12/13 and **postponed**. The full design record,
@@ -585,6 +586,14 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-12-26 — One-click demo logins on dev
+
+- To switch between the demo users without the shared, reseed-dependent password.
+- Dev is public, so this opens the demo users, the admin included, to anyone who
+  finds the site. Dev holds only made-up data; no real credentials belong there.
+- The dev check is now "`dev` as a word in the Supabase host", no longer any host
+  that contains those letters, since it guards a login and not just a banner.
 
 ### 2026-12-23 — Foreign bookings carry a value in the main currency
 

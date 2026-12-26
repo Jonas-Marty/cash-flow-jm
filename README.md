@@ -400,12 +400,15 @@ demo household from `scripts/dev/seed-demo.sh`. Sign-up is off.
    | `METRICS_TOKEN` | a fresh one — do **not** point cron at dev |
    | `LOG_SERVICE_NAME` | `cash-flow-dev` |
 
-Log in on dev as `lea@demo.invalid` (or `admin@demo.invalid` for admin views)
-with the password the seed printed.
+The dev login page has a button per demo user that signs in without a password
+(`lea@demo.invalid` has the data, `admin@demo.invalid` the admin views). **Anyone
+who can open the dev site can use them**, so keep real data and real credentials
+(AI keys, Nextcloud, webhooks) off dev. Logging in with the password the seed
+printed works too.
 
 Every page on dev, sign-in included, carries a yellow strip and `DEV` in the
 tab title (`DevEnvBanner`). It shows whenever the build's `VITE_SUPABASE_URL`
-host contains `dev` — the dev deployment, or the local app pointed at the dev
+host has `dev` as a word of its name — the dev deployment, or the local app pointed at the dev
 stack — so a dev tab is never mistaken for production.
 
 ### Day to day
