@@ -439,6 +439,8 @@ export interface Settings {
   format_locale: "de" | "en";
   default_sweep_category_id?: string | null;
   capture_location?: boolean;
+  /** Progress of the first-start walkthrough; see lib/onboarding.ts. */
+  onboarding_step?: string | null;
 }
 
 export const fmtMoney = (n: number, symbol = "CHF") => {

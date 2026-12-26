@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useOnboarding } from "@/lib/useOnboarding";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
 import { useAuth, JUST_SIGNED_IN_KEY } from "@/lib/auth";
@@ -29,6 +30,7 @@ export function LinkIdentityPrompt() {
   const identitiesQ = useUserIdentities();
   const providersQ = useEnabledProviders();
   const [open, setOpen] = React.useState(false);
+  const { step: walkthroughStep } = useOnboarding();
   const [busy, setBusy] = React.useState<string | null>(null);
 
   const identities = identitiesQ.data;
@@ -43,6 +45,13 @@ export function LinkIdentityPrompt() {
   React.useEffect(() => {
     if (!user || missing.length === 0) return;
     if (typeof window === "undefined") return;
+    // One thing at a time: a new user meets the walkthrough first, and this
+    // offer comes with the next sign-in.
+    if (walkthroughStep === null) return;
+    if (walkthroughStep !== "done") {
+      window.sessionStorage.removeItem(`${JUST_SIGNED_IN_KEY}:${user.id}`);
+      return;
+    }
     if (window.localStorage.getItem(`${NEVER_KEY}:${user.id}`)) return;
     if (window.sessionStorage.getItem(`${SESSION_KEY}:${user.id}`)) return;
     // Only right after an actual interactive sign-in — not on every tab open
@@ -50,7 +59,7 @@ export function LinkIdentityPrompt() {
     if (!window.sessionStorage.getItem(`${JUST_SIGNED_IN_KEY}:${user.id}`)) return;
     window.sessionStorage.removeItem(`${JUST_SIGNED_IN_KEY}:${user.id}`);
     setOpen(true);
-  }, [user, missing.length]);
+  }, [user, missing.length, walkthroughStep]);
 
   const dismiss = (never: boolean) => {
     if (user && typeof window !== "undefined") {

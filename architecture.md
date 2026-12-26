@@ -502,6 +502,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
 | `/assistant` | `src/routes/assistant.tsx` | AI chat. |
+| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: accounts, then one income and one expense budget. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. |
 | `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
