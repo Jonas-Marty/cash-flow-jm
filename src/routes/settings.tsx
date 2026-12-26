@@ -90,6 +90,8 @@ const settingsSearch = z.object({
   aiConn: fallback(z.string(), "").default(""),
   aiModel: fallback(z.string(), "").default(""),
   aiKind: fallback(z.string(), "").default(""),
+  // A guide that runs on this page (lib/guides.ts).
+  guide: fallback(z.string().optional(), undefined),
 });
 
 export const Route = createFileRoute("/settings")({

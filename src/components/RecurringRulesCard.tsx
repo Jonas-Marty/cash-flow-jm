@@ -41,6 +41,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   fetchAccounts,
   fetchCategories,
+  fetchCategoryGroups,
   fetchRecurringRules,
   describeSchedule,
   previewRecurringRule,
@@ -70,6 +71,10 @@ import {
   type RuleShape,
 } from "@/lib/recurrence";
 import { useI18n } from "@/i18n";
+import { SalaryGuide } from "@/components/onboarding/SalaryGuide";
+import { useRunningGuide } from "@/components/onboarding/useGuides";
+import { salaryDraft } from "@/lib/guides";
+import { startIncomeThisMonth } from "@/lib/onboarding";
 import { DateInput } from "@/components/DateInput";
 import { useQuery as useRQuery } from "@tanstack/react-query";
 import {
@@ -127,6 +132,9 @@ export function RecurringRulesCard() {
 
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<Draft>(emptyDraft());
+  // The salary guide runs on this card and its dialog.
+  const salaryGuide = useRunningGuide("salary");
+  const [guideSaved, setGuideSaved] = React.useState(false);
 
   // When editing, fetch the rule's existing occurrences so we can show what is
   // already posted vs. pending and decide whether to expose the "fill past
@@ -267,8 +275,17 @@ export function RecurringRulesCard() {
     field: "description" | "note";
   } | null>(null);
 
-  const openAdd = () => {
-    setDraft(emptyDraft());
+  const openAdd = async () => {
+    if (salaryGuide.running) {
+      // The guide can be faster than this page: wait for what fills the form.
+      const [categories, groups, accounts] = await Promise.all([
+        qc.ensureQueryData({ queryKey: ["categories"], queryFn: fetchCategories }),
+        qc.ensureQueryData({ queryKey: ["category_groups"], queryFn: fetchCategoryGroups }),
+        qc.ensureQueryData({ queryKey: ["accounts"], queryFn: fetchAccounts }),
+      ]);
+      const fallbackName = t("start.budgets.income_default");
+      setDraft(salaryDraft({ categories, groups, accounts, fallbackName }));
+    } else setDraft(emptyDraft());
     setOpen(true);
   };
   const openEdit = (r: RecurringRule) => {
@@ -545,6 +562,18 @@ export function RecurringRulesCard() {
         toast.error((e as Error).message);
       }
     }
+    if (salaryGuide.running && isNew && draft.type === "income") {
+      const first = nextDueDate(payload as RecurringRule, parseISO(todayStr()));
+      const budget = categories.find((c) => c.id === payload.category_id);
+      if (budget && first && format(first, "yyyy-MM") === todayStr().slice(0, 7)) {
+        try {
+          await startIncomeThisMonth(budget);
+        } catch (e) {
+          toast.error((e as Error).message);
+        }
+      }
+      setGuideSaved(true);
+    }
     if (!backfillFailed) toast.success(t("recurring.toast.saved"));
     setOpen(false);
     setPendingConfirm(null);
@@ -740,7 +769,7 @@ export function RecurringRulesCard() {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <Button size="sm" onClick={openAdd}>
+          <Button size="sm" onClick={openAdd} data-tour="rule-add">
             <Plus className="h-4 w-4" /> {t("recurring.add")}
           </Button>
         </div>
@@ -789,6 +818,10 @@ export function RecurringRulesCard() {
           </>
         )}
       </CardContent>
+
+      {salaryGuide.running && (
+        <SalaryGuide dialogOpen={open} saved={guideSaved} onEnd={salaryGuide.end} />
+      )}
 
       <RecurringAiDialog open={aiOpen} onOpenChange={setAiOpen} onDraft={openFromAi} />
 
@@ -860,7 +893,7 @@ export function RecurringRulesCard() {
             </div>
           )}
           <div className="grid gap-3">
-            <div>
+            <div data-tour="rule-name">
               <Label className="text-xs">{t("recurring.field.name")}</Label>
               <Input
                 value={draft.name}
@@ -868,7 +901,7 @@ export function RecurringRulesCard() {
                 placeholder="Miete"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3" data-tour="rule-amount">
               <div>
                 <Label className="text-xs">{t("common.type")}</Label>
                 <Select
@@ -912,7 +945,10 @@ export function RecurringRulesCard() {
                 />
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-md border p-3">
+            <div
+              className="flex items-center justify-between rounded-md border p-3"
+              data-tour="rule-variable"
+            >
               <div className="min-w-0 pr-3">
                 <Label htmlFor="variable-amount" className="text-sm">
                   {t("recurring.variable_amount")}
@@ -933,7 +969,7 @@ export function RecurringRulesCard() {
                 }
               />
             </div>
-            <div>
+            <div data-tour="rule-account">
               <Label className="text-xs">
                 {draft.type === "transfer" ? t("add.from_account") : t("add.account")}
               </Label>
@@ -978,7 +1014,7 @@ export function RecurringRulesCard() {
               </div>
             )}
             {draft.type !== "transfer" && !draft.is_split && (
-              <div>
+              <div data-tour="rule-category">
                 <Label className="text-xs">{t("add.category")}</Label>
                 <Select
                   value={draft.category_id || "__none"}
@@ -1020,7 +1056,7 @@ export function RecurringRulesCard() {
                     </div>
                   );
                 })()}
-                <div>
+                <div data-tour="rule-description">
                   <Label className="text-xs" htmlFor="rec-description">
                     {t("add.description")}
                   </Label>
@@ -1089,7 +1125,7 @@ export function RecurringRulesCard() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="rounded-md border p-3 space-y-3">
+            <div className="rounded-md border p-3 space-y-3" data-tour="rule-day">
               <div className="text-xs font-semibold uppercase text-muted-foreground">
                 {t("recurring.section.execution")}
               </div>
@@ -1151,7 +1187,7 @@ export function RecurringRulesCard() {
                 </Select>
               </div>
             </div>
-            <div className="rounded-md border p-3 space-y-3">
+            <div className="rounded-md border p-3 space-y-3" data-tour="rule-period">
               <div className="text-xs font-semibold uppercase text-muted-foreground">
                 {t("recurring.section.period")}
               </div>
@@ -1219,7 +1255,7 @@ export function RecurringRulesCard() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3" data-tour="rule-start">
               <div>
                 <Label className="text-xs">{t("recurring.field.starts_on")}</Label>
                 <DateInput
@@ -1262,7 +1298,10 @@ export function RecurringRulesCard() {
                 )}
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-md border p-3">
+            <div
+              className="flex items-center justify-between rounded-md border p-3"
+              data-tour="rule-auto"
+            >
               <div className="min-w-0 pr-3">
                 <Label htmlFor="auto-post" className="text-sm">
                   {t("recurring.auto_post")}
@@ -1560,26 +1599,30 @@ export function RecurringRulesCard() {
                 </div>
               </div>
             )}
-            <PreviewPanel
-              draft={draft}
-              formatLocaleCode={settingsQ.data?.format_locale}
-              isNew={isNew}
-              postedCount={occStats.postedCount}
-              pendingCount={occStats.pendingCount}
-              lastPostedEffOn={occStats.lastPostedEffOn}
-              showBackfillBlock={showBackfill}
-              deterministicAuto={deterministicAuto}
-              occurrences={ruleOccurrences}
-              actionsEnabled={!isNew && !scheduleDirty}
-              showSaveFirstHint={!isNew && scheduleDirty}
-              onPostRow={openPostForRow}
-            />
+            <div data-tour="rule-preview">
+              <PreviewPanel
+                draft={draft}
+                formatLocaleCode={settingsQ.data?.format_locale}
+                isNew={isNew}
+                postedCount={occStats.postedCount}
+                pendingCount={occStats.pendingCount}
+                lastPostedEffOn={occStats.lastPostedEffOn}
+                showBackfillBlock={showBackfill}
+                deterministicAuto={deterministicAuto}
+                occurrences={ruleOccurrences}
+                actionsEnabled={!isNew && !scheduleDirty}
+                showSaveFirstHint={!isNew && scheduleDirty}
+                onPostRow={openPostForRow}
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)}>
               {t("common.cancel")}
             </Button>
-            <Button onClick={() => save()}>{t("common.save")}</Button>
+            <Button onClick={() => save()} data-tour="rule-save">
+              {t("common.save")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

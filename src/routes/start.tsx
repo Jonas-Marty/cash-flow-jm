@@ -5,7 +5,6 @@ import { ArrowRight, Check, ChevronDown, Loader2, Plus, Wallet, X } from "lucide
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -429,7 +428,6 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
 
   const [incomeName, setIncomeName] = React.useState<string | null>(null);
   const [incomeAmount, setIncomeAmount] = React.useState("");
-  const [incomeReceived, setIncomeReceived] = React.useState(true);
   // Null until the user adds or changes a row.
   const [typedRows, setTypedRows] = React.useState<ExpenseRow[] | null>(null);
   const nextRowId = React.useRef(1);
@@ -549,7 +547,7 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
           incomeName ?? t("start.budgets.income_default"),
           incomeAmount,
         );
-        if (incomeReceived) started.current.income = { id, amount };
+        started.current.income = { id, amount };
         setIncomeName(null);
         setIncomeAmount("");
         await finishStarted();
@@ -602,17 +600,6 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
                 onAmount={setIncomeAmount}
                 symbol={symbol}
               />
-              <div className="flex items-start gap-2">
-                <Checkbox
-                  id="start-income-received"
-                  className="mt-0.5"
-                  checked={incomeReceived}
-                  onCheckedChange={(v) => setIncomeReceived(v === true)}
-                />
-                <Label htmlFor="start-income-received" className="font-normal leading-5">
-                  {t("start.budgets.income_received")}
-                </Label>
-              </div>
             </>
           )}
         </CardContent>

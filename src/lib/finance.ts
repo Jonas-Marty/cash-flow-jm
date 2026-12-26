@@ -449,6 +449,8 @@ export interface Settings {
   capture_location?: boolean;
   /** Progress of the first-start walkthrough; see lib/onboarding.ts. */
   onboarding_step?: string | null;
+  /** The list of guides on the overview; null decides by itself, see lib/guides.ts. */
+  guides_hidden?: boolean | null;
 }
 
 export const fmtMoney = (n: number, symbol = "CHF") => {
@@ -1351,7 +1353,12 @@ export async function fetchSavingsBalances(asOf?: string): Promise<CategorySavin
 }
 
 export type LedgerKind =
-  "opening" | "allocation" | "sweep_in" | "sweep_out" | "reallocation" | "transaction";
+  | "opening"
+  | "allocation"
+  | "sweep_in"
+  | "sweep_out"
+  | "reallocation"
+  | "transaction";
 
 /** One movement of an envelope, from `category_ledger`, with the balance after it. */
 export interface LedgerRow {

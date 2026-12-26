@@ -2091,7 +2091,6 @@ const de: Dict = {
   "start.budgets.group_income": "Einnahmen",
   "start.budgets.group_expense": "Ausgaben",
   "start.budgets.group_savings": "Sparen",
-  "start.budgets.income_received": "Der Lohn von diesem Monat ist schon auf dem Konto",
   "start.budgets.expense_placeholder": "z. B. Miete",
   "start.budgets.add_another": "Weiteres Budget",
   "start.budgets.remove": "{name} entfernen",
@@ -2107,7 +2106,7 @@ const de: Dict = {
   "start.budgets.unplanned": "Noch nicht verplant: {x}",
   "start.budgets.over": "{x} mehr verplant, als reinkommt",
   "start.budgets.from_today":
-    "Die App zählt ab heute. Frühere Buchungen musst du nicht nachtragen.",
+    "Die App zählt ab heute: Frühere Buchungen musst du nicht nachtragen, und dein Einkommen ist ab nächstem Monat eingeplant.",
   "tour.label": "Einführung",
   "tour.next": "Weiter",
   "tour.resume": "Einführung fortsetzen",
@@ -2166,6 +2165,62 @@ const de: Dict = {
   "tour.finish.body":
     "Das Wichtigste kennst du jetzt. Weitere Konten und Budgets legst du in den Einstellungen an, sobald du sie brauchst.",
   "tour.finish.next": "Fertig",
+  "tour.finish.body_guides":
+    "Das Wichtigste kennst du jetzt. Als Nächstes kannst du deinen Monatslohn einrichten, damit er von selbst gebucht wird. Später geht auch: Die Anleitung wartet auf der Übersicht.",
+
+  // Guides after the walkthrough (lib/guides.ts)
+  "guides.menu": "Anleitungen",
+  "guides.title": "Deine nächsten Schritte",
+  "guides.intro": "Kurze Anleitungen, die du starten kannst, wann es dir passt.",
+  "guides.hide": "Liste ausblenden",
+  "guides.start": "Starten",
+  "guides.later": "Später",
+  "guides.done": "erledigt",
+  "guides.end": "Anleitung beenden",
+  "guides.salary.start": "Lohn einrichten",
+  "guides.salary.title": "Monatslohn einrichten",
+  "guides.salary.body": "Damit dein Lohn jeden Monat von selbst gebucht wird.",
+  "guides.salary.open.title": "Neue Regel",
+  "guides.salary.open.body":
+    "Was sich jeden Monat wiederholt, legst du einmal als Regel an. Klick auf diesen Knopf, um mit deinem Lohn zu beginnen.",
+  "guides.salary.name.title": "Name der Regel",
+  "guides.salary.name.body": "Unter diesem Namen findest du die Regel in der Liste wieder.",
+  "guides.salary.name.required": "Bitte gib zuerst einen Namen ein.",
+  "guides.salary.amount.title": "Art und Betrag",
+  "guides.salary.amount.body":
+    "Lohn ist eine Einnahme. Trage ein, was auf deinem Konto ankommt, also den Nettolohn.",
+  "guides.salary.amount.required": "Bitte gib zuerst einen Betrag ein.",
+  "guides.salary.variable.title": "Jeden Monat anders?",
+  "guides.salary.variable.body":
+    "Schwankt dein Lohn, schalte das ein. Die App fragt dich dann jeden Monat nach dem Betrag.",
+  "guides.salary.account.title": "Auf welches Konto?",
+  "guides.salary.account.body": "Wähle das Konto, auf das dein Lohn kommt.",
+  "guides.salary.category.title": "Welches Budget?",
+  "guides.salary.category.body":
+    "Mit deinem Einkommensbudget siehst du jeden Monat, ob der Lohn schon da ist.",
+  "guides.salary.description.title": "Beschreibung",
+  "guides.salary.description.body":
+    "Dieser Text steht später bei jeder Buchung. Über die Platzhalter darunter kannst du zum Beispiel den Monat einsetzen.",
+  "guides.salary.day.title": "An welchem Tag?",
+  "guides.salary.day.body":
+    "Trage den Tag ein, an dem dein Lohn kommt. Fällt er auf ein Wochenende, bucht die App hier am Werktag davor.",
+  "guides.salary.period.title": "Für welchen Monat?",
+  "guides.salary.period.body":
+    "Das ist nur für Rechnungen wichtig, die einen anderen Zeitraum betreffen. Beim Lohn kannst du es so lassen.",
+  "guides.salary.start.title": "Ab wann?",
+  "guides.salary.start.body":
+    "Ab diesem Datum bucht die App. Ist der Lohn von diesem Monat schon auf dem Konto, wähle einen Tag danach.",
+  "guides.salary.auto.title": "Von selbst buchen?",
+  "guides.salary.auto.body":
+    "Eingeschaltet bucht die App den Lohn am richtigen Tag von selbst. Ausgeschaltet wartet er unter «Offen», bis du ihn bestätigst.",
+  "guides.salary.preview.title": "Vorschau",
+  "guides.salary.preview.body": "Prüfe hier, an welchen Tagen die nächsten Buchungen kommen.",
+  "guides.salary.save.title": "Speichern",
+  "guides.salary.save.body": "Klick auf «Speichern», und dein Lohn ist eingerichtet.",
+  "guides.salary.done.title": "Dein Lohn ist eingerichtet",
+  "guides.salary.done.body":
+    "Miete, Krankenkasse und Abos kannst du genauso anlegen. Du findest alle Regeln in den Einstellungen unter «Wiederkehrende Buchungen».",
+  "guides.salary.done.next": "Fertig",
 };
 
 const en: Dict = {
@@ -4209,7 +4264,6 @@ const en: Dict = {
   "start.budgets.group_income": "Income",
   "start.budgets.group_expense": "Expenses",
   "start.budgets.group_savings": "Savings",
-  "start.budgets.income_received": "This month's salary is already in my account",
   "start.budgets.expense_placeholder": "e.g. Rent",
   "start.budgets.add_another": "Another budget",
   "start.budgets.remove": "Remove {name}",
@@ -4225,7 +4279,7 @@ const en: Dict = {
   "start.budgets.unplanned": "Not planned yet: {x}",
   "start.budgets.over": "{x} more planned than comes in",
   "start.budgets.from_today":
-    "The app counts from today. You don't need to enter earlier bookings.",
+    "The app counts from today: you don't need to enter earlier bookings, and your income is planned from next month on.",
   "tour.label": "Walkthrough",
   "tour.next": "Next",
   "tour.resume": "Continue the walkthrough",
@@ -4282,6 +4336,62 @@ const en: Dict = {
   "tour.finish.body":
     "Now you know the essentials. Add more accounts and budgets in Settings whenever you need them.",
   "tour.finish.next": "Done",
+  "tour.finish.body_guides":
+    "Now you know the essentials. Next you can set up your monthly salary, so that it is booked by itself. Later is fine too: the guide waits on the overview.",
+
+  // Guides after the walkthrough (lib/guides.ts)
+  "guides.menu": "Guides",
+  "guides.title": "Your next steps",
+  "guides.intro": "Short guides you can start whenever it suits you.",
+  "guides.hide": "Hide the list",
+  "guides.start": "Start",
+  "guides.later": "Later",
+  "guides.done": "done",
+  "guides.end": "End the guide",
+  "guides.salary.start": "Set up my salary",
+  "guides.salary.title": "Set up your monthly salary",
+  "guides.salary.body": "So that your salary is booked by itself every month.",
+  "guides.salary.open.title": "A new rule",
+  "guides.salary.open.body":
+    "What repeats every month is set up once, as a rule. Click this button to begin with your salary.",
+  "guides.salary.name.title": "Name of the rule",
+  "guides.salary.name.body": "This is how you find the rule in the list again.",
+  "guides.salary.name.required": "Please enter a name first.",
+  "guides.salary.amount.title": "Type and amount",
+  "guides.salary.amount.body":
+    "A salary is income. Enter what arrives in your account, so the net salary.",
+  "guides.salary.amount.required": "Please enter an amount first.",
+  "guides.salary.variable.title": "Different every month?",
+  "guides.salary.variable.body":
+    "If your salary varies, switch this on. The app then asks you for the amount every month.",
+  "guides.salary.account.title": "Into which account?",
+  "guides.salary.account.body": "Pick the account your salary arrives in.",
+  "guides.salary.category.title": "Which budget?",
+  "guides.salary.category.body":
+    "With your income budget you see every month whether the salary has arrived.",
+  "guides.salary.description.title": "Description",
+  "guides.salary.description.body":
+    "Every booking gets this text. The placeholders below let you add the month, for example.",
+  "guides.salary.day.title": "On which day?",
+  "guides.salary.day.body":
+    "Enter the day your salary arrives. If it falls on a weekend, the app books it on the working day before.",
+  "guides.salary.period.title": "For which month?",
+  "guides.salary.period.body":
+    "This only matters for bills that cover a different period. For a salary you can leave it as it is.",
+  "guides.salary.start.title": "Starting when?",
+  "guides.salary.start.body":
+    "The app books from this date on. If this month's salary is already in your account, pick a day after it.",
+  "guides.salary.auto.title": "Book by itself?",
+  "guides.salary.auto.body":
+    "Switched on, the app books the salary on the right day by itself. Switched off, it waits under “Pending” until you confirm it.",
+  "guides.salary.preview.title": "Preview",
+  "guides.salary.preview.body": "Check here on which days the next bookings will come.",
+  "guides.salary.save.title": "Save",
+  "guides.salary.save.body": "Click “Save” and your salary is set up.",
+  "guides.salary.done.title": "Your salary is set up",
+  "guides.salary.done.body":
+    "You can set up rent, insurance and subscriptions the same way. All rules are in Settings, under “Recurring transactions”.",
+  "guides.salary.done.next": "Done",
 };
 
 export const dicts: Record<Lang, Dict> = { de, en };

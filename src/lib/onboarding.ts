@@ -1,10 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import {
   fetchCategories,
+  fetchCategoryMonthRows,
   fetchCategoryGroups,
   monthKey,
   setCategoryBudget,
   type AccountType,
+  type Category,
 } from "@/lib/finance";
 
 /**
@@ -33,15 +35,18 @@ export function resolveStep(
   return ONBOARDING_STEPS.find((s) => s === stored) ?? "done";
 }
 
-export interface TourHint {
-  /** The page the hint belongs to. */
-  path: "/" | "/add" | "/envelopes";
+export interface Hint {
   /** `data-tour` value of the element it points at; null for a card in the middle. */
   target: string | null;
-  /** Its texts are `tour.<key>.title` and `tour.<key>.body`. */
+  /** Its texts are `<group>.<key>.title` and `.body`; the walkthrough's group is `tour`. */
   key: string;
   /** The field inside the target has to be filled in before "Next" works. */
   required?: boolean;
+}
+
+export interface TourHint extends Hint {
+  /** The page the hint belongs to. */
+  path: "/" | "/add" | "/envelopes";
 }
 
 export const TOUR_HINTS: Record<"expense" | "review", TourHint[]> = {
@@ -181,4 +186,18 @@ export async function startIncomeNextMonth(
   // Next month first: it would otherwise inherit this month's zero.
   await setCategoryBudget(categoryId, month(1), amount, "month");
   await setCategoryBudget(categoryId, month(0), 0, "month");
+}
+
+/**
+ * The salary guide found out that this month's salary is still to come: the
+ * plan starts this month after all. Leaves a plan someone made alone.
+ */
+export async function startIncomeThisMonth(
+  category: Pick<Category, "id" | "allocated_budget">,
+  today = new Date(),
+): Promise<void> {
+  const month = monthKey(new Date(today.getFullYear(), today.getMonth(), 1));
+  const row = (await fetchCategoryMonthRows(month)).find((r) => r.category_id === category.id);
+  if (!row || Number(row.allocated) !== 0) return;
+  await setCategoryBudget(category.id, month, Number(category.allocated_budget), "month");
 }
