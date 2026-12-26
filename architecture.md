@@ -567,7 +567,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/currencies` | `src/routes/currencies.tsx` | Foreign accounts with their value and average rate; reviewing, converting and recalculating stored values (§3.14). |
 | `/links` | `src/routes/links.tsx` | Named links between transactions. |
 | `/assistant` | `src/routes/assistant.tsx` | AI chat. |
-| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: accounts, then one income and one expense budget. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. |
+| `/start` | `src/routes/start.tsx` | First two steps of the first-start walkthrough: main currency and accounts, then one income budget, any number of expense budgets and a savings budget that becomes `settings.default_sweep_category_id`. The other two are hints on `/add`, `/envelopes` and `/` (`WalkthroughTour`, pointing at `data-tour` elements). Steps and texts per hint: `src/lib/onboarding.ts`; progress: `settings.onboarding_step`, where NULL starts it for a user without accounts. Guides for later: `src/lib/guides.ts`, listed on `/`. Salary and subscription run on `/settings?guide=<id>` (`RuleGuide`), scopes on `/scopes?guide=scope` (`ScopeGuide`). |
 | `/help`, `/privacy` | `src/routes/help.tsx`, `src/routes/privacy.tsx` | Redirect to the help site (old `#hash` links mapped by `helpUrlFromLegacyHash`); privacy notice. |
 
 Shared shell: `src/components/AppShell.tsx`. Data helpers: `src/lib/finance.ts`. Supabase client: `src/integrations/supabase/client.ts` (auto-generated, do not edit).
@@ -594,6 +594,44 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > a change-log entry that describes today's code is no longer a record of
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
+
+### 2026-12-26 — First-start walkthrough
+
+- A new user landed in an empty app. `/start` now creates their accounts and
+  first budgets; hints on the real screens lead through the
+  first expense. No sandbox and no demo data: the user ends up with their own
+  books. Progress is `settings.onboarding_step`; NULL plus "no accounts" starts it.
+- `/start` asks for the main currency, with nothing preselected, only while the
+  user has no account and no category: amounts that exist are not converted.
+- Two hints on `/envelopes` explain that budgets are a plan and not a place for
+  money, and what the month-end sweep does. In the walkthrough an expense needs
+  a description; elsewhere it stays optional.
+- `/start` proposes a savings budget and makes it the default sweep target. Only
+  a user without budgets gets it switched on: a target also re-reads past months.
+- The first month's income plan is 0, because that salary is usually part of the
+  opening balance. Otherwise the month-end sweep took the whole unreceived
+  salary out of the savings budget. The salary guide plans it after all when the
+  rule still falls into the current month. A month with neither planned nor booked
+  income shows no verdict against income (`hasIncome`).
+- Guides come after the walkthrough (`src/lib/guides.ts`): a list on the overview
+  to start whenever it suits, the first one sets up the salary as a recurring
+  rule. A guide is done when its result exists, so only hiding the list is
+  stored (`settings.guides_hidden`). Users from before the walkthrough get the
+  list only through "Anleitungen" in the menu.
+- The subscription guide (Netflix) explains execution day and reporting period.
+  While a guide runs, the period follows the payment (`withPeriodOfPayment`): a rule
+  started after this month's payment day would otherwise report the first payment,
+  which is next month's, for this month.
+- The scope guide creates a real scope and then explains activating and closing on
+  its row. It proposes the default sweep target as funding.
+- The overview shows its amounts during the walkthrough, whatever the device's
+  hide-amounts setting says; the button still hides them.
+- The demo seed has a fourth user, `neu@demo.invalid`, who owns nothing, to try
+  the walkthrough with.
+- Signing out clears the query cache. Query keys do not name the user, so a
+  second user signing in within `staleTime` saw the first one's settings and
+  accounts, and the walkthrough did not start for them.
+- HTML is served with `Cache-Control: no-cache`, so a reload finds a new release.
 
 ### 2026-12-26 — Exchange rate changes explained, value field for splits
 

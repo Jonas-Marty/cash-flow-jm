@@ -1739,6 +1739,12 @@ export function TransactionForm({
       toast.error(tr("toast.account_required"));
       return;
     }
+    // Only the walkthrough insists on it, to show from the start what it is good for.
+    if (walkthrough.step === "expense" && type === "expense" && !splitMode && !description.trim()) {
+      toast.error(tr("tour.description.required"));
+      document.getElementById("description")?.focus();
+      return;
+    }
     if (type === "transfer" && !destId) {
       toast.error(tr("toast.dest_required"));
       return;
@@ -3153,7 +3159,7 @@ export function TransactionForm({
         )}
 
         {!splitMode && (
-          <div>
+          <div data-tour="description">
             <Label htmlFor="description" className="mb-1.5 block">
               {tr("add.description")}
             </Label>
@@ -3176,7 +3182,7 @@ export function TransactionForm({
           </div>
         )}
 
-        <div>
+        <div data-tour="note">
           <Label htmlFor="note" className="mb-1.5 block">
             {splitMode ? tr("add.note.shared") : tr("add.note")}
           </Label>
@@ -3219,20 +3225,22 @@ export function TransactionForm({
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <Label htmlFor="date-input">{tr("add.date")}</Label>
+          <div data-tour="date">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <Label htmlFor="date-input">{tr("add.date")}</Label>
+            </div>
+            <DateShortcuts
+              className="mb-2"
+              selected={date}
+              onPick={setDate}
+              locale={locale}
+              labels={{
+                today: tr("add.date.today"),
+                yesterday: tr("add.date.yesterday"),
+                last_prefix: tr("add.date.last_prefix"),
+              }}
+            />
           </div>
-          <DateShortcuts
-            className="mb-2"
-            selected={date}
-            onPick={setDate}
-            locale={locale}
-            labels={{
-              today: tr("add.date.today"),
-              yesterday: tr("add.date.yesterday"),
-              last_prefix: tr("add.date.last_prefix"),
-            }}
-          />
           <DateInput
             id="date-input"
             value={date}
@@ -4058,7 +4066,7 @@ function ImpactPreview({
   const refusal = serverImpact?.find((r) => r.kind === "error") ?? null;
 
   return (
-    <Card className="border-dashed">
+    <Card className="border-dashed" data-tour="impact">
       <CardContent className="px-3 py-2 text-xs">
         <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
           {tr("add.impact.title")}

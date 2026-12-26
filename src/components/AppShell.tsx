@@ -20,6 +20,7 @@ import {
   Sparkles,
   Link2,
   FileText,
+  ListChecks,
   Rocket,
 } from "lucide-react";
 import { AssistantBubble } from "@/components/AssistantBubble";
@@ -49,6 +50,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
+import { useShowGuides } from "@/components/onboarding/useGuides";
 import { useRestartWalkthrough } from "@/components/onboarding/useRestartWalkthrough";
 import { useOnboarding } from "@/lib/useOnboarding";
 import { ActiveScopeChip } from "@/components/ActiveScopeChip";
@@ -129,6 +131,7 @@ export function AppShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const walkthrough = useOnboarding();
   const restartWalkthrough = useRestartWalkthrough();
+  const showGuides = useShowGuides();
   const qc = useQueryClient();
   // Catch-up sweep: runs on any page, at most once per day per user (the RPC
   // claims the day server-side, so extra tabs/devices are no-ops). This is the
@@ -322,6 +325,19 @@ export function AppShell({
                             <span className="flex-1">{t("start.menu")}</span>
                           </button>
                         </li>
+                        <li>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMoreOpen(false);
+                              void showGuides();
+                            }}
+                            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+                          >
+                            <ListChecks className="h-4 w-4" />
+                            <span className="flex-1">{t("guides.menu")}</span>
+                          </button>
+                        </li>
                       </ul>
                     </PopoverContent>
                   </Popover>
@@ -493,6 +509,7 @@ function AccountMenu() {
   const { user, signOut } = useAuth();
   const qc = useQueryClient();
   const restartWalkthrough = useRestartWalkthrough();
+  const showGuides = useShowGuides();
   const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings, enabled: !!user });
   const theme = ((settingsQ.data?.theme as string) ?? "system") as "light" | "dark" | "system";
 
@@ -534,6 +551,10 @@ function AccountMenu() {
         <DropdownMenuItem onClick={() => void restartWalkthrough()}>
           <Rocket className="h-4 w-4" />
           <span>{t("start.menu")}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void showGuides()}>
+          <ListChecks className="h-4 w-4" />
+          <span>{t("guides.menu")}</span>
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

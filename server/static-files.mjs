@@ -118,3 +118,14 @@ export async function serveStatic(req, res, publicDir) {
   res.end(req.method === "HEAD" ? undefined : body);
   return true;
 }
+
+/**
+ * Pages name the hashed scripts of one release, so the browser has to ask for
+ * the page again on every load; otherwise a deploy can stay invisible. Takes
+ * lower-case header names; anything that sets its own caching keeps it.
+ */
+export function revalidateHtml(headers) {
+  const isHtml = String(headers["content-type"] ?? "").startsWith("text/html");
+  if (!isHtml || headers["cache-control"]) return headers;
+  return { ...headers, "cache-control": "no-cache" };
+}

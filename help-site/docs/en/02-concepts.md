@@ -107,7 +107,8 @@ A template that posts a transaction on a schedule (rent, salary, subscriptions).
 
 **How the schedule is built (v2 engine):**
 - **Interval** is a whole number of months (1 = monthly, 3 = quarterly, 12 = yearly). No weekly cadence.
-- **Execution** and **Reporting period** are configured *independently*, each with its own day-rule (`FixedDay N`, `LastDay`, `FirstDay`). Example: execute on the last business day, report as if for the 1st–31st.
+- **Execution** is the day the money moves. It counts for the account and the budget. The **reporting period** is the time you pay for. It only appears in the text of the booking, through `${periodFrom}` and `${periodTo}`. Example Netflix: paid on 15 January, reporting period 15 January to 14 February.
+- Both are configured *independently*, each with its own day-rule (`FixedDay N`, `LastDay`, `FirstDay`). Example: execute on the last business day, report as if for the 1st–31st.
 - **Weekend adjustment** (`None` / `PreviousBusinessDay` / `NextBusinessDay`) only shifts the *execution* date; the reporting period stays anchored to the original due date.
 - **First period covered** says which months the first payment reports, counted in months from the start month (up to three years either way). Later payments move on by the interval. So a bill paid now can report a past or future period: VAT filed in April for Q1, a quarterly bill for July–September paid on 4 November, or a premium billed in December for the next year.
 - Description and note support the tokens `${date}`, `${dueDate}`, `${periodFrom}`, `${periodTo}`, `${runNumber}`, with date formatters like `dd.MM.yyyy`, `MMMM`, `Q` (quarter), `S` (semester), `T` (trimester), `ww` (ISO week). Older tokens (`${periodLabel}`, `${today}`, `${year}`, …) are no longer supported — the editor warns when a saved template still references them.

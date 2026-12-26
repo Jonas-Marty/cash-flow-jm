@@ -1042,6 +1042,10 @@ const de: Dict = {
   "recurring.interval.item": "Alle {n} Monate",
   "recurring.section.execution": "Ausführung",
   "recurring.section.period": "Berichtsperiode",
+  "recurring.section.execution.hint":
+    "Wann das Geld fliesst. Dieser Tag zählt für Konto und Budget.",
+  "recurring.section.period.hint":
+    "Wofür die Zahlung ist. Erscheint nur im Text, über die Platzhalter ${periodFrom} und ${periodTo}.",
   "recurring.dropped_tokens.warning":
     "Diese Vorlage nutzt Tokens, die die neue Wiederkehr-Engine nicht mehr kennt und leer rendert: {list}. Bitte ersetzen durch ${date}, ${dueDate}, ${periodFrom}, ${periodTo} oder ${runNumber} (mit Q/S/T/ww/w Formatierern).",
   "recurring.field.period_day_rule": "Perioden-Tagesregel",
@@ -2084,7 +2088,7 @@ const de: Dict = {
   "start.next": "Weiter",
   "start.accounts.title": "Willkommen! Wo liegt dein Geld?",
   "start.accounts.intro":
-    "Trage dein Konto und den heutigen Saldo ein. Mehr als eines geht auch. Alles lässt sich später in den Einstellungen ändern.",
+    "Trage dein Konto und den heutigen Saldo ein. Mehr als eines geht auch. Weitere Konten kannst du später in den Einstellungen anlegen.",
   "start.accounts.existing": "Deine Konten",
   "start.accounts.name": "Name",
   "start.accounts.name_placeholder": "z. B. Lohnkonto",
@@ -2096,11 +2100,15 @@ const de: Dict = {
   "start.accounts.kind_card": "Kreditkarte",
   "start.accounts.currency": "Währung",
   "start.accounts.add_another": "Weiteres Konto",
+  "start.currency.title": "In welcher Währung rechnest du?",
+  "start.currency.hint":
+    "In ihr laufen deine Budgets und Summen. Wähle sie jetzt richtig: Bestehende Budgets werden später nicht umgerechnet. Konten in anderen Währungen sind trotzdem möglich.",
+  "start.error.currency": "Bitte wähle zuerst deine Währung.",
   "start.error.name": "Bitte gib einen Namen ein.",
   "start.error.amount": "Bitte gib einen Betrag ein, zum Beispiel 1250.50.",
   "start.budgets.title": "Was kommt rein, und wofür gibst du es aus?",
   "start.budgets.intro":
-    "Zwei Budgets reichen für den Anfang: dein Einkommen und eine Art von Ausgaben, die du im Blick behalten willst.",
+    "Für den Anfang reichen dein Einkommen und eine Art von Ausgaben, die du im Blick behalten willst. Weitere Budgets kannst du gleich hier oder jederzeit später anlegen.",
   "start.budgets.income": "Einkommen pro Monat",
   "start.budgets.expense": "Ausgaben pro Monat",
   "start.budgets.name": "Name",
@@ -2109,30 +2117,68 @@ const de: Dict = {
   "start.budgets.expense_default": "Lebensmittel",
   "start.budgets.group_income": "Einnahmen",
   "start.budgets.group_expense": "Ausgaben",
+  "start.budgets.group_savings": "Sparen",
+  "start.budgets.expense_placeholder": "z. B. Miete",
+  "start.budgets.add_another": "Weiteres Budget",
+  "start.budgets.remove": "{name} entfernen",
+  "start.budgets.later":
+    "Du musst jetzt nicht an alles denken: Neue Budgets legst du später in den Einstellungen unter «Budgets (Kategorien)» an.",
+  "start.budgets.savings": "Sparen",
+  "start.budgets.savings_switch": "Sparen einrichten",
+  "start.budgets.savings_default": "Sparen",
+  "start.budgets.savings_amount": "Fester Betrag (freiwillig)",
+  "start.budgets.savings_hint":
+    "Was Ende Monat in deinen anderen Budgets übrig ist, kommt automatisch hierher. Gibst du mehr aus als geplant, wird es hier abgezogen.",
   "start.budgets.exists": "Schon angelegt",
   "start.budgets.unplanned": "Noch nicht verplant: {x}",
   "start.budgets.over": "{x} mehr verplant, als reinkommt",
   "start.budgets.from_today":
-    "Die App zählt ab heute. Der Lohn von diesem Monat steckt schon in deinem Saldo, frühere Buchungen musst du nicht nachtragen.",
+    "Die App zählt ab heute: Frühere Buchungen musst du nicht nachtragen, und dein Einkommen ist ab nächstem Monat eingeplant.",
   "tour.label": "Einführung",
   "tour.next": "Weiter",
   "tour.resume": "Einführung fortsetzen",
   "tour.open_add.title": "Deine erste Ausgabe",
   "tour.open_add.body":
-    "Über diesen Knopf erfasst du jede Ausgabe. Probier es mit etwas, das du heute bezahlt hast.",
+    "Über diesen Knopf erfasst du jede Ausgabe. Probier es mit etwas, das du heute oder gestern bezahlt hast.",
   "tour.open_add.next": "Los",
   "tour.amount.title": "Wie viel?",
-  "tour.amount.body": "Tippe den Betrag ein, den du bezahlt hast.",
+  "tour.amount.body":
+    "Tippe den Betrag ein, den du bezahlt hast, z. B. 3.60 für den Kaffee gestern.",
   "tour.account.title": "Womit bezahlt?",
   "tour.account.body": "Wähle das Konto, von dem das Geld weggeht.",
   "tour.category.title": "Wofür?",
   "tour.category.body": "Wähle dein Budget. Passt es nicht dazu, lass die Kategorie leer.",
+  "tour.amount.required": "Bitte gib zuerst einen Betrag ein.",
+  "tour.description.title": "Was war es?",
+  "tour.description.body":
+    "Gib der Ausgabe eine Beschreibung, z. B. «Kaffee mit Anja». Damit findest du sie später wieder.",
+  "tour.description.required": "Bitte gib zuerst eine Beschreibung ein.",
+  "tour.note.title": "Notiz und Tags",
+  "tour.note.body":
+    "Ein Wort mit # davor ist ein Tag. Nach Tags kannst du später filtern, auch quer über deine Budgets. Probier es aus, z. B. mit #kaffee-glücklich.",
+  "tour.date.title": "Wann war das?",
+  "tour.date.body": "Wähle den Tag, an dem du bezahlt hast. Vorgeschlagen ist heute.",
+  "tour.impact.title": "Das ändert sich",
+  "tour.impact.body":
+    "Noch vor dem Speichern siehst du, was der Betrag bewirkt: auf deinem Konto, beim Nettovermögen und im gewählten Budget.",
   "tour.save.title": "Speichern",
-  "tour.save.body":
-    "Mehr braucht es nicht. Klick auf «Speichern», dann siehst du, was übrig bleibt.",
+  "tour.save.body": "Das war alles. Klick auf «Speichern», dann siehst du, was übrig bleibt.",
   "tour.left.title": "Das bleibt dir übrig",
   "tour.left.body":
     "Hier siehst du für jedes Budget, wie viel du diesen Monat noch ausgeben kannst.",
+  "tour.plan.title": "Budgets sind ein Plan",
+  "tour.plan.body":
+    "Dein Geld liegt auf deinen Konten und bleibt dort. Budgets halten nur fest, wofür es gedacht ist. Änderst du ein Budget, bewegt sich auf der Bank nichts.",
+  "tour.plan.accounts": "Auf deinen Konten",
+  "tour.plan.budgets": "in Budgets verplant",
+  "tour.plan.free": "nicht zugeordnet",
+  "tour.sweep.title": "Was am Monatsende passiert",
+  "tour.sweep.body":
+    "Jeden Monat starten die Budgets neu. Was übrig ist, zählt dann zu «{name}», und was du zu viel ausgegeben hast, wird dort abgezogen.",
+  "tour.sweep.body_none":
+    "Jeden Monat starten die Budgets neu. Wohin der Rest zählt, wählst du in den Einstellungen unter «Sparen & Übertrag».",
+  "tour.sweep.bank":
+    "Auch das passiert nur im Plan. Soll das Geld auf dein Sparkonto, überweist du es selbst bei der Bank.",
   "tour.balances.title": "Dein Geld auf einen Blick",
   "tour.balances.body":
     "Die Übersicht zeigt, wie viel du insgesamt hast. Darunter stehen die einzelnen Konten.",
@@ -2146,6 +2192,140 @@ const de: Dict = {
   "tour.finish.body":
     "Das Wichtigste kennst du jetzt. Weitere Konten und Budgets legst du in den Einstellungen an, sobald du sie brauchst.",
   "tour.finish.next": "Fertig",
+  "tour.finish.body_guides":
+    "Das Wichtigste kennst du jetzt. Als Nächstes kannst du deinen Monatslohn einrichten, damit er von selbst gebucht wird. Später geht auch: Die Anleitung wartet auf der Übersicht.",
+
+  // Guides after the walkthrough (lib/guides.ts)
+  "guides.menu": "Anleitungen",
+  "guides.title": "Deine nächsten Schritte",
+  "guides.intro": "Kurze Anleitungen, die du starten kannst, wann es dir passt.",
+  "guides.hide": "Liste ausblenden",
+  "guides.start": "Starten",
+  "guides.later": "Später",
+  "guides.done": "erledigt",
+  "guides.end": "Anleitung beenden",
+  "guides.salary.start": "Lohn einrichten",
+  "guides.salary.title": "Monatslohn einrichten",
+  "guides.salary.body": "Damit dein Lohn jeden Monat von selbst gebucht wird.",
+  "guides.salary.open.title": "Neue Regel",
+  "guides.salary.open.body":
+    "Was sich jeden Monat wiederholt, legst du einmal als Regel an. Klick auf diesen Knopf, um mit deinem Lohn zu beginnen.",
+  "guides.salary.name.title": "Name der Regel",
+  "guides.salary.name.body": "Unter diesem Namen findest du die Regel in der Liste wieder.",
+  "guides.salary.name.required": "Bitte gib zuerst einen Namen ein.",
+  "guides.salary.amount.title": "Art und Betrag",
+  "guides.salary.amount.body":
+    "Lohn ist eine Einnahme. Trage ein, was auf deinem Konto ankommt, also den Nettolohn.",
+  "guides.salary.amount.required": "Bitte gib zuerst einen Betrag ein.",
+  "guides.salary.variable.title": "Jeden Monat anders?",
+  "guides.salary.variable.body":
+    "Schwankt dein Lohn, schalte das ein. Die App fragt dich dann jeden Monat nach dem Betrag.",
+  "guides.salary.account.title": "Auf welches Konto?",
+  "guides.salary.account.body": "Wähle das Konto, auf das dein Lohn kommt.",
+  "guides.salary.category.title": "Welches Budget?",
+  "guides.salary.category.body":
+    "Mit deinem Einkommensbudget siehst du jeden Monat, ob der Lohn schon da ist.",
+  "guides.salary.description.title": "Beschreibung",
+  "guides.salary.description.body":
+    "Dieser Text steht später bei jeder Buchung. Über die Platzhalter darunter kannst du zum Beispiel den Monat einsetzen.",
+  "guides.salary.note.title": "Notiz und Tags",
+  "guides.salary.note.body":
+    "Freiwillig. Tags wie #lohn stehen dann bei jeder Buchung, und du kannst danach filtern.",
+  "guides.salary.interval.title": "Wie oft?",
+  "guides.salary.interval.body":
+    "Lohn kommt monatlich. Für andere Regeln gibt es auch Abstände wie alle 3 oder 12 Monate.",
+  "guides.salary.day.title": "An welchem Tag?",
+  "guides.salary.day.body":
+    "Trage den Tag ein, an dem dein Lohn kommt. Fällt er auf ein Wochenende, bucht die App hier am Werktag davor.",
+  "guides.salary.period.title": "Für welchen Monat?",
+  "guides.salary.period.body":
+    "Oben steht, wann der Lohn kommt. Die Berichtsperiode sagt, für welche Zeit er ist: hier für den ganzen Monat. Fürs Budget zählt nur der Tag oben, du kannst es also so lassen.",
+  "guides.salary.start.title": "Ab wann?",
+  "guides.salary.start.body":
+    "Ab diesem Datum bucht die App. Ist der Lohn von diesem Monat schon auf dem Konto, wähle einen Tag danach.",
+  "guides.salary.auto.title": "Von selbst buchen?",
+  "guides.salary.auto.body":
+    "Eingeschaltet bucht die App den Lohn am richtigen Tag von selbst. Ausgeschaltet wartet er unter «Offen», bis du ihn bestätigst.",
+  "guides.salary.preview.title": "Vorschau",
+  "guides.salary.preview.body": "Prüfe hier, an welchen Tagen die nächsten Buchungen kommen.",
+  "guides.salary.save.title": "Speichern",
+  "guides.salary.save.body": "Klick auf «Speichern», und dein Lohn ist eingerichtet.",
+  "guides.salary.done.title": "Dein Lohn ist eingerichtet",
+  "guides.salary.done.body":
+    "Miete, Krankenkasse und Abos kannst du genauso anlegen, für Abos gibt es eine eigene Anleitung. Du findest alle Regeln in den Einstellungen unter «Wiederkehrende Buchungen».",
+  "guides.salary.done.next": "Fertig",
+  "guides.subscription.title": "Abo einrichten",
+  "guides.subscription.body": "Am Beispiel von Netflix: Zahlungstag und Berichtsperiode verstehen.",
+  "guides.subscription.open.title": "Neue Regel",
+  "guides.subscription.open.body":
+    "Ein Abo ist auch eine Regel, nur als Ausgabe. Klick auf diesen Knopf, um anzufangen.",
+  "guides.subscription.name.title": "Welches Abo?",
+  "guides.subscription.name.body":
+    "Wir nehmen Netflix als Beispiel. Hast du ein anderes Abo, schreib einfach dessen Namen hin.",
+  "guides.subscription.name.required": "Bitte gib zuerst einen Namen ein.",
+  "guides.subscription.amount.title": "Was kostet es?",
+  "guides.subscription.amount.body":
+    "Trage ein, was pro Zahlung abgebucht wird. Als Art ist «Ausgabe» schon gewählt.",
+  "guides.subscription.amount.required": "Bitte gib zuerst einen Betrag ein.",
+  "guides.subscription.account.title": "Womit bezahlst du?",
+  "guides.subscription.account.body":
+    "Wähle das Konto oder die Karte, von der das Abo abgebucht wird.",
+  "guides.subscription.category.title": "Welches Budget?",
+  "guides.subscription.category.body":
+    "Wähle das Budget für dein Abo. Passt noch keines, lass es leer. Budgets legst du in den Einstellungen an.",
+  "guides.subscription.description.title": "Text mit Platzhaltern",
+  "guides.subscription.description.body":
+    "${periodFrom} und ${periodTo} sind Platzhalter. Bei jeder Buchung steht dort, von wann bis wann du bezahlt hast.",
+  "guides.subscription.interval.title": "Wie oft?",
+  "guides.subscription.interval.body":
+    "Netflix kommt monatlich. Für ein Jahresabo wählst du 12 Monate.",
+  "guides.subscription.day.title": "Ausführung: wann wird bezahlt?",
+  "guides.subscription.day.body":
+    "An diesem Tag geht das Geld weg, und in diesem Monat zählt es im Budget. Trage den Tag ein, an dem dein Abo abgebucht wird.",
+  "guides.subscription.period.title": "Berichtsperiode: wofür wird bezahlt?",
+  "guides.subscription.period.body":
+    "Wer am 15. bezahlt, schaut bis zum 14. des nächsten Monats. Diese Zeit ist die Berichtsperiode. Sie beginnt hier am Zahlungstag und ändert nur den Text, nicht das Budget.",
+  "guides.subscription.preview.title": "Vorschau",
+  "guides.subscription.preview.body":
+    "Hier siehst du beides nebeneinander: den Tag der Buchung und im Text die Zeit, für die du bezahlst.",
+  "guides.subscription.save.title": "Speichern",
+  "guides.subscription.save.body": "Klick auf «Speichern», und dein Abo ist eingerichtet.",
+  "guides.subscription.done.title": "Dein Abo ist eingerichtet",
+  "guides.subscription.done.body":
+    "Bei der Miete ist es ähnlich: bezahlt Ende Januar, Berichtsperiode Februar. Alle Regeln findest du in den Einstellungen unter «Wiederkehrende Buchungen».",
+  "guides.subscription.done.next": "Fertig",
+  "guides.scope.title": "Ferien oder ein Projekt planen",
+  "guides.scope.body": "Mit einem Scope siehst du, was ein Anlass insgesamt kostet.",
+  "guides.scope.intro.title": "Was ist ein Scope?",
+  "guides.scope.intro.body":
+    "Ein Scope sammelt alles, was ein einmaliger Anlass kostet: Ferien, ein Fest oder ein Umzug. Hotel, Essen und Zug stehen dann zusammen, statt sich auf deine Monatsbudgets zu verteilen. Für Ausgaben, die jeden Monat kommen, nimmst du weiter ein Budget.",
+  "guides.scope.name.title": "Wofür ist er?",
+  "guides.scope.name.body":
+    "Gib deinem Anlass einen Namen, z.B. «Italien 2027». Nur zum Ausprobieren? Solange nichts darin gebucht ist, kannst du den Scope wieder löschen.",
+  "guides.scope.name.required": "Bitte gib zuerst einen Namen ein.",
+  "guides.scope.funding.title": "Woraus wird er bezahlt?",
+  "guides.scope.funding.body":
+    "Wähle das Sparbudget, aus dem du den Anlass bezahlst. Abgezogen wird erst am Schluss, und zwar so viel, wie du wirklich ausgegeben hast.",
+  "guides.scope.funding.none":
+    "Hier wählst du sonst das Sparbudget, aus dem du den Anlass bezahlst. Du hast noch keines, darum sammelt dieser Scope die Ausgaben nur.",
+  "guides.scope.planned.title": "Wie viel darf es kosten?",
+  "guides.scope.planned.body":
+    "Freiwillig. Der Betrag ist ein Ziel zum Vergleichen, es wird kein Geld zur Seite gelegt.",
+  "guides.scope.create.title": "Anlegen",
+  "guides.scope.create.body": "Klick auf «Anlegen», um den Scope zu erstellen.",
+  "guides.scope.row.title": "Hier wächst die Summe",
+  "guides.scope.row.body":
+    "Rechts steht, was der Anlass bisher gekostet hat, egal in welchem Monat du bezahlt hast.",
+  "guides.scope.activate.title": "Aktivieren, wenn es losgeht",
+  "guides.scope.activate.body":
+    "Solange der Scope aktiv ist, schlägt die App ihn bei jeder neuen Buchung vor. Gehört eine nicht dazu, wähle dort «Überspringen». Ohne Aktivieren geht es auch: Wähle den Scope beim Buchen als Kategorie.",
+  "guides.scope.close.title": "Abschliessen, wenn alles bezahlt ist",
+  "guides.scope.close.body":
+    "Hast du ein Sparbudget gewählt, zieht die App dann die ganze Summe auf einmal davon ab. Auf deinen Konten ändert sich dabei nichts, dort ist das Geld schon weg. Kommt später noch eine Rechnung, öffnet sich der Scope von selbst wieder.",
+  "guides.scope.done.title": "Dein Scope ist bereit",
+  "guides.scope.done.body":
+    "Du findest alle Scopes in den Einstellungen unter «Scopes». Ist einer aktiv, siehst du ihn oben auf jeder Seite.",
+  "guides.scope.done.next": "Fertig",
 };
 
 const en: Dict = {
@@ -3161,6 +3341,10 @@ const en: Dict = {
   "recurring.interval.item": "Every {n} months",
   "recurring.section.execution": "Execution",
   "recurring.section.period": "Reporting period",
+  "recurring.section.execution.hint":
+    "When the money moves. This day counts for the account and the budget.",
+  "recurring.section.period.hint":
+    "What the payment is for. It only appears in the text, through the placeholders ${periodFrom} and ${periodTo}.",
   "recurring.dropped_tokens.warning":
     "This template uses tokens the new recurrence engine no longer supports and will render as empty: {list}. Replace with ${date}, ${dueDate}, ${periodFrom}, ${periodTo} or ${runNumber} (with Q/S/T/ww/w formatters).",
   "recurring.field.period_day_rule": "Period day rule",
@@ -4182,7 +4366,7 @@ const en: Dict = {
   "start.next": "Next",
   "start.accounts.title": "Welcome! Where is your money?",
   "start.accounts.intro":
-    "Enter your account and today's balance. You can add more than one. Everything can be changed later in Settings.",
+    "Enter your account and today's balance. You can add more than one. More accounts can be added later in Settings.",
   "start.accounts.existing": "Your accounts",
   "start.accounts.name": "Name",
   "start.accounts.name_placeholder": "e.g. Salary account",
@@ -4194,11 +4378,15 @@ const en: Dict = {
   "start.accounts.kind_card": "Credit card",
   "start.accounts.currency": "Currency",
   "start.accounts.add_another": "Another account",
+  "start.currency.title": "Which currency do you use?",
+  "start.currency.hint":
+    "Your budgets and totals are kept in it. Pick the right one now: existing budgets are not converted later. You can still have accounts in other currencies.",
+  "start.error.currency": "Please pick your currency first.",
   "start.error.name": "Please enter a name.",
   "start.error.amount": "Please enter an amount, for example 1250.50.",
   "start.budgets.title": "What comes in, and what do you spend it on?",
   "start.budgets.intro":
-    "Two budgets are enough to begin with: your income, and one kind of spending you want to keep an eye on.",
+    "Your income and one kind of spending you want to keep an eye on are enough to begin with. You can add more budgets right here, or any time later.",
   "start.budgets.income": "Income per month",
   "start.budgets.expense": "Spending per month",
   "start.budgets.name": "Name",
@@ -4207,28 +4395,66 @@ const en: Dict = {
   "start.budgets.expense_default": "Groceries",
   "start.budgets.group_income": "Income",
   "start.budgets.group_expense": "Expenses",
+  "start.budgets.group_savings": "Savings",
+  "start.budgets.expense_placeholder": "e.g. Rent",
+  "start.budgets.add_another": "Another budget",
+  "start.budgets.remove": "Remove {name}",
+  "start.budgets.later":
+    "No need to think of everything now: you can add new budgets later in Settings, under “Envelopes (Categories)”.",
+  "start.budgets.savings": "Savings",
+  "start.budgets.savings_switch": "Set up savings",
+  "start.budgets.savings_default": "Savings",
+  "start.budgets.savings_amount": "Fixed amount (optional)",
+  "start.budgets.savings_hint":
+    "Whatever is left in your other budgets at the end of the month goes here by itself. If you spend more than planned, it is taken from here.",
   "start.budgets.exists": "Already set up",
   "start.budgets.unplanned": "Not planned yet: {x}",
   "start.budgets.over": "{x} more planned than comes in",
   "start.budgets.from_today":
-    "The app counts from today. This month's salary is already in your balance, and you don't need to enter earlier bookings.",
+    "The app counts from today: you don't need to enter earlier bookings, and your income is planned from next month on.",
   "tour.label": "Walkthrough",
   "tour.next": "Next",
   "tour.resume": "Continue the walkthrough",
   "tour.open_add.title": "Your first expense",
   "tour.open_add.body":
-    "This button is where you enter every expense. Try it with something you paid for today.",
+    "This button is where you enter every expense. Try it with something you paid for today or yesterday.",
   "tour.open_add.next": "Go",
   "tour.amount.title": "How much?",
-  "tour.amount.body": "Type the amount you paid.",
+  "tour.amount.body": "Type the amount you paid, e.g. 3.60 for yesterday's coffee.",
   "tour.account.title": "Paid from where?",
   "tour.account.body": "Pick the account the money leaves.",
   "tour.category.title": "What for?",
   "tour.category.body": "Pick your budget. If it doesn't fit, leave the category empty.",
+  "tour.amount.required": "Please enter an amount first.",
+  "tour.description.title": "What was it?",
+  "tour.description.body":
+    "Give the expense a description, e.g. “Coffee with Anja”. That's how you find it again later.",
+  "tour.description.required": "Please enter a description first.",
+  "tour.note.title": "Note and tags",
+  "tour.note.body":
+    "A word with # in front is a tag. You can filter by tags later, across all your budgets. Try one, e.g. #happy-coffee.",
+  "tour.date.title": "When was it?",
+  "tour.date.body": "Pick the day you paid. Today is preselected.",
+  "tour.impact.title": "This is what changes",
+  "tour.impact.body":
+    "Even before saving you see what the amount does: to your account, your net worth and the budget you picked.",
   "tour.save.title": "Save",
   "tour.save.body": "That's all it takes. Click “Save” to see what is left.",
   "tour.left.title": "This is what you have left",
   "tour.left.body": "For each budget you can see how much you can still spend this month.",
+  "tour.plan.title": "Budgets are a plan",
+  "tour.plan.body":
+    "Your money is in your accounts and stays there. Budgets only note what it is meant for. When you change a budget, nothing moves at the bank.",
+  "tour.plan.accounts": "In your accounts",
+  "tour.plan.budgets": "planned in budgets",
+  "tour.plan.free": "unallocated",
+  "tour.sweep.title": "What happens at month-end",
+  "tour.sweep.body":
+    "Budgets start fresh every month. What is left then counts towards “{name}”, and what you overspent is taken from there.",
+  "tour.sweep.body_none":
+    "Budgets start fresh every month. You choose where the rest counts in Settings, under “Savings & Sweeps”.",
+  "tour.sweep.bank":
+    "This too only happens in the plan. If you want the money in your savings account, you transfer it at the bank yourself.",
   "tour.balances.title": "Your money at a glance",
   "tour.balances.body":
     "The overview shows how much you have in total. Your accounts are listed below it.",
@@ -4242,6 +4468,140 @@ const en: Dict = {
   "tour.finish.body":
     "Now you know the essentials. Add more accounts and budgets in Settings whenever you need them.",
   "tour.finish.next": "Done",
+  "tour.finish.body_guides":
+    "Now you know the essentials. Next you can set up your monthly salary, so that it is booked by itself. Later is fine too: the guide waits on the overview.",
+
+  // Guides after the walkthrough (lib/guides.ts)
+  "guides.menu": "Guides",
+  "guides.title": "Your next steps",
+  "guides.intro": "Short guides you can start whenever it suits you.",
+  "guides.hide": "Hide the list",
+  "guides.start": "Start",
+  "guides.later": "Later",
+  "guides.done": "done",
+  "guides.end": "End the guide",
+  "guides.salary.start": "Set up my salary",
+  "guides.salary.title": "Set up your monthly salary",
+  "guides.salary.body": "So that your salary is booked by itself every month.",
+  "guides.salary.open.title": "A new rule",
+  "guides.salary.open.body":
+    "What repeats every month is set up once, as a rule. Click this button to begin with your salary.",
+  "guides.salary.name.title": "Name of the rule",
+  "guides.salary.name.body": "This is how you find the rule in the list again.",
+  "guides.salary.name.required": "Please enter a name first.",
+  "guides.salary.amount.title": "Type and amount",
+  "guides.salary.amount.body":
+    "A salary is income. Enter what arrives in your account, so the net salary.",
+  "guides.salary.amount.required": "Please enter an amount first.",
+  "guides.salary.variable.title": "Different every month?",
+  "guides.salary.variable.body":
+    "If your salary varies, switch this on. The app then asks you for the amount every month.",
+  "guides.salary.account.title": "Into which account?",
+  "guides.salary.account.body": "Pick the account your salary arrives in.",
+  "guides.salary.category.title": "Which budget?",
+  "guides.salary.category.body":
+    "With your income budget you see every month whether the salary has arrived.",
+  "guides.salary.description.title": "Description",
+  "guides.salary.description.body":
+    "Every booking gets this text. The placeholders below let you add the month, for example.",
+  "guides.salary.note.title": "Note and tags",
+  "guides.salary.note.body":
+    "Optional. Tags such as #salary are added to every booking, and you can filter by them.",
+  "guides.salary.interval.title": "How often?",
+  "guides.salary.interval.body":
+    "A salary is monthly. Other rules can repeat every 3 or 12 months, for example.",
+  "guides.salary.day.title": "On which day?",
+  "guides.salary.day.body":
+    "Enter the day your salary arrives. If it falls on a weekend, the app books it on the working day before.",
+  "guides.salary.period.title": "For which month?",
+  "guides.salary.period.body":
+    "Above is when the salary arrives. The reporting period is the time it is for: here the whole month. Only the day above counts for the budget, so you can leave this as it is.",
+  "guides.salary.start.title": "Starting when?",
+  "guides.salary.start.body":
+    "The app books from this date on. If this month's salary is already in your account, pick a day after it.",
+  "guides.salary.auto.title": "Book by itself?",
+  "guides.salary.auto.body":
+    "Switched on, the app books the salary on the right day by itself. Switched off, it waits under “Pending” until you confirm it.",
+  "guides.salary.preview.title": "Preview",
+  "guides.salary.preview.body": "Check here on which days the next bookings will come.",
+  "guides.salary.save.title": "Save",
+  "guides.salary.save.body": "Click “Save” and your salary is set up.",
+  "guides.salary.done.title": "Your salary is set up",
+  "guides.salary.done.body":
+    "You can set up rent, insurance and subscriptions the same way, and there is a guide for subscriptions. All rules are in Settings, under “Recurring transactions”.",
+  "guides.salary.done.next": "Done",
+  "guides.subscription.title": "Set up a subscription",
+  "guides.subscription.body":
+    "With Netflix as the example: payment day and reporting period explained.",
+  "guides.subscription.open.title": "A new rule",
+  "guides.subscription.open.body":
+    "A subscription is a rule too, just as an expense. Click this button to begin.",
+  "guides.subscription.name.title": "Which subscription?",
+  "guides.subscription.name.body":
+    "We use Netflix as the example. If you have a different one, just type its name.",
+  "guides.subscription.name.required": "Please enter a name first.",
+  "guides.subscription.amount.title": "What does it cost?",
+  "guides.subscription.amount.body":
+    "Enter what is charged per payment. The type is already set to “Expense”.",
+  "guides.subscription.amount.required": "Please enter an amount first.",
+  "guides.subscription.account.title": "How do you pay?",
+  "guides.subscription.account.body": "Pick the account or card the subscription is charged to.",
+  "guides.subscription.category.title": "Which budget?",
+  "guides.subscription.category.body":
+    "Pick the budget for your subscription. If none fits yet, leave it empty. You can add budgets in Settings.",
+  "guides.subscription.description.title": "Text with placeholders",
+  "guides.subscription.description.body":
+    "${periodFrom} and ${periodTo} are placeholders. Each booking shows there from when until when you have paid.",
+  "guides.subscription.interval.title": "How often?",
+  "guides.subscription.interval.body":
+    "Netflix is monthly. For a yearly subscription, pick 12 months.",
+  "guides.subscription.day.title": "Execution: when do you pay?",
+  "guides.subscription.day.body":
+    "On this day the money leaves, and it counts in the budget of that month. Enter the day your subscription is charged.",
+  "guides.subscription.period.title": "Reporting period: what do you pay for?",
+  "guides.subscription.period.body":
+    "If you pay on the 15th, you can watch until the 14th of the next month. That time is the reporting period. Here it begins on the payment day, and it only changes the text, not the budget.",
+  "guides.subscription.preview.title": "Preview",
+  "guides.subscription.preview.body":
+    "Here you see both side by side: the day of the booking, and in the text the time you pay for.",
+  "guides.subscription.save.title": "Save",
+  "guides.subscription.save.body": "Click “Save” and your subscription is set up.",
+  "guides.subscription.done.title": "Your subscription is set up",
+  "guides.subscription.done.body":
+    "Rent is similar: paid at the end of January, reporting period February. All rules are in Settings, under “Recurring transactions”.",
+  "guides.subscription.done.next": "Done",
+  "guides.scope.title": "Plan a holiday or a project",
+  "guides.scope.body": "A scope shows you what an event costs in total.",
+  "guides.scope.intro.title": "What is a scope?",
+  "guides.scope.intro.body":
+    "A scope collects everything a one-off event costs: a holiday, a party or a move. Hotel, food and train then stand together instead of being spread over your monthly budgets. For expenses that come every month, keep using a budget.",
+  "guides.scope.name.title": "What is it for?",
+  "guides.scope.name.body":
+    "Give your event a name, e.g. “Italy 2027”. Just trying it out? As long as nothing is booked in it, you can delete the scope again.",
+  "guides.scope.name.required": "Please enter a name first.",
+  "guides.scope.funding.title": "What pays for it?",
+  "guides.scope.funding.body":
+    "Pick the savings budget that pays for the event. It is only charged at the end, with what you really spent.",
+  "guides.scope.funding.none":
+    "This is where you pick the savings budget that pays for the event. You have none yet, so this scope only collects the expenses.",
+  "guides.scope.planned.title": "How much may it cost?",
+  "guides.scope.planned.body":
+    "Optional. The amount is a target to compare with, no money is set aside.",
+  "guides.scope.create.title": "Create",
+  "guides.scope.create.body": "Click “Create” to add the scope.",
+  "guides.scope.row.title": "The total grows here",
+  "guides.scope.row.body":
+    "On the right is what the event has cost so far, whichever month you paid in.",
+  "guides.scope.activate.title": "Activate it when it starts",
+  "guides.scope.activate.body":
+    "While the scope is active, the app suggests it for every new transaction. If one does not belong to it, choose “Skip” there. It works without activating too: pick the scope as the category when you book.",
+  "guides.scope.close.title": "Close it when everything is paid",
+  "guides.scope.close.body":
+    "If you picked a savings budget, the app then takes the whole total from it at once. Nothing changes on your accounts, that money has already left. If another bill comes later, the scope reopens by itself.",
+  "guides.scope.done.title": "Your scope is ready",
+  "guides.scope.done.body":
+    "All scopes are in Settings, under “Scopes”. While one is active, you see it at the top of every page.",
+  "guides.scope.done.next": "Done",
 };
 
 export const dicts: Record<Lang, Dict> = { de, en };

@@ -49,6 +49,8 @@ export const DEMO_USERS: DemoUser[] = [
   { key: "admin", email: "admin@demo.invalid", name: "Demo Admin", admin: true },
   { key: "lea", email: "lea@demo.invalid", name: "Lea Muster", admin: false },
   { key: "max", email: "max@demo.invalid", name: "Max Beispiel", admin: false },
+  // Owns nothing, for the first-start walkthrough.
+  { key: "new", email: "neu@demo.invalid", name: "Neu Muster", admin: false },
 ];
 
 export const userId = (key: string) => uuid(`user:${key}`);

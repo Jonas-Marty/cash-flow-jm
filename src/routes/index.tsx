@@ -43,6 +43,7 @@ import {
 } from "@/lib/finance";
 import { useFxRates, convert } from "@/lib/fx";
 import { MonthBudgetSummary } from "@/components/MonthBudgetSummary";
+import { GuidesCard } from "@/components/onboarding/GuidesCard";
 import { DashboardPrivacyProvider, PrivacyValue } from "@/components/DashboardPrivacy";
 import { useDashboardPrivacy } from "@/lib/dashboardPrivacy";
 
@@ -201,6 +202,8 @@ function DashboardContent() {
             </Button>
           </div>
         </header>
+
+        <GuidesCard />
 
         {/* Net worth */}
         <Card data-tour="balances">
