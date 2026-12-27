@@ -11,7 +11,7 @@ This was a known bug and is now fixed: the UI only confirms success if the datab
 
 ## Why does Reconcile show a difference? [#why-is-my-reconciliation-drift-not-zero]
 
-Because the app works out a different balance for that account on that day than the bank reports. Usually a booking is missing, or one has the wrong amount, date or account. On the **History** tab the red bar marks the first day the bank differs; look there. The steps are under [Checking a balance against the bank](./05-workflows.md#checking-a-balance-against-the-bank).
+Because the app works out a different balance for that account on that day than the bank reports. Usually a booking is missing, or one has the wrong amount, date or account. On the **History** tab the red bar marks the first day the bank differs; look there. The steps are under [Checking a balance against the bank](/en/workflows#checking-a-balance-against-the-bank).
 
 If *Statements* and *History* show different figures for the same day, due standing orders that are not posted yet are the reason: *Statements* counts them, *History* does not and marks them with ⚠.
 

@@ -19,6 +19,8 @@ Umbuchungen zwischen deinen Konten sind in der Tabelle markiert: statt eines Bud
 
 ## Neu (/add) [#add-add]
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-2-ausgabe-erfassen.jpg" src="/videos/clip-2-ausgabe-erfassen.mp4" aria-label="Video: Ausgabe erfassen"></video>
+
 Formular für neue Buchungen. Typ (Ausgabe / Einnahme / Übertrag), Betrag, Datum, Konto und Kategorie. Optional: Gegenpartei, Scope, Tags, Anhänge, Notizen und das *erstattungsfähig*-Flag für IOUs. Vorschläge füllen Felder automatisch.
 
 Die Karte **Auswirkung** zeigt, was Speichern verändert, bevor du speicherst: Kontosaldo, Vermögen, das Budget der Kategorie (verbleibend oder angespart) und bei einer Auslage, was dir jemand schuldet. Die Zahlen rechnet die Datenbank in einem Probelauf aus, und es erscheint nur, was sich bewegt. Fällt eine Buchung in einen abgeschlossenen Monat, bekommt dieser Monat eine eigene Zeile und darunter, eingerückt, den Restbetrag, der dadurch anders in sein Sparziel fliesst.
@@ -75,6 +77,8 @@ Die dritte Ansicht, **Zuteilungen**, listet jede Bewegung zwischen Budgets im Mo
 
 ## Auswertungen (/insights) [#insights-insights]
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-6-wohin-geht-das-geld.jpg" src="/videos/clip-6-wohin-geht-das-geld.mp4" aria-label="Video: Wohin geht das Geld?"></video>
+
 Vier Tabs:
 - **Übersicht** — Summen und Netto für den Zeitraum.
 - **Aufschlüsselung** — Ausgaben nach Kategorie / Gruppe.
@@ -113,7 +117,7 @@ Hier prüfst du, ob die App für ein Konto denselben Saldo kennt wie deine Bank.
 - Ein Tipp auf einen Tag zeigt seine Buchungen. Jede öffnet das Buchungsformular, und nach dem Speichern bist du wieder hier.
 - Es zählen nur **gebuchte** Buchungen, wie bei den Kontosalden. Offene Bestätigungen (unter *Offen*) und fällige Daueraufträge stehen mit ⚠ an ihrem Tag. Zeigst du auf das ⚠ (auf dem Handy: antippen), siehst du alle bis zu diesem Tag nicht verbuchten Posten, den Saldo verbucht und den **Saldo inkl. nicht verbucht**.
 
-Wie du damit einen Fehler findest, steht unter [Kontostand mit der Bank abgleichen](./05-workflows.md#checking-a-balance-against-the-bank).
+Wie du damit einen Fehler findest, steht unter [Kontostand mit der Bank abgleichen](/workflows#checking-a-balance-against-the-bank).
 
 ## Scopes (/scopes) [#scopes-scopes]
 
@@ -121,7 +125,7 @@ Anlegen, bearbeiten und wechseln von Scopes (Reisen, Projekte, gemeinsame Hausha
 
 ## Fremdwährungen (/currencies) [#foreign-currencies-currencies]
 
-Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Währung als deine Hauptwährung hat. Oben steht pro Konto, was darauf liegt, was es dich in der Hauptwährung gekostet hat, was es heute wert ist und der Durchschnittskurs. Den Wert eines Anfangssaldos kannst du hier jederzeit ändern. Was der gespeicherte Wert bedeutet, steht unter [Fremdwährungen](./02-concepts.md#foreign-currencies).
+Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Währung als deine Hauptwährung hat. Oben steht pro Konto, was darauf liegt, was es dich in der Hauptwährung gekostet hat, was es heute wert ist und der Durchschnittskurs. Den Wert eines Anfangssaldos kannst du hier jederzeit ändern. Was der gespeicherte Wert bedeutet, steht unter [Fremdwährungen](/concepts#foreign-currencies).
 
 **Bisherige Buchungen umrechnen:** Buchungen aus der Zeit, bevor die App Werte speicherte, zählen 1:1, bis du sie hier prüfst; Übersicht, Budgets und Scopes weisen dich darauf hin. Dasselbe gilt für ein neues Konto mit Anfangssaldo. Die Seite schlägt für jede Buchung einen Wert vor und zeigt unter **Das ändert sich** die alten und neuen Stände deiner Budgets und Scopes. Du kannst Werte überschreiben. Erst **Übernehmen** ändert etwas. Abgeschlossene Scopes bleiben abgeschlossen; die Differenz geht an ihre Finanzierungs-Kategorie.
 

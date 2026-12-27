@@ -39,6 +39,8 @@ Bündelt verwandte Kategorien (z. B. *Essen* enthält Lebensmittel, Restaurant, 
 
 ## Umschlag / Budget [#envelope-budget]
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-3-budgets-lesen.jpg" src="/videos/clip-3-budgets-lesen.mp4" aria-label="Video: Budgets lesen und umschichten"></video>
+
 Der monatliche Betrag, den du in einer Kategorie ausgeben willst. Die Budget-Seite zeigt den verbleibenden Stand pro Umschlag.
 
 Jeder Monat hat seinen eigenen Betrag. Ein neuer Monat übernimmt den Betrag des Vormonats, und du kannst **jeden Monat ändern — auch vergangene**. Beim Ändern wählst du, ob nur dieser Monat gilt oder dieser Monat und alle folgenden.
@@ -70,7 +72,7 @@ So entsteht der Wert:
 - **Geld gewechselt oder abgehoben** (Übertrag aus der Hauptwährung): was du dafür bezahlt hast.
 - **Ausgegeben:** zum Durchschnittskurs des Geldes auf dem Konto. Die Buchung, die das Konto leert, nimmt den ganzen restlichen Wert mit.
 - **Eingenommen:** zum Kurs des Tages. Zahlt die Einnahme eine Ausgabe zurück, etwa eine Kaution, gilt der Kurs dieser Ausgabe, und beides hebt sich genau auf.
-- **Anfangssaldo:** zum Kurs des Tages, an dem das Konto beginnt. Den Wert kannst du unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies) anpassen.
+- **Anfangssaldo:** zum Kurs des Tages, an dem das Konto beginnt. Den Wert kannst du unter [Fremdwährungen](/screens#foreign-currencies-currencies) anpassen.
 
 Das Formular zeigt den Wert unter dem Konto. Bei einer aufgeteilten Buchung gilt er für alle Positionen zusammen. Weisst du es genauer, überschreibst du ihn, und die App verteilt ihn bei einer Aufteilung nach Betrag; **Automatisch** stellt ihn zurück.
 
@@ -79,18 +81,20 @@ Das Formular zeigt den Wert unter dem Konto. Bei einer aufgeteilten Buchung gilt
 **Was passiert, wenn sich der Kurs ändert?** Budgets zählen, was dich deine Euro gekostet haben. Das Nettovermögen auf der Übersicht zeigt, was sie heute wert sind. Angenommen, du hast noch 60 EUR, gekauft zu 0.94, also für 56.40 CHF, und der Euro fällt auf 0.90:
 
 - **Budgets, Scopes und bisherige Buchungen** ändern sich nicht. Die 60 EUR zählen weiter als 56.40 CHF.
-- **Das Nettovermögen** zählt sie noch mit 54.00 CHF. Der Unterschied steht unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies).
+- **Das Nettovermögen** zählt sie noch mit 54.00 CHF. Der Unterschied steht unter [Fremdwährungen](/screens#foreign-currencies-currencies).
 - **Gibst du sie aus,** zählt das als 56.40 CHF.
 - **Wechselst du sie zurück** und bekommst 54.00 CHF, sinkt *Nicht zugeordnet* um 2.40 CHF. Deine Budgets bleiben gleich.
 - **Hebst du weitere Euro ab,** ändert sich nur der Durchschnittskurs für spätere Ausgaben.
 
 ## IOU / erstattungsfähig [#iou-reimbursable]
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-4-essen-teilen.jpg" src="/videos/clip-4-essen-teilen.mp4" aria-label="Video: Essen teilen"></video>
+
 Eine Buchung, die markiert wurde, weil dir jemand Geld schuldet (oder umgekehrt). Offene IOUs bleiben sichtbar, bis du sie schliesst — durch Rückzahlungen, bis der Betrag gedeckt ist, durch Abschreiben, oder durch Stornieren.
 
 **Beispiel:** Du zahlst 120 CHF für ein Team-Abendessen mit deiner Kreditkarte; dein Kollege schuldet dir die Hälfte. Du buchst die Ausgabe als 120 CHF, aktivierst **Erstattungsfähig** und gibst *Kollegin Anna* als Gegenpartei an. Die vollen 120 belasten deinen *Restaurant*-Umschlag, aber eine offene IOU über 60 erscheint auf der Übersicht. Wenn Anna dir via TWINT zurückzahlt, erfasst du die Rückzahlung — die IOU schließt sich und dein *Restaurant*-Umschlag wird um 60 wieder aufgestockt.
 
-Du musst eine Ausgabe nicht vorher markieren: Beim Erfassen einer Einnahme kannst du unter **Zahlt Ausgaben zurück** jede Ausgabe wählen, die sie begleicht; sie wird dann zur IOU. Siehe [Gemeinsame Ausgabe und Rückzahlung](./05-workflows.md#shared-expense-and-getting-repaid).
+Du musst eine Ausgabe nicht vorher markieren: Beim Erfassen einer Einnahme kannst du unter **Zahlt Ausgaben zurück** jede Ausgabe wählen, die sie begleicht; sie wird dann zur IOU. Siehe [Gemeinsame Ausgabe und Rückzahlung](/workflows#shared-expense-and-getting-repaid).
 
 ## Offene Buchung [#pending-transaction]
 

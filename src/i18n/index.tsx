@@ -2092,7 +2092,7 @@ const de: Dict = {
   "start.next": "Weiter",
   "start.accounts.title": "Willkommen! Wo liegt dein Geld?",
   "start.accounts.intro":
-    "Trage dein Konto und den heutigen Saldo ein. Mehr als eines geht auch. Weitere Konten kannst du später in den Einstellungen anlegen.",
+    "Trage dein Konto und den heutigen Saldo ein, am besten auf den Rappen genau aus dem E-Banking. Dann kannst du deine Buchungen später mit dem Kontoauszug vergleichen. Mehr als ein Konto geht auch, weitere kannst du später in den Einstellungen anlegen.",
   "start.accounts.existing": "Deine Konten",
   "start.accounts.name": "Name",
   "start.accounts.name_placeholder": "z. B. Lohnkonto",
@@ -2172,7 +2172,7 @@ const de: Dict = {
     "Hier siehst du für jedes Budget, wie viel du diesen Monat noch ausgeben kannst.",
   "tour.plan.title": "Budgets sind ein Plan",
   "tour.plan.body":
-    "Dein Geld liegt auf deinen Konten und bleibt dort. Budgets halten nur fest, wofür es gedacht ist. Änderst du ein Budget, bewegt sich auf der Bank nichts.",
+    "Konten zeigen, wo dein Geld liegt. Budgets sagen, wofür es gedacht ist. Beides ist dasselbe Geld, zweimal betrachtet. Darum ist es egal, auf welchem Konto es liegt: Cashflow weiss, wofür du es brauchst. Änderst du ein Budget, bewegt sich auf der Bank nichts.",
   "tour.plan.accounts": "Auf deinen Konten",
   "tour.plan.budgets": "in Budgets verplant",
   "tour.plan.free": "nicht zugeordnet",
@@ -2203,6 +2203,7 @@ const de: Dict = {
   "guides.menu": "Anleitungen",
   "guides.title": "Deine nächsten Schritte",
   "guides.intro": "Kurze Anleitungen, die du starten kannst, wann es dir passt.",
+  "guides.videos": "Lieber zuschauen? Kurze Videos in der Hilfe",
   "guides.hide": "Liste ausblenden",
   "guides.start": "Starten",
   "guides.later": "Später",
@@ -2231,7 +2232,7 @@ const de: Dict = {
     "Mit deinem Einkommensbudget siehst du jeden Monat, ob der Lohn schon da ist.",
   "guides.salary.description.title": "Beschreibung",
   "guides.salary.description.body":
-    "Dieser Text steht später bei jeder Buchung. Über die Platzhalter darunter kannst du zum Beispiel den Monat einsetzen.",
+    "Dieser Text steht später bei jeder Buchung. Der Platzhalter ${date:MMMM yyyy} wird jedes Mal durch den Monat ersetzt, zum Beispiel «Dezember 2026». Weitere Platzhalter findest du darunter.",
   "guides.salary.note.title": "Notiz und Tags",
   "guides.salary.note.body":
     "Freiwillig. Tags wie #lohn stehen dann bei jeder Buchung, und du kannst danach filtern.",
@@ -4374,7 +4375,7 @@ const en: Dict = {
   "start.next": "Next",
   "start.accounts.title": "Welcome! Where is your money?",
   "start.accounts.intro":
-    "Enter your account and today's balance. You can add more than one. More accounts can be added later in Settings.",
+    "Enter your account and today's balance, ideally the exact amount from your e-banking. Then you can check your bookings against the bank statement later. You can add more than one account, and more later in Settings.",
   "start.accounts.existing": "Your accounts",
   "start.accounts.name": "Name",
   "start.accounts.name_placeholder": "e.g. Salary account",
@@ -4452,7 +4453,7 @@ const en: Dict = {
   "tour.left.body": "For each budget you can see how much you can still spend this month.",
   "tour.plan.title": "Budgets are a plan",
   "tour.plan.body":
-    "Your money is in your accounts and stays there. Budgets only note what it is meant for. When you change a budget, nothing moves at the bank.",
+    "Accounts show where your money is. Budgets say what it is meant for. It is the same money, seen in two ways. So it doesn't matter which account it sits in: Cashflow knows what you need it for. When you change a budget, nothing moves at the bank.",
   "tour.plan.accounts": "In your accounts",
   "tour.plan.budgets": "planned in budgets",
   "tour.plan.free": "unallocated",
@@ -4483,6 +4484,7 @@ const en: Dict = {
   "guides.menu": "Guides",
   "guides.title": "Your next steps",
   "guides.intro": "Short guides you can start whenever it suits you.",
+  "guides.videos": "Rather watch? Short videos in the help (German)",
   "guides.hide": "Hide the list",
   "guides.start": "Start",
   "guides.later": "Later",
@@ -4511,7 +4513,7 @@ const en: Dict = {
     "With your income budget you see every month whether the salary has arrived.",
   "guides.salary.description.title": "Description",
   "guides.salary.description.body":
-    "Every booking gets this text. The placeholders below let you add the month, for example.",
+    "Every booking gets this text. The placeholder ${date:MMMM yyyy} is replaced by the month each time, for example “December 2026”. You find more placeholders below.",
   "guides.salary.note.title": "Note and tags",
   "guides.salary.note.body":
     "Optional. Tags such as #salary are added to every booking, and you can filter by them.",

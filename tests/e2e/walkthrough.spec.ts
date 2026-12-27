@@ -219,6 +219,7 @@ for (const [device, viewport] of [
     expect(saved("recurring_rules")).toMatchObject([
       {
         name: "Salary",
+        description: "Salary ${date:MMMM yyyy}",
         type: "income",
         amount: 6000,
         execution_day_rule: "LastDay",

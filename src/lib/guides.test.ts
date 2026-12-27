@@ -56,6 +56,7 @@ describe("salary guide", () => {
     });
     expect(draft).toMatchObject({
       name: "Lohn",
+      description: "Lohn ${date:MMMM yyyy}",
       type: "income",
       amount: "6000.00",
       category_id: "pay",

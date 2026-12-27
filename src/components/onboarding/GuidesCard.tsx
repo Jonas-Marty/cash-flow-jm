@@ -3,11 +3,12 @@ import { useGuides } from "@/components/onboarding/useGuides";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/i18n";
+import { helpUrl } from "@/lib/helpUrl";
 import { cn } from "@/lib/utils";
 
 /** The guides as a to-do list on the overview, to start whenever it suits. */
 export function GuidesCard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { items, visible, start, hide } = useGuides();
   if (!visible) return null;
   return (
@@ -63,6 +64,14 @@ export function GuidesCard() {
             </li>
           ))}
         </ul>
+        <a
+          href={helpUrl(lang, "videos")}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-block text-sm text-primary underline underline-offset-2"
+        >
+          {t("guides.videos")}
+        </a>
       </CardContent>
     </Card>
   );
