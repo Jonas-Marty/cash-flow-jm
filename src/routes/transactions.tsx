@@ -87,6 +87,7 @@ import {
   fetchTransactionLinkMembers,
   attachTransactionsToLink,
   createTransactionLink,
+  linkConvertedTotal,
   linkTotals,
 } from "@/lib/links";
 import { TransactionLinkSheet } from "@/components/TransactionLinkSheet";
@@ -253,9 +254,14 @@ function TransactionsPage() {
       membersByLink.set(m.link_id, arr);
     }
     const fallback = settingsQ.data?.currency_symbol ?? "CHF";
+    const main = settingsQ.data?.currency_code ?? "CHF";
     for (const [linkId, members] of membersByLink) {
       const link = linkById.get(linkId);
       if (!link) continue;
+      const sum = linkConvertedTotal(
+        members,
+        (id) => (accountById.get(id)?.currency_code ?? main) !== main,
+      );
       const summary: LinkSummary = {
         id: link.id,
         title: link.title,
@@ -263,6 +269,7 @@ function TransactionsPage() {
         note: link.note,
         count: members.length,
         totals: linkTotals(members, (id) => accountById.get(id)?.currency_symbol ?? fallback),
+        converted: typeof sum === "number" ? { code: main, symbol: fallback, sum } : null,
       };
       for (const tx of members) out.set(tx.id, summary);
     }
