@@ -107,6 +107,15 @@ export function monthVerdict(t: MonthBudgetTotals): BalanceVerdict {
   return "over";
 }
 
+/**
+ * Whether the month has any income, planned or booked, to compare its spending
+ * with. The month someone starts in has none: that salary is part of the
+ * opening balance, and every expense would look like overspending.
+ */
+export function hasIncome(t: Pick<MonthBudgetTotals, "incomeAllocated" | "incomeProjected">) {
+  return Math.abs(t.incomeAllocated) >= 0.005 || Math.abs(t.incomeProjected) >= 0.005;
+}
+
 export interface PlanTotals {
   income: number;
   expense: number;

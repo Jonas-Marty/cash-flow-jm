@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StackedBudgetBar } from "@/components/StackedBudgetBar";
 import { PrivacyValue } from "@/components/DashboardPrivacy";
+import { hasIncome } from "@/lib/budgetSummary";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { fmtMoney } from "@/lib/finance";
@@ -92,6 +93,10 @@ export function BudgetOverview({
   const money = (n: number) => fmtMoney(n, symbol);
   const num = (n: number) => fmtMoney(Math.abs(n), "").trim();
   const m = summary.monthly;
+  const comparable = hasIncome({
+    incomeAllocated: summary.income.target,
+    incomeProjected: summary.income.received,
+  });
 
   const groupLabel = (g: OverviewGroup) => g.name ?? tr("env.group.expense");
 
@@ -155,7 +160,7 @@ export function BudgetOverview({
             </span>
           </PrivacyValue>
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-dashed pt-1.5 text-xs text-muted-foreground">
-            {Math.abs(plannedNet) >= EPS ? (
+            {Math.abs(plannedNet) >= EPS && comparable ? (
               <PrivacyValue>
                 {plannedNet > 0
                   ? tr("env.ov.plan_gap_under", { x: money(plannedNet) })
@@ -299,7 +304,16 @@ export function BudgetOverview({
                 {g.rows.map((r) => {
                   const isOpen = open.has(r.id);
                   return (
-                    <li key={r.id} data-tour={r.type === "spend" ? "budget-row" : undefined}>
+                    <li
+                      key={r.id}
+                      data-tour={
+                        r.type === "spend"
+                          ? "budget-row"
+                          : r.type === "savings"
+                            ? "savings-row"
+                            : undefined
+                      }
+                    >
                       <RowLine
                         row={r}
                         open={isOpen}

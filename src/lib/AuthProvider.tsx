@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { Session } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthContext, JUST_SIGNED_IN_KEY, type AuthCtx } from "@/lib/auth";
 
@@ -7,11 +8,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = React.useState<Session | null>(null);
   const [loading, setLoading] = React.useState(true);
 
+  const qc = useQueryClient();
+
   React.useEffect(() => {
+    /** Whose data the query cache holds. */
+    let cacheOwner: string | null = null;
     let lastUserId: string | null = null;
     let hadSession = false;
     // Set listener BEFORE getSession (per Supabase guidance)
     const { data: sub } = supabase.auth.onAuthStateChange((evt, s) => {
+      // Query keys do not name the user, so what the last one loaded must be gone
+      // before the next one's screens render.
+      const owner = s?.user?.id ?? null;
+      if (cacheOwner && owner !== cacheOwner) qc.clear();
+      cacheOwner = owner;
       setSession(s);
       // Best-effort audit logging for auth events.
       // Defer the network call so we don't block the auth state update.
@@ -58,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [qc]);
 
   const signOut = React.useCallback(async () => {
     await supabase.auth.signOut();
