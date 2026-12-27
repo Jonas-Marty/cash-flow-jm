@@ -39,6 +39,8 @@ Bündelt verwandte Kategorien (z. B. *Essen* enthält Lebensmittel, Restaurant, 
 
 ## Umschlag / Budget [#envelope-budget]
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-3-budgets-lesen.jpg" src="/videos/clip-3-budgets-lesen.mp4" aria-label="Video: Budgets lesen und umschichten"></video>
+
 Der monatliche Betrag, den du in einer Kategorie ausgeben willst. Die Budget-Seite zeigt den verbleibenden Stand pro Umschlag.
 
 Jeder Monat hat seinen eigenen Betrag. Ein neuer Monat übernimmt den Betrag des Vormonats, und du kannst **jeden Monat ändern — auch vergangene**. Beim Ändern wählst du, ob nur dieser Monat gilt oder dieser Monat und alle folgenden.
@@ -70,7 +72,7 @@ So entsteht der Wert:
 - **Geld gewechselt oder abgehoben** (Übertrag aus der Hauptwährung): was du dafür bezahlt hast.
 - **Ausgegeben:** zum Durchschnittskurs des Geldes auf dem Konto. Die Buchung, die das Konto leert, nimmt den ganzen restlichen Wert mit.
 - **Eingenommen:** zum Kurs des Tages. Zahlt die Einnahme eine Ausgabe zurück, etwa eine Kaution, gilt der Kurs dieser Ausgabe, und beides hebt sich genau auf.
-- **Anfangssaldo:** zum Kurs des Tages, an dem das Konto beginnt. Den Wert kannst du unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies) anpassen.
+- **Anfangssaldo:** zum Kurs des Tages, an dem das Konto beginnt. Den Wert kannst du unter [Fremdwährungen](/screens#foreign-currencies-currencies) anpassen.
 
 Das Formular zeigt den Wert unter dem Konto. Bei einer aufgeteilten Buchung gilt er für alle Positionen zusammen. Weisst du es genauer, überschreibst du ihn, und die App verteilt ihn bei einer Aufteilung nach Betrag; **Automatisch** stellt ihn zurück.
 
@@ -79,18 +81,20 @@ Das Formular zeigt den Wert unter dem Konto. Bei einer aufgeteilten Buchung gilt
 **Was passiert, wenn sich der Kurs ändert?** Budgets zählen, was dich deine Euro gekostet haben. Das Nettovermögen auf der Übersicht zeigt, was sie heute wert sind. Angenommen, du hast noch 60 EUR, gekauft zu 0.94, also für 56.40 CHF, und der Euro fällt auf 0.90:
 
 - **Budgets, Scopes und bisherige Buchungen** ändern sich nicht. Die 60 EUR zählen weiter als 56.40 CHF.
-- **Das Nettovermögen** zählt sie noch mit 54.00 CHF. Der Unterschied steht unter [Fremdwährungen](./03-screens.md#foreign-currencies-currencies).
+- **Das Nettovermögen** zählt sie noch mit 54.00 CHF. Der Unterschied steht unter [Fremdwährungen](/screens#foreign-currencies-currencies).
 - **Gibst du sie aus,** zählt das als 56.40 CHF.
 - **Wechselst du sie zurück** und bekommst 54.00 CHF, sinkt *Nicht zugeordnet* um 2.40 CHF. Deine Budgets bleiben gleich.
 - **Hebst du weitere Euro ab,** ändert sich nur der Durchschnittskurs für spätere Ausgaben.
 
 ## IOU / erstattungsfähig [#iou-reimbursable]
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-4-essen-teilen.jpg" src="/videos/clip-4-essen-teilen.mp4" aria-label="Video: Essen teilen"></video>
+
 Eine Buchung, die markiert wurde, weil dir jemand Geld schuldet (oder umgekehrt). Offene IOUs bleiben sichtbar, bis du sie schliesst — durch Rückzahlungen, bis der Betrag gedeckt ist, durch Abschreiben, oder durch Stornieren.
 
 **Beispiel:** Du zahlst 120 CHF für ein Team-Abendessen mit deiner Kreditkarte; dein Kollege schuldet dir die Hälfte. Du buchst die Ausgabe als 120 CHF, aktivierst **Erstattungsfähig** und gibst *Kollegin Anna* als Gegenpartei an. Die vollen 120 belasten deinen *Restaurant*-Umschlag, aber eine offene IOU über 60 erscheint auf der Übersicht. Wenn Anna dir via TWINT zurückzahlt, erfasst du die Rückzahlung — die IOU schließt sich und dein *Restaurant*-Umschlag wird um 60 wieder aufgestockt.
 
-Du musst eine Ausgabe nicht vorher markieren: Beim Erfassen einer Einnahme kannst du unter **Zahlt Ausgaben zurück** jede Ausgabe wählen, die sie begleicht; sie wird dann zur IOU. Siehe [Gemeinsame Ausgabe und Rückzahlung](./05-workflows.md#shared-expense-and-getting-repaid).
+Du musst eine Ausgabe nicht vorher markieren: Beim Erfassen einer Einnahme kannst du unter **Zahlt Ausgaben zurück** jede Ausgabe wählen, die sie begleicht; sie wird dann zur IOU. Siehe [Gemeinsame Ausgabe und Rückzahlung](/workflows#shared-expense-and-getting-repaid).
 
 ## Offene Buchung [#pending-transaction]
 
@@ -106,11 +110,13 @@ Eine Vorlage, die Buchungen nach Zeitplan erzeugt (Miete, Gehalt, Abos). Einzeln
 
 **Wie der Zeitplan gebildet wird (v2-Engine):**
 - **Intervall** ist eine ganze Monatszahl (1 = monatlich, 3 = quartalsweise, 12 = jährlich). Kein Wochen-Takt.
-- **Ausführung** und **Berichtsperiode** werden *unabhängig* konfiguriert, jeweils mit eigener Tagesregel (`FixedDay N`, `LastDay`, `FirstDay`). Beispiel: am letzten Werktag ausführen, aber für den 1.–31. berichten.
+- **Ausführung** ist der Tag, an dem das Geld fliesst. Er zählt für Konto und Budget. Die **Berichtsperiode** ist die Zeit, für die du bezahlst. Sie erscheint nur im Text der Buchung, über `${periodFrom}` und `${periodTo}`. Beispiel Netflix: bezahlt am 15. Januar, Berichtsperiode 15. Januar bis 14. Februar.
+- Beide werden *unabhängig* konfiguriert, jeweils mit eigener Tagesregel (`FixedDay N`, `LastDay`, `FirstDay`). Beispiel: am letzten Werktag ausführen, aber für den 1.–31. berichten.
 - **Wochenend-Anpassung** (`None` / `PreviousBusinessDay` / `NextBusinessDay`) verschiebt nur das *Ausführungsdatum*; die Berichtsperiode bleibt am ursprünglichen Fälligkeitstag verankert.
 - **Erste abgerechnete Periode** legt fest, welche Monate die erste Zahlung abrechnet, gezählt in Monaten ab dem Startmonat (bis drei Jahre in beide Richtungen). Jede weitere Zahlung rückt um das Intervall weiter. So kann eine Zahlung eine vergangene oder zukünftige Periode abrechnen: MwSt-Abrechnung im April für Q1, eine Quartalsrechnung für Juli–September, bezahlt am 4. November, oder eine Prämie, im Dezember für das nächste Jahr in Rechnung gestellt.
 - Beschreibung und Notiz unterstützen die Tokens `${date}`, `${dueDate}`, `${periodFrom}`, `${periodTo}`, `${runNumber}`, mit Datumsformatierern wie `dd.MM.yyyy`, `MMMM`, `Q` (Quartal), `S` (Halbjahr), `T` (Trimester), `ww` (ISO-Woche). Ältere Tokens (`${periodLabel}`, `${today}`, `${year}`, …) werden nicht mehr unterstützt — der Editor warnt, wenn eine gespeicherte Vorlage sie noch verwendet.
 - **Ändert sich der Takt** — etwa wenn ein Abo von monatlich auf jährlich wechselt — setzt du die alte Regel auf ein Enddatum und legst mit **Regel duplizieren** eine Kopie mit den neuen Daten an. Die Kopie übernimmt Betrag, Konto, Kategorie und Aufteilungen, startet aber heute und ohne Enddatum. Die alte Regel behält ihre gebuchten Vorkommen, damit vergangene Monate weiterhin nach dem Zeitplan erklärt werden, der damals galt.
+- **Beendet** ist eine Regel mit Enddatum, sobald nichts mehr zu buchen ist: Der letzte Eintrag ist gebucht oder übersprungen, auch wenn das Enddatum noch nicht erreicht ist. Solange ein Eintrag offen ist, bleibt sie unter *Aktiv*, auch nach dem Enddatum. Löschst du die letzte Buchung oder setzt ein späteres Enddatum, wird sie wieder aktiv. Regeln ohne Enddatum enden nie von selbst.
 
 ## Abgleich [#reconciliation]
 

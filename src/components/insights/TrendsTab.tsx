@@ -110,26 +110,27 @@ export function TrendsTab({ from, to, symbol }: { from: string; to: string; symb
                     formatter={(v: number) => fmtMoney(v, symbol)}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  {series === "income_expense" && (
-                    <>
-                      <Line
-                        type="monotone"
-                        dataKey="income"
-                        stroke="var(--chart-2)"
-                        strokeWidth={2}
-                        dot={false}
-                        name={t("insights.kpi.income")}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="expense"
-                        stroke="var(--chart-1)"
-                        strokeWidth={2}
-                        dot={false}
-                        name={t("insights.kpi.expense")}
-                      />
-                    </>
-                  )}
+                  {/* An array, not a fragment: recharts 2 does not look into React 19 fragments. */}
+                  {series === "income_expense" && [
+                    <Line
+                      key="income"
+                      type="monotone"
+                      dataKey="income"
+                      stroke="var(--chart-2)"
+                      strokeWidth={2}
+                      dot={false}
+                      name={t("insights.kpi.income")}
+                    />,
+                    <Line
+                      key="expense"
+                      type="monotone"
+                      dataKey="expense"
+                      stroke="var(--chart-1)"
+                      strokeWidth={2}
+                      dot={false}
+                      name={t("insights.kpi.expense")}
+                    />,
+                  ]}
                   {series === "net" && (
                     <Line
                       type="monotone"
@@ -165,26 +166,26 @@ export function TrendsTab({ from, to, symbol }: { from: string; to: string; symb
                     formatter={(v: number) => fmtMoney(v, symbol)}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  {series === "income_expense" && (
-                    <>
-                      <Area
-                        type="monotone"
-                        dataKey="income"
-                        stroke="var(--chart-2)"
-                        fill="var(--chart-2)"
-                        fillOpacity={0.3}
-                        name={t("insights.kpi.income")}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="expense"
-                        stroke="var(--chart-1)"
-                        fill="var(--chart-1)"
-                        fillOpacity={0.3}
-                        name={t("insights.kpi.expense")}
-                      />
-                    </>
-                  )}
+                  {series === "income_expense" && [
+                    <Area
+                      key="income"
+                      type="monotone"
+                      dataKey="income"
+                      stroke="var(--chart-2)"
+                      fill="var(--chart-2)"
+                      fillOpacity={0.3}
+                      name={t("insights.kpi.income")}
+                    />,
+                    <Area
+                      key="expense"
+                      type="monotone"
+                      dataKey="expense"
+                      stroke="var(--chart-1)"
+                      fill="var(--chart-1)"
+                      fillOpacity={0.3}
+                      name={t("insights.kpi.expense")}
+                    />,
+                  ]}
                   {series === "net" && (
                     <Area
                       type="monotone"

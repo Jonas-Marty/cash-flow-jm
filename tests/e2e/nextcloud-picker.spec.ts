@@ -76,6 +76,15 @@ async function openPicker(page: Page) {
   return { dialog, ...nc };
 }
 
+const sortOrder = (page: Page) =>
+  page.getByRole("dialog").getByRole("combobox", { name: "Sort order" });
+
+async function sortBy(page: Page, order: string) {
+  await sortOrder(page).click();
+  await page.getByRole("option", { name: order }).click();
+  await expect(sortOrder(page)).toHaveText(order);
+}
+
 const fileNames = async (page: Page) =>
   (await page.getByRole("dialog").locator("li").allInnerTexts()).map((t) => t.split("\n")[0]);
 
@@ -94,22 +103,22 @@ test("wraps a long file name instead of cutting off its end", async ({ page }) =
 });
 
 test("sorts a folder by name, flips to A to Z, and forgets it on close", async ({ page }) => {
-  const { dialog } = await openPicker(page);
+  await openPicker(page);
   // Z to A: date-prefixed names come newest first. Folders stay on top.
   expect(await fileNames(page)).toEqual(["Scans", "Rechnung alt.pdf", "Quittung Migros.jpg", LONG]);
-  await dialog.getByRole("button", { name: "Name Z–A" }).click();
+  await sortBy(page, "Name A–Z");
   expect(await fileNames(page)).toEqual(["Scans", LONG, "Quittung Migros.jpg", "Rechnung alt.pdf"]);
 
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Attach file" }).click();
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Name Z–A" })).toBeVisible();
+  await expect(sortOrder(page)).toHaveText("Name Z–A");
 });
 
 test("asks the server for the first names, not the last ones reversed", async ({ page }) => {
   const { dialog, searches } = await openPicker(page);
   await dialog.getByPlaceholder("Search all of Nextcloud…").fill("rechnung");
   await expect.poll(() => searches.length).toBeGreaterThan(0);
-  await dialog.getByRole("button", { name: "Name Z–A" }).click();
+  await sortBy(page, "Name A–Z");
   await expect.poll(() => searches.some((b) => b.includes('"asc"'))).toBe(true);
   await expect(dialog.locator("li").first()).toContainText(LONG);
 });

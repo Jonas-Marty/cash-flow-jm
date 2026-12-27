@@ -50,6 +50,8 @@ export interface LinkSummary {
   count: number;
   /** Signed total per currency symbol (transfers excluded). */
   totals: [string, number][];
+  /** All of it in the main currency; null when there is nothing to show. */
+  converted: { code: string; symbol: string; sum: number } | null;
 }
 
 export interface StatementRef {
@@ -300,6 +302,21 @@ export function LinkMarker({
                 {fmtMoney(sum, sym)}
               </span>
             ))}
+          </div>
+        )}
+        {link.converted && (
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-muted-foreground">
+              {tr("links.totals.converted", { cur: link.converted.code })}
+            </span>
+            <span
+              className={cn(
+                "font-medium tabular-nums",
+                link.converted.sum < 0 ? "text-destructive" : "text-success",
+              )}
+            >
+              {fmtMoney(link.converted.sum, link.converted.symbol)}
+            </span>
           </div>
         )}
         {link.note && (

@@ -34,6 +34,8 @@ const pendingRow = {
   location_label: LONG_LABEL,
   location_source: "search",
   location_accuracy_m: null,
+  // NOT NULL in the database, so the page reads it without a guard.
+  suggested_tags: [],
 };
 
 /** A past transaction with a place, which is what feeds the "earlier location" list. */

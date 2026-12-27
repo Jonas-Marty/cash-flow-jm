@@ -1,5 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
-import { fetchCategories, fetchCategoryGroups, type AccountType } from "@/lib/finance";
+import {
+  fetchCategories,
+  fetchCategoryMonthRows,
+  fetchCategoryGroups,
+  monthKey,
+  setCategoryBudget,
+  type AccountType,
+  type Category,
+} from "@/lib/finance";
 
 /**
  * The first-start walkthrough.
@@ -27,25 +35,36 @@ export function resolveStep(
   return ONBOARDING_STEPS.find((s) => s === stored) ?? "done";
 }
 
-export interface TourHint {
-  /** The page the hint belongs to. */
-  path: "/" | "/add" | "/envelopes";
+export interface Hint {
   /** `data-tour` value of the element it points at; null for a card in the middle. */
   target: string | null;
-  /** Its texts are `tour.<key>.title` and `tour.<key>.body`. */
+  /** Its texts are `<group>.<key>.title` and `.body`; the walkthrough's group is `tour`. */
   key: string;
+  /** The field inside the target has to be filled in before "Next" works. */
+  required?: boolean;
+}
+
+export interface TourHint extends Hint {
+  /** The page the hint belongs to. */
+  path: "/" | "/add" | "/envelopes";
 }
 
 export const TOUR_HINTS: Record<"expense" | "review", TourHint[]> = {
   expense: [
     { path: "/", target: "add", key: "open_add" },
-    { path: "/add", target: "amount", key: "amount" },
+    { path: "/add", target: "amount", key: "amount", required: true },
     { path: "/add", target: "account", key: "account" },
     { path: "/add", target: "category", key: "category" },
+    { path: "/add", target: "description", key: "description", required: true },
+    { path: "/add", target: "note", key: "note" },
+    { path: "/add", target: "date", key: "date" },
+    { path: "/add", target: "impact", key: "impact" },
     { path: "/add", target: "save", key: "save" },
   ],
   review: [
     { path: "/envelopes", target: "budget-row", key: "left" },
+    { path: "/envelopes", target: "unallocated", key: "plan" },
+    { path: "/envelopes", target: "savings-row", key: "sweep" },
     { path: "/", target: "balances", key: "balances" },
     { path: "/", target: "add", key: "add" },
     { path: "/", target: "help", key: "help" },
@@ -82,6 +101,21 @@ export function openingFor(type: AccountType, amount: number): number {
   return type === "liability" ? 0 - Math.abs(amount) : amount;
 }
 
+/**
+ * Sets the currency budgets and totals are kept in. Only for someone who has
+ * nothing yet: amounts that exist already are not converted.
+ */
+export async function setMainCurrency(
+  settingsId: string,
+  currency: { code: string; symbol: string },
+): Promise<void> {
+  const { error } = await supabase
+    .from("settings")
+    .update({ currency_code: currency.code, currency_symbol: currency.symbol })
+    .eq("id", settingsId);
+  if (error) throw error;
+}
+
 export async function createAccount(input: {
   name: string;
   type: AccountType;
@@ -98,16 +132,19 @@ export async function createAccount(input: {
   if (error) throw error;
 }
 
+export type BudgetKind = "income" | "expense" | "savings";
+
 /**
- * Creates a monthly budget of the given kind. Only a budget inside an income
- * group counts as income, so the group is created along with it when missing.
+ * Creates a monthly budget of the given kind and returns its id. Only a budget
+ * inside an income group counts as income, so the group is created along with
+ * it when missing. A savings budget keeps its balance from month to month.
  */
 export async function createMonthlyBudget(input: {
-  kind: "income" | "expense";
+  kind: BudgetKind;
   name: string;
   amount: number;
   groupName: string;
-}): Promise<void> {
+}): Promise<string> {
   const [groups, categories] = await Promise.all([fetchCategoryGroups(), fetchCategories()]);
   let groupId = groups.find((g) => g.kind === input.kind && !g.archived)?.id;
   if (!groupId) {
@@ -119,12 +156,48 @@ export async function createMonthlyBudget(input: {
     if (error) throw error;
     groupId = data.id;
   }
-  const { error } = await supabase.from("categories").insert({
-    name: input.name,
-    allocated_budget: input.amount,
-    sort_order: categories.length,
-    group_id: groupId,
-    rolls_over: false,
-  });
+  const { data, error } = await supabase
+    .from("categories")
+    .insert({
+      name: input.name,
+      allocated_budget: input.amount,
+      sort_order: categories.length,
+      group_id: groupId,
+      rolls_over: input.kind === "savings",
+    })
+    .select("id")
+    .single();
   if (error) throw error;
+  return data.id;
+}
+
+/**
+ * Plans an income from next month on. This month's salary is already part of
+ * the opening balance: left in the plan it would count as missing, and at
+ * month-end the sweep would take the whole salary out of the savings budget.
+ */
+export async function startIncomeNextMonth(
+  categoryId: string,
+  amount: number,
+  today = new Date(),
+): Promise<void> {
+  const month = (offset: number) =>
+    monthKey(new Date(today.getFullYear(), today.getMonth() + offset, 1));
+  // Next month first: it would otherwise inherit this month's zero.
+  await setCategoryBudget(categoryId, month(1), amount, "month");
+  await setCategoryBudget(categoryId, month(0), 0, "month");
+}
+
+/**
+ * The salary guide found out that this month's salary is still to come: the
+ * plan starts this month after all. Leaves a plan someone made alone.
+ */
+export async function startIncomeThisMonth(
+  category: Pick<Category, "id" | "allocated_budget">,
+  today = new Date(),
+): Promise<void> {
+  const month = monthKey(new Date(today.getFullYear(), today.getMonth(), 1));
+  const row = (await fetchCategoryMonthRows(month)).find((r) => r.category_id === category.id);
+  if (!row || Number(row.allocated) !== 0) return;
+  await setCategoryBudget(category.id, month, Number(category.allocated_budget), "month");
 }

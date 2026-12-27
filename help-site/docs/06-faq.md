@@ -11,7 +11,7 @@ War ein bekannter Bug und ist behoben: die UI meldet jetzt nur Erfolg, wenn das 
 
 ## Warum zeigt der Abgleich eine Differenz? [#why-is-my-reconciliation-drift-not-zero]
 
-Weil die App für dieses Konto an diesem Tag einen anderen Saldo ausrechnet, als die Bank nennt. Meist fehlt eine Buchung, oder eine hat den falschen Betrag, das falsche Datum oder das falsche Konto. Im Tab **Verlauf** markiert der rote Balken den ersten Tag, an dem die Bank abweicht; dort suchst du. Der Ablauf Schritt für Schritt steht unter [Kontostand mit der Bank abgleichen](./05-workflows.md#checking-a-balance-against-the-bank).
+Weil die App für dieses Konto an diesem Tag einen anderen Saldo ausrechnet, als die Bank nennt. Meist fehlt eine Buchung, oder eine hat den falschen Betrag, das falsche Datum oder das falsche Konto. Im Tab **Verlauf** markiert der rote Balken den ersten Tag, an dem die Bank abweicht; dort suchst du. Der Ablauf Schritt für Schritt steht unter [Kontostand mit der Bank abgleichen](/workflows#checking-a-balance-against-the-bank).
 
 Zeigen *Auszüge* und *Verlauf* am selben Tag Verschiedenes, liegt es an fälligen Daueraufträgen, die noch nicht gebucht sind: *Auszüge* zählt sie mit, der *Verlauf* nicht und markiert sie mit ⚠.
 

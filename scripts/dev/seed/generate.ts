@@ -168,7 +168,7 @@ function users(): string {
 // Checked as each user, on the 1st and 15th of every month and on the anchor day.
 function verify(o: SeedOptions): string {
   const from = monthStart(o.today, -o.months);
-  return DEMO_USERS.filter((u) => u.key !== "admin")
+  return DEMO_USERS.filter((u) => u.key === "lea" || u.key === "max")
     .map(
       (
         u,

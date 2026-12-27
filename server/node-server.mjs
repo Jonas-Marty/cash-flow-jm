@@ -22,7 +22,7 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Readable } from "node:stream";
-import { serveStatic } from "./static-files.mjs";
+import { revalidateHtml, serveStatic } from "./static-files.mjs";
 
 // Build stamp written by the Dockerfile (VITE_APP_VERSION / _COMMIT / _BUILD_TIME).
 // Exposed to the SSR bundle as APP_VERSION / APP_COMMIT / APP_BUILD_TIME.
@@ -78,7 +78,7 @@ async function writeWebResponse(webRes, res) {
   webRes.headers.forEach((v, k) => {
     headers[k] = v;
   });
-  res.writeHead(webRes.status, headers);
+  res.writeHead(webRes.status, revalidateHtml(headers));
   if (!webRes.body) return res.end();
   // Stream the body
   const reader = webRes.body.getReader();

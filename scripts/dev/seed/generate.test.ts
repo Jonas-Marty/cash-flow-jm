@@ -34,6 +34,13 @@ describe("demo seed", () => {
     expect(DEMO_USERS.every((u) => u.email.endsWith("@demo.invalid"))).toBe(true);
   });
 
+  it("has a new user who owns nothing, for the walkthrough", () => {
+    const id = uuid("user:new");
+    const inserts = sql.split(/;\n/).filter((s) => s.includes(id) && /INSERT INTO/.test(s));
+    expect(inserts.length).toBeGreaterThan(0);
+    for (const s of inserts) expect(s).toMatch(/INSERT INTO auth\.(users|identities)/);
+  });
+
   it("places no booked date after the anchor day", () => {
     const dates = [...sql.matchAll(/'(\d{4}-\d{2}-\d{2})'/g)].map((m) => m[1]);
     // Future dates on purpose: next month's decided budgets, the end of an

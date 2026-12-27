@@ -45,6 +45,7 @@ import {
   fetchTransactionLinkMembers,
   updateTransactionLink,
   LINK_KINDS,
+  linkConvertedTotal,
   linkTotals,
   type TransactionLink,
   type TransactionLinkKind,
@@ -169,6 +170,15 @@ export function TransactionLinkSheet({ linkId, open, onOpenChange }: Props) {
         (id) => accountById.get(id)?.currency_symbol ?? settingsQ.data?.currency_symbol ?? "CHF",
       ),
     [memberTxs, accountById, settingsQ.data],
+  );
+  const mainCode = settingsQ.data?.currency_code ?? "CHF";
+  const converted = React.useMemo(
+    () =>
+      linkConvertedTotal(
+        memberTxs,
+        (id) => (accountById.get(id)?.currency_code ?? mainCode) !== mainCode,
+      ),
+    [memberTxs, accountById, mainCode],
   );
 
   // Edit state
@@ -394,6 +404,24 @@ export function TransactionLinkSheet({ linkId, open, onOpenChange }: Props) {
                       </div>
                     ))}
                   </div>
+                  {typeof converted === "number" && (
+                    <div className="mt-2 flex flex-wrap items-baseline gap-x-2 border-t border-border pt-2">
+                      <span className="text-xs text-muted-foreground">
+                        {t("links.totals.converted", { cur: mainCode })}
+                      </span>
+                      <span className="text-base font-semibold tabular-nums">
+                        {fmtMoney(converted, settingsQ.data?.currency_symbol ?? mainCode)}
+                      </span>
+                    </div>
+                  )}
+                  {converted === "incomplete" && (
+                    <div className="mt-2 border-t border-border pt-2 text-xs text-muted-foreground">
+                      {t("links.totals.incomplete", { cur: mainCode })}{" "}
+                      <RouterLink to="/currencies" className="underline underline-offset-2">
+                        {t("base.title")}
+                      </RouterLink>
+                    </div>
+                  )}
                   <div className="mt-1 text-[11px] text-muted-foreground">
                     {t("links.totals.hint")}
                   </div>

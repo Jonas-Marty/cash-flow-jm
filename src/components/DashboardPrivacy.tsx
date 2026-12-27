@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useOnboarding } from "@/lib/useOnboarding";
 import { cn } from "@/lib/utils";
 import {
   DASHBOARD_PRIVACY_KEY,
@@ -10,23 +11,27 @@ import {
 export function DashboardPrivacyProvider({ children }: { children: React.ReactNode }) {
   // Start concealed on SSR and during hydration so a persisted private dashboard
   // can never flash readable values before browser storage is checked.
-  const [hidden, setHidden] = React.useState(true);
+  const [stored, setStored] = React.useState(true);
+  // The walkthrough explains these amounts, so it shows them even on a device
+  // where they were hidden before. The button still hides them.
+  const { active: walkthrough } = useOnboarding();
+  const [toggled, setToggled] = React.useState(false);
+  const hidden = stored && (toggled || !walkthrough);
 
   React.useEffect(() => {
-    setHidden(readDashboardPrivacy(window.localStorage));
+    setStored(readDashboardPrivacy(window.localStorage));
   }, []);
 
   const toggle = React.useCallback(() => {
-    setHidden((current) => {
-      const next = !current;
-      try {
-        window.localStorage.setItem(DASHBOARD_PRIVACY_KEY, String(next));
-      } catch {
-        // Privacy mode remains usable for this visit when storage is unavailable.
-      }
-      return next;
-    });
-  }, []);
+    const next = !hidden;
+    setToggled(true);
+    setStored(next);
+    try {
+      window.localStorage.setItem(DASHBOARD_PRIVACY_KEY, String(next));
+    } catch {
+      // Privacy mode remains usable for this visit when storage is unavailable.
+    }
+  }, [hidden]);
 
   return (
     <DashboardPrivacyContext.Provider value={{ hidden, toggle }}>

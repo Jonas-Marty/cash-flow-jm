@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { baseAmount } from "@/lib/baseValues";
 
 export type TransactionLink = Database["public"]["Tables"]["transaction_links"]["Row"];
 export type TransactionLinkKind = Database["public"]["Enums"]["transaction_link_kind"];
@@ -23,6 +24,31 @@ export function linkTotals(
     m.set(sym, (m.get(sym) ?? 0) + sign * Number(tx.amount));
   }
   return Array.from(m.entries());
+}
+
+/**
+ * The same total in the main currency, foreign bookings at their stored value
+ * (architecture.md §3.14). Null when nothing foreign is in the link, so there is
+ * nothing to convert; "incomplete" when a foreign booking has no value yet.
+ */
+export function linkConvertedTotal(
+  members: {
+    type: string;
+    amount: number | string;
+    base_amount?: number | string | null;
+    source_account_id: string;
+  }[],
+  isForeign: (accountId: string) => boolean,
+): number | "incomplete" | null {
+  const counted = members.filter((tx) => tx.type !== "transfer");
+  const foreign = counted.filter((tx) => isForeign(tx.source_account_id));
+  if (foreign.length === 0) return null;
+  if (foreign.some((tx) => tx.base_amount == null)) return "incomplete";
+  const cents = counted.reduce(
+    (sum, tx) => sum + (tx.type === "expense" ? -1 : 1) * Math.round(baseAmount(tx) * 100),
+    0,
+  );
+  return cents / 100;
 }
 
 export async function fetchTransactionLinks(): Promise<TransactionLink[]> {

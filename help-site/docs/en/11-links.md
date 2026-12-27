@@ -16,7 +16,7 @@ The transactions still count individually in budgets, categories and KPIs — th
 
 ## Does a link change my budgets or KPIs? [#does-a-link-change-my-budgets-or-kpis]
 
-**No.** Reports keep using each transaction's own `amount` against its own category and date. The link total shown in the sheet ("Linked total") is purely descriptive — for orientation, not double-counting.
+**No.** Reports keep using each transaction's own `amount` against its own category and date. The link total shown in the sheet ("Linked total") is purely descriptive — for orientation, not double-counting. It shows each currency on its own and, once foreign currencies are involved, the total in your main currency below. That uses the stored value of each booking (see [Foreign currencies](./02-concepts.md#foreign-currencies)).
 
 ## Only part of a transaction belongs to the purchase [#only-part-of-a-transaction-belongs-to-the-purchase]
 

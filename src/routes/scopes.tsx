@@ -3,9 +3,13 @@ import * as React from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { fallback, zodValidator } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import { Target, Plus, Check, X, Trash2, RotateCcw } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { ScopeGuide } from "@/components/onboarding/ScopeGuide";
+import { useRunningGuide } from "@/components/onboarding/useGuides";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +50,8 @@ import { useActiveScopeId } from "@/lib/activeScope";
 import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/scopes")({
+  // The guide that runs on this page (lib/guides.ts).
+  validateSearch: zodValidator(z.object({ guide: fallback(z.string().optional(), undefined) })),
   component: ScopesRoute,
 });
 
@@ -72,6 +78,18 @@ function ScopesRoute() {
   const [fundingId, setFundingId] = React.useState<string>(NONE);
   const [budget, setBudget] = React.useState("");
 
+  const guide = useRunningGuide(["scope"]);
+  const [guideScopeId, setGuideScopeId] = React.useState<string | null>(null);
+  // The guide proposes the budget that leftovers go to, once; "none" stays possible.
+  const proposed = React.useRef(false);
+  React.useEffect(() => {
+    if (!guide.running || proposed.current || !settingsQ.data || !catsQ.data) return;
+    proposed.current = true;
+    const target = settingsQ.data.default_sweep_category_id;
+    const from = fundingCandidates.find((c) => c.id === target) ?? fundingCandidates[0];
+    if (from) setFundingId((id) => (id === NONE ? from.id : id));
+  }, [guide.running, settingsQ.data, catsQ.data, fundingCandidates]);
+
   const create = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error(t("scopes.toast.name_required"));
@@ -81,12 +99,13 @@ function ScopesRoute() {
         allocated_budget: budget ? Number(budget.replace(",", ".")) || 0 : 0,
       });
     },
-    onSuccess: async () => {
+    onSuccess: async (scope) => {
       setName("");
       setFundingId(NONE);
       setBudget("");
       await qc.invalidateQueries({ queryKey: ["scopes"] });
       await qc.invalidateQueries({ queryKey: ["categories"] });
+      if (guide.running) setGuideScopeId(scope.id);
       toast.success(t("scopes.toast.created"));
     },
     onError: (e: Error) => toast.error(e.message),
@@ -118,7 +137,7 @@ function ScopesRoute() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 md:grid-cols-[1fr_1fr_120px_auto]">
-              <div>
+              <div data-tour="scope-name">
                 <Label className="mb-1 block text-xs text-muted-foreground">
                   {t("common.name")}
                 </Label>
@@ -128,7 +147,7 @@ function ScopesRoute() {
                   placeholder={t("scopes.name_placeholder")}
                 />
               </div>
-              <div>
+              <div data-tour="scope-funding">
                 <Label className="mb-1 block text-xs text-muted-foreground">
                   {t("scopes.funding_from")}
                 </Label>
@@ -146,7 +165,7 @@ function ScopesRoute() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
+              <div data-tour="scope-planned">
                 <Label className="mb-1 block text-xs text-muted-foreground">
                   {t("scopes.planned")}
                 </Label>
@@ -159,7 +178,11 @@ function ScopesRoute() {
                 />
               </div>
               <div className="flex items-end">
-                <Button onClick={() => create.mutate()} disabled={create.isPending || !name.trim()}>
+                <Button
+                  data-tour="scope-create"
+                  onClick={() => create.mutate()}
+                  disabled={create.isPending || !name.trim()}
+                >
                   {t("scopes.create_action")}
                 </Button>
               </div>
@@ -184,6 +207,7 @@ function ScopesRoute() {
                 fundingCandidates={fundingCandidates}
                 symbol={sym}
                 isActive={activeId === s.id}
+                inGuide={guideScopeId === s.id}
                 onActivate={async () => {
                   try {
                     await setActiveId(s.id);
@@ -220,6 +244,13 @@ function ScopesRoute() {
           </div>
         )}
       </div>
+      {guide.running && (
+        <ScopeGuide
+          created={guideScopeId !== null}
+          canFund={fundingCandidates.length > 0}
+          onEnd={guide.end}
+        />
+      )}
     </AppShell>
   );
 }
@@ -229,6 +260,7 @@ function ScopeRow({
   fundingCandidates,
   symbol,
   isActive,
+  inGuide = false,
   onActivate,
   onDeactivate,
 }: {
@@ -236,11 +268,14 @@ function ScopeRow({
   fundingCandidates: Category[];
   symbol: string;
   isActive: boolean;
+  /** The row the guide points at. */
+  inGuide?: boolean;
   onActivate: () => void | Promise<void>;
   onDeactivate: () => void;
 }) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const tour = (part: string) => (inGuide ? { "data-tour": `scope-${part}` } : {});
   const totalQ = useQuery({
     queryKey: ["scope_total", scope.id],
     queryFn: () => fetchScopeTotal(scope.id),
@@ -317,7 +352,7 @@ function ScopeRow({
   const plan = Number(scope.allocated_budget ?? 0);
 
   return (
-    <Card className={cn(isActive && "border-primary/60 ring-1 ring-primary/20")}>
+    <Card {...tour("row")} className={cn(isActive && "border-primary/60 ring-1 ring-primary/20")}>
       <CardContent className="space-y-3 py-3">
         {editing ? (
           <div className="space-y-2">
@@ -391,12 +426,12 @@ function ScopeRow({
             </div>
             <div className="flex flex-wrap gap-2">
               {!closed && !isActive && (
-                <Button size="sm" onClick={onActivate}>
+                <Button size="sm" onClick={onActivate} {...tour("switch")}>
                   {t("scopes.activate")}
                 </Button>
               )}
               {!closed && isActive && (
-                <Button size="sm" variant="outline" onClick={onDeactivate}>
+                <Button size="sm" variant="outline" onClick={onDeactivate} {...tour("switch")}>
                   {t("scopes.deactivate")}
                 </Button>
               )}
@@ -408,7 +443,7 @@ function ScopeRow({
               {!closed && (
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button size="sm" variant="outline">
+                    <Button size="sm" variant="outline" {...tour("close")}>
                       {t("scopes.close")}
                     </Button>
                   </AlertDialogTrigger>

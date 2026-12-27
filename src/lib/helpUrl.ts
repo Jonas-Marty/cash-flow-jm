@@ -17,6 +17,7 @@ export const HELP_BASE = (import.meta.env.VITE_HELP_URL ?? "").replace(/\/$/, ""
 /** Pages in the guide that the app links into directly. */
 export type HelpPage =
   | "getting-started"
+  | "videos"
   | "concepts"
   | "screens"
   | "iou-actions"
@@ -34,6 +35,7 @@ export type HelpPage =
 
 const PAGES: ReadonlySet<string> = new Set<HelpPage>([
   "getting-started",
+  "videos",
   "concepts",
   "screens",
   "iou-actions",

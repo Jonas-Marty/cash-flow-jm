@@ -71,7 +71,7 @@ Where the value comes from:
 - **Money exchanged or withdrawn** (a transfer from the main currency): what you paid for it.
 - **Spent:** at the average rate of the money on the account. The booking that empties the account takes all the remaining value.
 - **Received:** at that day's rate. If the income repays an expense, a deposit for example, it takes the rate of that expense and the two cancel out exactly.
-- **Opening balance:** at the rate of the day the account starts. You can adjust the value under [Foreign currencies](./03-screens.md#foreign-currencies-currencies).
+- **Opening balance:** at the rate of the day the account starts. You can adjust the value under [Foreign currencies](/en/screens#foreign-currencies-currencies).
 
 The form shows the value below the account. For a split booking it covers all lines together. If you know better, type over it, and for a split the app shares it out by amount; **Automatic** puts it back.
 
@@ -80,7 +80,7 @@ The form shows the value below the account. For a split booking it covers all li
 **What happens when the rate changes?** Budgets count what your euros cost you. Net worth on the dashboard shows what they are worth today. Say you still have EUR 60, bought at 0.94 and so for CHF 56.40, and the euro falls to 0.90:
 
 - **Budgets, scopes and existing bookings** do not change. The EUR 60 still count as CHF 56.40.
-- **Net worth** now counts them as CHF 54.00. The difference is shown under [Foreign currencies](./03-screens.md#foreign-currencies-currencies).
+- **Net worth** now counts them as CHF 54.00. The difference is shown under [Foreign currencies](/en/screens#foreign-currencies-currencies).
 - **If you spend them,** that counts as CHF 56.40.
 - **If you change them back** and get CHF 54.00, *Unallocated* drops by CHF 2.40. Your budgets stay the same.
 - **If you withdraw more euros,** only the average rate for later spending changes.
@@ -91,7 +91,7 @@ A transaction flagged because someone owes you (or you owe someone). Open IOUs s
 
 **Example:** You pay CHF 120 for a team dinner with your credit card and your colleague owes you half. You record the expense as CHF 120, toggle **Reimbursable**, enter *Colleague Anna* as counterparty. The full 120 hits your *Restaurant* budget, but an open IOU of 60 shows up on your dashboard. When Anna pays you back via TWINT, you record a repayment — the IOU closes and your *Restaurant* envelope gets credited back 60.
 
-You don't have to flag an expense in advance: when you record an income, **Repays expenses** lets you pick any expense it settles, which then becomes an IOU. See [Shared expense and getting repaid](./05-workflows.md#shared-expense-and-getting-repaid).
+You don't have to flag an expense in advance: when you record an income, **Repays expenses** lets you pick any expense it settles, which then becomes an IOU. See [Shared expense and getting repaid](/en/workflows#shared-expense-and-getting-repaid).
 
 ## Pending transaction [#pending-transaction]
 
@@ -107,11 +107,13 @@ A template that posts a transaction on a schedule (rent, salary, subscriptions).
 
 **How the schedule is built (v2 engine):**
 - **Interval** is a whole number of months (1 = monthly, 3 = quarterly, 12 = yearly). No weekly cadence.
-- **Execution** and **Reporting period** are configured *independently*, each with its own day-rule (`FixedDay N`, `LastDay`, `FirstDay`). Example: execute on the last business day, report as if for the 1st–31st.
+- **Execution** is the day the money moves. It counts for the account and the budget. The **reporting period** is the time you pay for. It only appears in the text of the booking, through `${periodFrom}` and `${periodTo}`. Example Netflix: paid on 15 January, reporting period 15 January to 14 February.
+- Both are configured *independently*, each with its own day-rule (`FixedDay N`, `LastDay`, `FirstDay`). Example: execute on the last business day, report as if for the 1st–31st.
 - **Weekend adjustment** (`None` / `PreviousBusinessDay` / `NextBusinessDay`) only shifts the *execution* date; the reporting period stays anchored to the original due date.
 - **First period covered** says which months the first payment reports, counted in months from the start month (up to three years either way). Later payments move on by the interval. So a bill paid now can report a past or future period: VAT filed in April for Q1, a quarterly bill for July–September paid on 4 November, or a premium billed in December for the next year.
 - Description and note support the tokens `${date}`, `${dueDate}`, `${periodFrom}`, `${periodTo}`, `${runNumber}`, with date formatters like `dd.MM.yyyy`, `MMMM`, `Q` (quarter), `S` (semester), `T` (trimester), `ww` (ISO week). Older tokens (`${periodLabel}`, `${today}`, `${year}`, …) are no longer supported — the editor warns when a saved template still references them.
 - **When the cadence changes** — say a subscription switches from monthly to yearly — give the old rule an end date and use **Duplicate rule** to create a copy with the new dates. The copy keeps the amount, account, category and split slices, but starts today and carries no end date. The old rule keeps its posted occurrences, so past months are still explained by the schedule that actually applied then.
+- A rule with an end date is **Ended** as soon as nothing is left to book: its last entry is booked or skipped, even if the end date is still ahead. While an entry is open, it stays under *Active*, even after the end date. Delete the last booking or set a later end date and it becomes active again. Rules without an end date never end by themselves.
 
 ## Reconciliation [#reconciliation]
 
