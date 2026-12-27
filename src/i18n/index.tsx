@@ -1997,6 +1997,9 @@ const de: Dict = {
   "links.delete": "Verknüpfung löschen",
   "links.transfer_excluded": "Transfer · nicht in Summe",
   "links.totals.label": "Verknüpfter Gesamtbetrag",
+  "links.totals.converted": "Zusammen in {cur}:",
+  "links.totals.incomplete":
+    "Kein Total in {cur}: Mindestens eine Buchung ist noch nicht umgerechnet. Umrechnen unter",
   "links.totals.hint": "Nur Anzeige — die Buchhaltung bleibt unverändert.",
   "links.members.title": "Mitglieder ({n})",
   "links.members.add": "Buchung hinzufügen",
@@ -4281,6 +4284,9 @@ const en: Dict = {
   "links.delete": "Delete link",
   "links.transfer_excluded": "Transfer · not in total",
   "links.totals.label": "Linked total",
+  "links.totals.converted": "Together in {cur}:",
+  "links.totals.incomplete":
+    "No total in {cur}: at least one booking is not converted yet. Convert it under",
   "links.totals.hint": "Display only — accounting is unchanged.",
   "links.members.title": "Members ({n})",
   "links.members.add": "Add transaction",
