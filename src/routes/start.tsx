@@ -124,6 +124,9 @@ function StartPage() {
   );
 }
 
+/** Lies over the buttons on a phone, so it goes as soon as a currency is picked. */
+const CURRENCY_TOAST = "start-currency";
+
 interface MainCurrency {
   /** True while the user has nothing yet that is kept in some currency. */
   ask: boolean;
@@ -153,6 +156,7 @@ function useMainCurrency(): MainCurrency {
       );
       // Only now: "Next" waits for it, so the first account is saved after it.
       setChosen(currency.code);
+      toast.dismiss(CURRENCY_TOAST);
       void qc.invalidateQueries({ queryKey: ["settings"] });
     } catch (e) {
       toast.error((e as Error).message);
@@ -255,7 +259,7 @@ function AccountsStep({ mainCurrency, onDone }: StepProps) {
   /** Saves the form. False when something in it still needs fixing. */
   const saveForm = async () => {
     if (needsCurrency) {
-      toast.error(t("start.error.currency"));
+      toast.error(t("start.error.currency"), { id: CURRENCY_TOAST });
       return false;
     }
     if (!name.trim()) {
@@ -506,7 +510,7 @@ function BudgetsStep({ mainCurrency, onDone }: StepProps) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (needsCurrency) return void toast.error(t("start.error.currency"));
+    if (needsCurrency) return void toast.error(t("start.error.currency"), { id: CURRENCY_TOAST });
     const entries = [
       ...(incomeFilled
         ? [{ name: incomeName ?? t("start.budgets.income_default"), amount: incomeAmount }]

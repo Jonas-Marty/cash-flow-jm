@@ -177,7 +177,8 @@ export function salaryDraft(o: {
   return withPeriodOfPayment("salary", {
     ...emptyDraft(),
     name,
-    description: name,
+    // Filled in per booking, e.g. "Lohn Dezember 2026".
+    description: `${name} \${date:MMMM yyyy}`,
     type: "income",
     amount: Number(income?.allocated_budget) > 0 ? amountToInput(income!.allocated_budget) : "",
     source_account_id: account?.id ?? "",
