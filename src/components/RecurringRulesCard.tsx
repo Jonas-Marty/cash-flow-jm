@@ -63,6 +63,7 @@ import {
 import { PostOccurrenceDialog } from "@/components/PostOccurrenceDialog";
 import { Link } from "@tanstack/react-router";
 import {
+  isRuleFinished,
   seriesStep,
   weekendShift,
   periodBoundsForDue,
@@ -124,6 +125,12 @@ function nextDueDate(r: RecurringRule, from = new Date()): Date | null {
   }
   return null;
 }
+
+const isFinished = (r: RecurringRule) =>
+  isRuleFinished(r, {
+    hasOpen: !!r.open_entry?.length,
+    lastDueOn: r.last_entry?.[0]?.due_on ?? null,
+  });
 
 export function RecurringRulesCard() {
   const { t, locale, lang } = useI18n();
@@ -232,6 +239,7 @@ export function RecurringRulesCard() {
       }
     }
     qc.invalidateQueries({ queryKey: ["recurring_occurrences_for_rule", draft.id] });
+    qc.invalidateQueries({ queryKey: ["recurring_rules"] });
   };
   // "Fresh" past start: new rule, or editing a rule that has nothing posted yet.
   // User picks from 3 backfill modes (none / post / pending).
@@ -639,13 +647,12 @@ export function RecurringRulesCard() {
 
   const rules = React.useMemo(() => rulesQ.data ?? [], [rulesQ.data]);
   const sections = React.useMemo(() => {
-    const today = new Date();
     const active: RecurringRule[] = [],
       ended: RecurringRule[] = [],
       archived: RecurringRule[] = [];
     for (const r of rules) {
       if (r.archived) archived.push(r);
-      else if (r.ends_on && parseISO(r.ends_on) < today) ended.push(r);
+      else if (isFinished(r)) ended.push(r);
       else active.push(r);
     }
     return { active, ended, archived };
@@ -658,7 +665,10 @@ export function RecurringRulesCard() {
   const [archivedOpen, setArchivedOpen] = React.useState(false);
 
   const renderRule = (r: RecurringRule) => {
-    const next = nextDueDate(r, new Date());
+    // The last entry can be booked before its date, so a finished rule may
+    // still have a date ahead that no longer matters.
+    const next = isFinished(r) ? null : nextDueDate(r, new Date());
+    const open = r.open_entry?.[0]?.effective_on;
     return (
       <li key={r.id} className="flex items-center justify-between gap-2 py-2">
         <div className="min-w-0 flex-1">
@@ -694,7 +704,9 @@ export function RecurringRulesCard() {
           <div className="text-xs text-muted-foreground">
             {next
               ? t("recurring.next_due", { x: format(next, "PP", { locale }) })
-              : t("recurring.no_more")}
+              : open
+                ? t("recurring.still_open", { x: format(parseISO(open), "PP", { locale }) })
+                : t("recurring.no_more")}
           </div>
           {r.is_split && r.slices && r.slices.length > 0 && (
             <ul className="mt-1 space-y-0.5 border-l border-dashed border-border/60 pl-2 text-xs text-muted-foreground">
