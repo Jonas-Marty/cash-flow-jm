@@ -319,7 +319,7 @@ Source/destination accounts and categories on Add Transaction render as **chips*
 
 **Discovery**: each chip is wrapped in a Radix Tooltip. Hover (desktop) and 500 ms long-press (mobile) reveal the entity name even if the chip shows an icon only.
 
-**Settings** (`/settings`): each account/category row has a Palette button opening `IconPicker` (Icon · Emoji · Image tabs + color swatch) and a Pin/Unpin toggle. The pencil next to a category's name opens `RenameCategoryDialog`; the name `Reconciliation adjustment` can be neither changed nor taken, because reconcile looks that category up by name.
+**Settings** (`/settings`): each account/category row has a Palette button opening `IconPicker` (Icon · Emoji · Image tabs + color swatch) and a Pin/Unpin toggle. The pencil next to a category's or group's name opens `RenameDialog`; the category name `Reconciliation adjustment` can be neither changed nor taken, because reconcile looks that category up by name.
 
 Out of scope: drag-to-reorder pinned items, server-side image resizing, applying chip pickers to recurring-rule editor or settings selects.
 

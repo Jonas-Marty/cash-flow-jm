@@ -15,21 +15,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
-import { RECONCILE_CATEGORY_NAME, type Category } from "@/lib/finance";
+import { RECONCILE_CATEGORY_NAME } from "@/lib/finance";
+
+/** What is being renamed: a budget (category) or a group of budgets. */
+export interface RenameTarget {
+  table: "categories" | "category_groups";
+  id: string;
+  name: string;
+}
 
 /**
- * Changes a budget's name. Everything refers to it by id, so bookings, plans and
- * rules follow along.
+ * Changes the name of a budget or a group. Everything refers to both by id, so
+ * bookings, plans and rules follow along.
  *
  * The one exception is the budget for reconcile corrections: it is looked up by its
  * name. Renamed, the next correction would create a second one; and with two of that
  * name the lookup fails. So that name can neither be given up nor taken.
  */
-export function RenameCategoryDialog({
-  category,
+export function RenameDialog({
+  target,
   onClose,
 }: {
-  category: Category | null;
+  target: RenameTarget | null;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -37,25 +44,23 @@ export function RenameCategoryDialog({
   const [name, setName] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   React.useEffect(() => {
-    if (category) setName(category.name);
-  }, [category]);
+    if (target) setName(target.name);
+  }, [target]);
 
-  const reserved = category?.name === RECONCILE_CATEGORY_NAME;
+  const isGroup = target?.table === "category_groups";
+  const reserved = !isGroup && target?.name === RECONCILE_CATEGORY_NAME;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!category || reserved || saving) return;
+    if (!target || reserved || saving) return;
     const next = name.trim();
     if (!next) return void toast.error(t("toast.name_required"));
-    if (next === category.name) return onClose();
-    if (next === RECONCILE_CATEGORY_NAME) {
+    if (next === target.name) return onClose();
+    if (!isGroup && next === RECONCILE_CATEGORY_NAME) {
       return void toast.error(t("rename_budget.name_taken", { name: next }));
     }
     setSaving(true);
-    const { error } = await supabase
-      .from("categories")
-      .update({ name: next })
-      .eq("id", category.id);
+    const { error } = await supabase.from(target.table).update({ name: next }).eq("id", target.id);
     setSaving(false);
     if (error) return void toast.error(error.message);
     toast.success(t("toast.saved"));
@@ -65,7 +70,7 @@ export function RenameCategoryDialog({
 
   return (
     <Dialog
-      open={!!category}
+      open={!!target}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -73,17 +78,23 @@ export function RenameCategoryDialog({
       <DialogContent>
         <form onSubmit={save} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{t("rename_budget.title")}</DialogTitle>
+            <DialogTitle>{t(isGroup ? "rename_group.title" : "rename_budget.title")}</DialogTitle>
             <DialogDescription>
-              {reserved ? t("rename_budget.reserved") : t("rename_budget.hint")}
+              {t(
+                isGroup
+                  ? "rename_group.hint"
+                  : reserved
+                    ? "rename_budget.reserved"
+                    : "rename_budget.hint",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div>
-            <Label htmlFor="rename-category" className="mb-1 block text-xs text-muted-foreground">
+            <Label htmlFor="rename-name" className="mb-1 block text-xs text-muted-foreground">
               {t("common.name")}
             </Label>
             <Input
-              id="rename-category"
+              id="rename-name"
               value={name}
               disabled={reserved}
               onChange={(e) => setName(e.target.value)}
