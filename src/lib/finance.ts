@@ -402,6 +402,10 @@ export interface RecurringRule {
   is_split?: boolean;
   is_variable_date?: boolean;
   slices?: RecurringRuleSlice[];
+  /** The earliest entry not booked yet, zero or one row (fetchRecurringRules only). */
+  open_entry?: { effective_on: string }[];
+  /** The entry with the newest due date, whatever its status, zero or one row. */
+  last_entry?: { due_on: string }[];
 }
 
 export interface RecurringRuleSlice {
@@ -987,7 +991,14 @@ export async function processRecurringRulesIfStale(today?: string): Promise<bool
 export async function fetchRecurringRules(): Promise<RecurringRule[]> {
   const { data, error } = await supabase
     .from("recurring_rules")
-    .select("*, slices:recurring_rule_slices(*)")
+    .select(
+      "*, slices:recurring_rule_slices(*), open_entry:recurring_occurrences(effective_on), last_entry:recurring_occurrences(due_on)",
+    )
+    .eq("open_entry.status", "pending")
+    .order("effective_on", { referencedTable: "open_entry" })
+    .limit(1, { referencedTable: "open_entry" })
+    .order("due_on", { referencedTable: "last_entry", ascending: false })
+    .limit(1, { referencedTable: "last_entry" })
     .order("archived")
     .order("name");
   if (error) throw error;
