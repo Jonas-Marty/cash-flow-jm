@@ -10,7 +10,7 @@ Alle Clips zeigen erfundene Beispieldaten. Sie haben Musik, aber keine Sprache: 
 
 ## Dein Start mit Cashflow [#start]
 
-Der Einstieg für alle, die Cashflow zum ersten Mal öffnen: registrieren, Konten und Budgets anlegen, die erste Ausgabe erfassen, Budgets lesen und den Lohn einrichten. Dauer: 5 Minuten. Mehr dazu: [Erste Schritte](/getting-started).
+Der Einstieg für alle, die Cashflow zum ersten Mal öffnen: registrieren, Konten und Budgets anlegen, die erste Ausgabe erfassen, Budgets lesen und den Lohn einrichten. Dauer: 5½ Minuten. Mehr dazu: [Erste Schritte](/getting-started).
 
 <video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-1-dein-start.jpg" src="/videos/clip-1-dein-start.mp4" aria-label="Video: Dein Start mit Cashflow"></video>
 
