@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import { EntityChip } from "@/components/EntityChip";
 import { IconPicker } from "@/components/IconPicker";
+import { RenameCategoryDialog } from "@/components/RenameCategoryDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -292,6 +293,7 @@ function SettingsPage() {
     setCRollsOver(false);
     qc.invalidateQueries();
   };
+  const [renameCat, setRenameCat] = React.useState<Category | null>(null);
   const updateCategoryGroup = async (id: string, groupId: string) => {
     const group = (groupsQ.data ?? []).find((g) => g.id === groupId);
     // Only auto-promote to savings when joining a savings-kind group;
@@ -877,6 +879,7 @@ function SettingsPage() {
                     setArchiveAsk(null);
                   }}
                 />
+                <RenameCategoryDialog category={renameCat} onClose={() => setRenameCat(null)} />
                 <BudgetBalanceCard
                   categories={categoriesQ.data ?? []}
                   groups={groupsQ.data ?? []}
@@ -1035,6 +1038,15 @@ function SettingsPage() {
                             );
                           })()}
                         </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="shrink-0"
+                          onClick={() => setRenameCat(c)}
+                          aria-label={tr("rename_budget.button", { name: c.name })}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 @2xl/env:flex-nowrap @2xl/env:justify-end">
                         <Select
