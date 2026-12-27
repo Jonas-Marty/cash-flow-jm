@@ -49,7 +49,7 @@ Die Kategorie der Einnahme ergibt sich aus diesen Entscheidungen; betreffen sie 
 
 ## Wiederkehrende Rechnungen [#recurring-bills]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-5-miete-und-abos.jpg" src="/videos/clip-5-miete-und-abos.mp4" aria-label="Video: Miete und Abos"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-5-miete-und-abos.jpg" src="/videos/clip-5-miete-und-abos.mp4" aria-label="Video: Miete und Abos"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-5-miete-und-abos.vtt"></video>
 
 1. In **Einstellungen → Wiederkehrende Regeln** eine Regel anlegen (Takt, Betrag, Kategorie).
 2. *Anstehend*-Karte zeigt offene Vorkommen.

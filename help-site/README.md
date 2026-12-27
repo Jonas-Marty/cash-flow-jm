@@ -50,9 +50,10 @@ outstanding; an empty list is the goal.
 ## Videos
 
 `docs/01-videos.md` lists the clips; five more pages embed the one that fits.
-The files are in `public/videos/`, each with a `.jpg` poster of the same name.
-They show the real app with made-up data, in German, with on-screen text and no
-speech, so the English page links to the German one instead of embedding them.
+The files are in `public/videos/`, each with a `.jpg` poster and `.vtt` subtitles
+of the same name. They show the real app with made-up data, explained by a German
+computer voice, so the English page links to the German one instead of embedding
+them. The voice is Supertonic 3 (MIT licence).
 
 Before a release, check whether a screen in a clip has changed. Encode new
 clips small, because git keeps every version for good:

@@ -6,7 +6,7 @@ sidebar:
   order: 1.5
 ---
 
-The clips are in German, with on-screen text and no speech. All data in them is made up. Each entry below links to the clip on the German page.
+The clips are in German: a voice explains what you see, and the player offers German subtitles. All data in them is made up. Each entry below links to the clip on the German page.
 
 ## Getting started with Cashflow [#start]
 
