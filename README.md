@@ -56,6 +56,8 @@ npm run test:e2e                      # whole suite
 npm run test:e2e -- --grep "undo"     # one test
 ```
 
+GitHub runs the whole suite on every pull request (`.github/workflows/browser-tests.yml`).
+
 It runs inside the toolbox container, because the host has no browser. There is no
 database and no login: `.env.e2e` points the app at a Supabase host that cannot
 resolve, `tests/e2e/support/stub.ts` intercepts every REST, RPC and auth call, and a
