@@ -71,7 +71,7 @@ Where the value comes from:
 - **Money exchanged or withdrawn** (a transfer from the main currency): what you paid for it.
 - **Spent:** at the average rate of the money on the account. The booking that empties the account takes all the remaining value.
 - **Received:** at that day's rate. If the income repays an expense, a deposit for example, it takes the rate of that expense and the two cancel out exactly.
-- **Opening balance:** at the rate of the day the account starts. You can adjust the value under [Foreign currencies](./03-screens.md#foreign-currencies-currencies).
+- **Opening balance:** at the rate of the day the account starts. You can adjust the value under [Foreign currencies](/en/screens#foreign-currencies-currencies).
 
 The form shows the value below the account. For a split booking it covers all lines together. If you know better, type over it, and for a split the app shares it out by amount; **Automatic** puts it back.
 
@@ -80,7 +80,7 @@ The form shows the value below the account. For a split booking it covers all li
 **What happens when the rate changes?** Budgets count what your euros cost you. Net worth on the dashboard shows what they are worth today. Say you still have EUR 60, bought at 0.94 and so for CHF 56.40, and the euro falls to 0.90:
 
 - **Budgets, scopes and existing bookings** do not change. The EUR 60 still count as CHF 56.40.
-- **Net worth** now counts them as CHF 54.00. The difference is shown under [Foreign currencies](./03-screens.md#foreign-currencies-currencies).
+- **Net worth** now counts them as CHF 54.00. The difference is shown under [Foreign currencies](/en/screens#foreign-currencies-currencies).
 - **If you spend them,** that counts as CHF 56.40.
 - **If you change them back** and get CHF 54.00, *Unallocated* drops by CHF 2.40. Your budgets stay the same.
 - **If you withdraw more euros,** only the average rate for later spending changes.
@@ -91,7 +91,7 @@ A transaction flagged because someone owes you (or you owe someone). Open IOUs s
 
 **Example:** You pay CHF 120 for a team dinner with your credit card and your colleague owes you half. You record the expense as CHF 120, toggle **Reimbursable**, enter *Colleague Anna* as counterparty. The full 120 hits your *Restaurant* budget, but an open IOU of 60 shows up on your dashboard. When Anna pays you back via TWINT, you record a repayment — the IOU closes and your *Restaurant* envelope gets credited back 60.
 
-You don't have to flag an expense in advance: when you record an income, **Repays expenses** lets you pick any expense it settles, which then becomes an IOU. See [Shared expense and getting repaid](./05-workflows.md#shared-expense-and-getting-repaid).
+You don't have to flag an expense in advance: when you record an income, **Repays expenses** lets you pick any expense it settles, which then becomes an IOU. See [Shared expense and getting repaid](/en/workflows#shared-expense-and-getting-repaid).
 
 ## Pending transaction [#pending-transaction]
 

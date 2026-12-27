@@ -47,6 +47,21 @@ described, every metric named in the README, every page reachable from
 privacy notice. `help-site/known-issues.json` lists what is knowingly
 outstanding; an empty list is the goal.
 
+## Videos
+
+`docs/01-videos.md` lists the clips; five more pages embed the one that fits.
+The files are in `public/videos/`, each with a `.jpg` poster of the same name.
+They show the real app with made-up data, in German, with on-screen text and no
+speech, so the English page links to the German one instead of embedding them.
+
+Before a release, check whether a screen in a clip has changed. Encode new
+clips small, because git keeps every version for good:
+
+```bash
+ffmpeg -i in.mp4 -c:v libx264 -preset slow -tune animation -crf 28 \
+  -c:a aac -b:a 96k -movflags +faststart out.mp4
+```
+
 ## Can a reader actually answer things?
 
 `evals.yaml` holds twelve questions, each pinned to a fact this documentation
