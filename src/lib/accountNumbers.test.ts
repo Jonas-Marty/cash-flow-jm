@@ -19,6 +19,14 @@ describe("cleanAccountNumber", () => {
     // A misread digit breaks the check, but it is still printed like a card.
     expect(cleanAccountNumber("4111 1111 1111 1112")).toBe("4111 11XX XXXX 1112");
     expect(cleanAccountNumber("Karte 9111-1111-1111-1111")).toBe("9111 11XX XXXX 1111");
+    for (const printed of [
+      "4111\u00a01111\u00a01111\u00a01112",
+      "4111  1111  1111  1112",
+      "4111 1111 1111 1112 (Visa)",
+      "4111 1111 1111 1112 / Karte 2",
+    ]) {
+      expect(cleanAccountNumber(printed)).toBe("4111 11XX XXXX 1112");
+    }
     expect(cleanAccountNumber("4111 1111 XXXX 1111")).toBe("4111 11XX XXXX 1111");
   });
 
