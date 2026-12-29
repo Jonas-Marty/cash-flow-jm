@@ -48,12 +48,13 @@ vi.mock("@/integrations/supabase/client.server", () => {
   return { supabaseAdmin: { from } };
 });
 
-const nextcloud = vi.hoisted(() => ({ connected: true, download: vi.fn() }));
+const nextcloud = vi.hoisted(() => ({ connected: true, download: vi.fn(), byId: vi.fn() }));
 vi.mock("./nextcloud.server", () => ({
   trimBaseUrl: (u: string) => u,
   getConnection: async () =>
     nextcloud.connected ? { base_url: "https://cloud.example.com", access_token: "t" } : null,
   downloadFile: nextcloud.download,
+  filesById: nextcloud.byId,
 }));
 const extract = vi.hoisted(() => vi.fn());
 vi.mock("./statements.detail.server", () => ({ runStatementExtraction: extract }));
@@ -83,6 +84,9 @@ beforeEach(() => {
     mime: "application/pdf",
     bytes: new Uint8Array([1]),
   });
+  nextcloud.byId
+    .mockReset()
+    .mockResolvedValue([{ path: "/Archiv/Visa August.pdf", is_dir: false }]);
   extract.mockReset().mockResolvedValue({ import_id: "x" });
   classify.mockReset();
 });
@@ -99,6 +103,29 @@ describe("queueStatementImport", () => {
     });
     // Without a session the helper has to limit itself to this user.
     expect(classify.mock.calls[0].slice(1)).toEqual(["me", res.import.id, true]);
+  });
+
+  it("reads the file where the connected user has it, not at the sender's path", async () => {
+    nextcloud.byId.mockResolvedValue([{ path: "/Shared/Bank/Visa August.pdf", is_dir: false }]);
+    await queueStatementImport("me", req);
+    await vi.waitFor(() => expect(extract).toHaveBeenCalled());
+    expect(nextcloud.byId).toHaveBeenCalledWith("me", ["42"]);
+    expect(nextcloud.download).toHaveBeenCalledWith("me", "/Shared/Bank/Visa August.pdf");
+  });
+
+  it("never reads whatever else is at the path when the user can't see the file", async () => {
+    nextcloud.byId.mockResolvedValue([]);
+    await queueStatementImport("me", req);
+    await vi.waitFor(() => expect(imports()[0].status).toBe("failed"));
+    expect(imports()[0].error_message).toMatch(/can't see this file/);
+    expect(nextcloud.download).not.toHaveBeenCalled();
+  });
+
+  it("uses the path when the sender knows no file id", async () => {
+    await queueStatementImport("me", { ...req, file_id: null, external_id: "path:x" });
+    await vi.waitFor(() => expect(extract).toHaveBeenCalled());
+    expect(nextcloud.byId).not.toHaveBeenCalled();
+    expect(nextcloud.download).toHaveBeenCalledWith("me", req.path);
   });
 
   it("imports a file once", async () => {
