@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { stubSupabase, USER_ID } from "./support/stub";
 import { DEFAULT_FIXTURES, month } from "./support/fixtures";
 
@@ -32,8 +32,8 @@ const tx = (id: string, description: string, over: Record<string, unknown>) => (
   ...over,
 });
 
-test("sums the filtered bookings and the ticked ones", async ({ page }) => {
-  await stubSupabase(page, {
+const openList = (page: Page) =>
+  stubSupabase(page, {
     ...DEFAULT_FIXTURES,
     tables: {
       ...DEFAULT_FIXTURES.tables,
@@ -54,17 +54,43 @@ test("sums the filtered bookings and the ticked ones", async ({ page }) => {
       ],
     },
   });
+
+const row = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
+
+test("sums the filtered bookings and the ticked ones", async ({ page }) => {
+  await openList(page);
   await page.goto("/transactions", { waitUntil: "networkidle" });
   await expect(page.getByText("4 results")).toBeVisible();
   await expect(page.getByText("Sum -CHF 346.84")).toBeVisible();
 
-  const row = (name: string) => page.getByRole("row", { name: new RegExp(name) });
-  await row("Schnapps").getByRole("checkbox").click();
-  await row("Refund").getByRole("checkbox").click();
+  await row(page, "Schnapps").getByRole("checkbox").click();
+  await row(page, "Refund").getByRole("checkbox").click();
   await expect(page.getByText("2 selected")).toBeVisible();
   await expect(page.getByText("Sum -CHF 26.84")).toBeVisible();
+  await expect(page.getByText("Expenses -CHF 46.84")).toBeVisible();
+  await expect(page.getByText("Income +CHF 20.00")).toBeVisible();
+  await expect(page.getByText("Average -CHF 13.42")).toBeVisible();
 
   // The filter's sum follows the search.
   await page.goto("/transactions?q=Refund", { waitUntil: "networkidle" });
   await expect(page.getByText("Sum +CHF 20.00")).toBeVisible();
+});
+
+test("Shift ticks every row in between, transfers named but not summed", async ({ page }) => {
+  await openList(page);
+  await page.goto("/transactions", { waitUntil: "networkidle" });
+
+  await row(page, "Schnapps").getByRole("checkbox").click();
+  await row(page, "To Revolut")
+    .getByRole("checkbox")
+    .click({ modifiers: ["Shift"] });
+  const bar = page.getByRole("region", { name: "4 selected" });
+  await expect(bar.getByText("Sum -CHF 346.84")).toBeVisible();
+  await expect(bar.getByText("1 transfer not counted (CHF 500.00)")).toBeVisible();
+
+  // Shift on a ticked row clears the range again.
+  await row(page, "Hotel")
+    .getByRole("checkbox")
+    .click({ modifiers: ["Shift"] });
+  await expect(page.getByText("1 selected")).toBeVisible();
 });

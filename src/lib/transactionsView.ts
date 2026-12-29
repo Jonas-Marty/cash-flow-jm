@@ -63,6 +63,8 @@ export interface CurrencyTotal {
   expense: number;
   /** Income minus expense. */
   net: number;
+  /** Bookings in the sum. */
+  count: number;
 }
 
 /**
@@ -77,21 +79,36 @@ export function sumTransactions(
   mainCurrency: string,
 ): CurrencyTotal[] {
   // Whole cents, so long lists don't collect rounding errors.
-  const cents = new Map<string, { income: number; expense: number }>();
+  const cents = new Map<string, { income: number; expense: number; count: number }>();
   for (const t of txs) {
     if (t.type === "transfer") continue;
     const code =
       t.base_amount != null ? mainCurrency : (currencyOf(t.source_account_id) ?? mainCurrency);
-    const c = cents.get(code) ?? { income: 0, expense: 0 };
+    const c = cents.get(code) ?? { income: 0, expense: 0, count: 0 };
     c[t.type] += Math.round(baseAmount(t) * 100);
+    c.count += 1;
     cents.set(code, c);
   }
-  return Array.from(cents, ([code, { income, expense }]) => ({
+  return Array.from(cents, ([code, { income, expense, count }]) => ({
     code,
     income: income / 100,
     expense: expense / 100,
     net: (income - expense) / 100,
+    count,
   })).sort((a, b) =>
     a.code === mainCurrency ? -1 : b.code === mainCurrency ? 1 : a.code.localeCompare(b.code),
   );
+}
+
+/**
+ * The ids a click with Shift held covers: everything in `order` from the last
+ * clicked row to the clicked one. Either may stand for several ids (a split
+ * group). Just the clicked ids when the last clicked row is no longer listed.
+ */
+export function rangeIds(order: string[], lastClicked: string[], clicked: string[]): string[] {
+  const positions = (ids: string[]) => ids.map((id) => order.indexOf(id)).filter((i) => i >= 0);
+  const from = positions(lastClicked);
+  const to = positions(clicked);
+  if (from.length === 0 || to.length === 0) return clicked;
+  return order.slice(Math.min(...from, ...to), Math.max(...from, ...to) + 1);
 }

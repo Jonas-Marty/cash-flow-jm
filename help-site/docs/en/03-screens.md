@@ -15,6 +15,8 @@ The full transaction list. Filter by date, account, category, type, scope or tag
 
 Next to the number of results is the **sum** of the filtered transactions, and next to *selected* the sum of the ticked ones: income minus expenses. Transfers between your accounts don't count. Transactions in a foreign currency count at their stored value in the main currency; while they have none, their sum is shown separately in their own currency.
 
+The bar at the bottom also shows the average of the ticked transactions, and income and expenses separately when both are ticked. To tick a whole range, tick the first row and then hold **Shift** while ticking the last.
+
 Transfers between your accounts are marked in the table: *Transfer* stands where the budget would be, the account column shows source → destination, and when a different amount arrived on the destination account (in another currency, say) it is shown next to the amount.
 
 ## Add (/add) [#add-add]
