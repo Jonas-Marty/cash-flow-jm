@@ -56,7 +56,7 @@ Deletion works through the same combination. A line that has already been **conf
 
 ## Importing statements [#import-statements]
 
-`POST /api/public/statement-imports` imports an account statement that is in your Nextcloud: you send the path, the account and an `external_id`, and the app fetches the file itself. The answer comes at once with status **202** and the file is read afterwards; the result is under [Statements](/statements#sent-by-another-app). The same `external_id` does not create a second import. If the first one failed, the file is read again.
+`POST /api/public/statement-imports` imports an account statement that is in your Nextcloud: you send the path, the account and an `external_id`, and the app fetches the file itself. With a `file_id` it finds the file even if your Nextcloud user has it in another place, such as a shared folder. The answer comes at once with status **202** and the file is read afterwards; the result is under [Statements](/statements#sent-by-another-app). The same `external_id` does not create a second import. If the first one failed, the file is read again.
 
 `POST /api/public/account-matches` tells which accounts the numbers on a statement fit. With `account_numbers` on the import, the app remembers the numbers for the chosen account.
 

@@ -8,7 +8,7 @@ import { fileLink } from "@/lib/nextcloudDav";
 import { isReconnectError } from "@/lib/nextcloudAuth";
 import { importState } from "@/lib/statementImportState";
 import { normalizeStatementName } from "@/lib/statementName";
-import { downloadFile, getConnection, trimBaseUrl } from "./nextcloud.server";
+import { downloadFile, filesById, getConnection, trimBaseUrl } from "./nextcloud.server";
 import { classifyOpenStatementLines } from "./statements.classify.server";
 import { runStatementExtraction } from "./statements.detail.server";
 
@@ -195,10 +195,27 @@ function start(userId: string, imp: QueuedImport): void {
   );
 }
 
+/**
+ * Where the connected Nextcloud user has the file. The sender may be signed in as someone
+ * else, for whom a shared folder has another path, while the file id is the same for all.
+ */
+async function currentPath(userId: string, imp: QueuedImport): Promise<string> {
+  const fileId = /\/f\/(\d+)$/.exec(imp.external_url ?? "")?.[1];
+  if (!fileId) return imp.external_path ?? "";
+  const [file] = (await filesById(userId, [fileId])).filter((e) => !e.is_dir);
+  // Not the sent path instead: another file of this user could be there.
+  if (!file) {
+    throw new Error(
+      "The Nextcloud user connected in Cash-Flow can't see this file. Share its folder with that user in Nextcloud, then retry.",
+    );
+  }
+  return file.path;
+}
+
 /** Read the file into the import. Ends in "matched", or in "failed" with the reason. */
 export async function readImport(userId: string, imp: QueuedImport): Promise<void> {
   try {
-    const file = await downloadFile(userId, imp.external_path ?? "");
+    const file = await downloadFile(userId, await currentPath(userId, imp));
     await runStatementExtraction(supabaseAdmin, userId, {
       import_id: imp.id,
       account_id: imp.account_id,

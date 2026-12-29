@@ -55,7 +55,7 @@ Löschen geht über dieselbe Kombination. Eine bereits **bestätigte** Zeile lä
 
 ## Auszüge importieren [#import-statements]
 
-`POST /api/public/statement-imports` importiert einen Kontoauszug, der in deiner Nextcloud liegt: Du schickst den Pfad, das Konto und eine `external_id`, die Datei holt die App selbst. Die Antwort kommt sofort mit Status **202**, ausgelesen wird danach; das Ergebnis steht unter [Auszüge](/statements#sent-by-another-app). Dieselbe `external_id` ergibt keinen zweiten Import. War der erste fehlgeschlagen, wird die Datei erneut gelesen.
+`POST /api/public/statement-imports` importiert einen Kontoauszug, der in deiner Nextcloud liegt: Du schickst den Pfad, das Konto und eine `external_id`, die Datei holt die App selbst. Mit einer `file_id` findet sie die Datei auch dann, wenn sie bei deinem Nextcloud-Benutzer an einem anderen Ort liegt, etwa in einem geteilten Ordner. Die Antwort kommt sofort mit Status **202**, ausgelesen wird danach; das Ergebnis steht unter [Auszüge](/statements#sent-by-another-app). Dieselbe `external_id` ergibt keinen zweiten Import. War der erste fehlgeschlagen, wird die Datei erneut gelesen.
 
 `POST /api/public/account-matches` sagt, zu welchen Konten die Nummern auf einem Auszug passen. Mit `account_numbers` beim Import merkt sich die App die Nummern für das gewählte Konto.
 
