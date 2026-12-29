@@ -1,6 +1,6 @@
 ---
 title: "Videos"
-description: "Short clips with sample data: a first start for new users, recording expenses, reading budgets, splitting a bill, setting up rent and seeing where money goes."
+description: "Short clips with sample data: a first start for new users, recording expenses, reading budgets, splitting a bill, setting up rent, seeing where money goes and planning a holiday."
 sidebar:
   icon: play
   order: 1.5
@@ -43,3 +43,9 @@ Set up the rent once so that it books itself, and confirm a subscription with on
 The four tabs of Insights: overview, breakdown, trends and projection. More on this: [Insights](/en/screens#insights-insights).
 
 [Watch the clip (German)](https://help.cash-flow.wi-wo.ch/videos#insights)
+
+## Planning a holiday with a scope [#scopes]
+
+Create and activate a scope, record an expense in it and close it after the holiday. More on this: [Scope](/en/concepts#scope).
+
+[Watch the clip (German)](https://help.cash-flow.wi-wo.ch/videos#scopes)
