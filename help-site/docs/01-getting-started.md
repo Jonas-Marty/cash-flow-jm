@@ -11,7 +11,7 @@ Erfasse jede Buchung über alle Konten hinweg, plane mit monatlichen Umschlägen
 
 ## Drei-Minuten-Setup [#three-minute-setup]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-1-dein-start.jpg" src="/videos/clip-1-dein-start.mp4" aria-label="Video: Dein Start mit Cashflow"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-1-dein-start.jpg" src="/videos/clip-1-dein-start.mp4" aria-label="Video: Dein Start mit Cashflow"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-1-dein-start.vtt"></video>
 
 Beim ersten Anmelden startet die **Einführung** von selbst. Sie fragt nach deiner Währung, legt mit dir dein Konto und deine ersten Budgets an und zeigt dir, wie du eine Ausgabe erfasst. Trag den heutigen Saldo genau so ein, wie er im E-Banking steht: Dann kannst du deine Buchungen später mit dem Kontoauszug vergleichen ([Abgleich](/concepts#reconciliation)). Danach erklärt sie, wie sich verplantes Geld vom Geld auf deinen Konten unterscheidet: Konten zeigen, wo es liegt, Budgets, wofür es gedacht ist. Dazu schlägt sie ein Budget *Sparen* vor: Was am Monatsende in den anderen Budgets übrig ist, kommt automatisch dorthin ([Sweep](/concepts#sweep-savings-target)). Weitere Budgets legst du jederzeit in den Einstellungen an. Du kannst jeden Schritt überspringen und später an derselben Stelle weitermachen, auch auf einem anderen Gerät.
 

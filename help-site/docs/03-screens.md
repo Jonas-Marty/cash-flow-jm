@@ -21,7 +21,7 @@ Umbuchungen zwischen deinen Konten sind in der Tabelle markiert: statt eines Bud
 
 ## Neu (/add) [#add-add]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-2-ausgabe-erfassen.jpg" src="/videos/clip-2-ausgabe-erfassen.mp4" aria-label="Video: Ausgabe erfassen"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-2-ausgabe-erfassen.jpg" src="/videos/clip-2-ausgabe-erfassen.mp4" aria-label="Video: Ausgabe erfassen"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-2-ausgabe-erfassen.vtt"></video>
 
 Formular für neue Buchungen. Typ (Ausgabe / Einnahme / Übertrag), Betrag, Datum, Konto und Kategorie. Optional: Gegenpartei, Scope, Tags, Anhänge, Notizen und das *erstattungsfähig*-Flag für IOUs. Vorschläge füllen Felder automatisch.
 
@@ -79,7 +79,7 @@ Die dritte Ansicht, **Zuteilungen**, listet jede Bewegung zwischen Budgets im Mo
 
 ## Auswertungen (/insights) [#insights-insights]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-6-wohin-geht-das-geld.jpg" src="/videos/clip-6-wohin-geht-das-geld.mp4" aria-label="Video: Wohin geht das Geld?"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-6-wohin-geht-das-geld.jpg" src="/videos/clip-6-wohin-geht-das-geld.mp4" aria-label="Video: Wohin geht das Geld?"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-6-wohin-geht-das-geld.vtt"></video>
 
 Vier Tabs:
 - **Übersicht** — Summen und Netto für den Zeitraum.
