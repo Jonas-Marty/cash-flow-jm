@@ -595,6 +595,13 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-29 — Transaction search returns the parts of a split
+
+- `GET /api/public/transactions` adds `split_parts` (`id`, `description`, `amount`,
+  `category_name`) to a split entry; empty for any other. `description`, `note` and
+  `category_name` of the entry itself still come from one leg, the one attachments go to.
+- Why: a client showing the entry could only name one part next to the summed amount.
+
 ### 2026-12-26 — First-start walkthrough
 
 - A new user landed in an empty app. `/start` now creates their accounts and
@@ -1118,6 +1125,11 @@ curl -X POST -H "Authorization: Bearer $METRICS_TOKEN" \
 - `SavingsAndSweepsCard.tsx` surfaces sweep configuration and reallocation history on the dashboard.
 - Recurring rules gained **descriptions with placeholders** for *manual-post* rules (see existing §3.6). New helper `apply_recurring_rule_backfill(rule_id, mode, today)` lets the user backfill historical occurrences either as posted transactions or as pending entries (variable-amount rules are coerced to pending — no amount known).
 - Hashtag extraction trigger `sync_transaction_tags` rewritten with a `regexp_matches(... 'g')` loop so the **first character of a tag** is no longer dropped; existing rows backfilled.
+
+### 2026-12-15 — Public API: transaction search, idempotent file links
+
+- `GET /api/public/transactions` searches confirmed transactions (`from`/`to` required, max 400 days; `amount`, `amount_min`/`amount_max`, `q`, `account_id`, `limit`). Split groups are returned as one entry with the legs summed (as in `loadAppEntries`); amount filters apply to the sum; `id` is the first-created leg (the one the form attaches draft files to). Pure logic in `src/lib/publicTransactionSearch.ts`.
+- `POST /api/public/attachments` accepts `external_id` / `external_path`; an existing `(transaction_id, external_id)` row is returned with `deduplicated: true` (200) instead of inserting again.
 
 ### 2026-04-28 — Multi-currency, theme, format locale, role-based admin
 
