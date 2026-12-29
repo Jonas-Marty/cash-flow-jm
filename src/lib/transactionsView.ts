@@ -102,12 +102,13 @@ export function sumTransactions(
 
 /**
  * The ids a click with Shift held covers: everything in `order` from the last
- * clicked row to the clicked one, which may stand for several ids (a split
+ * clicked row to the clicked one. Either may stand for several ids (a split
  * group). Just the clicked ids when the last clicked row is no longer listed.
  */
-export function rangeIds(order: string[], anchor: string | null, clicked: string[]): string[] {
-  const from = anchor == null ? -1 : order.indexOf(anchor);
-  const hits = clicked.map((id) => order.indexOf(id)).filter((i) => i >= 0);
-  if (from < 0 || hits.length === 0) return clicked;
-  return order.slice(Math.min(from, ...hits), Math.max(from, ...hits) + 1);
+export function rangeIds(order: string[], lastClicked: string[], clicked: string[]): string[] {
+  const positions = (ids: string[]) => ids.map((id) => order.indexOf(id)).filter((i) => i >= 0);
+  const from = positions(lastClicked);
+  const to = positions(clicked);
+  if (from.length === 0 || to.length === 0) return clicked;
+  return order.slice(Math.min(...from, ...to), Math.max(...from, ...to) + 1);
 }

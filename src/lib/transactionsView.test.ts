@@ -110,16 +110,20 @@ describe("rangeIds", () => {
   const order = ["a", "b", "c", "d", "e"];
 
   it("covers both ends, in either direction", () => {
-    expect(rangeIds(order, "b", ["d"])).toEqual(["b", "c", "d"]);
-    expect(rangeIds(order, "d", ["b"])).toEqual(["b", "c", "d"]);
+    expect(rangeIds(order, ["b"], ["d"])).toEqual(["b", "c", "d"]);
+    expect(rangeIds(order, ["d"], ["b"])).toEqual(["b", "c", "d"]);
   });
 
   it("includes every leg of a clicked split group", () => {
-    expect(rangeIds(order, "a", ["c", "d"])).toEqual(["a", "b", "c", "d"]);
+    expect(rangeIds(order, ["a"], ["c", "d"])).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("includes every leg of a split group it starts from, upwards too", () => {
+    expect(rangeIds(order, ["c", "d"], ["a"])).toEqual(["a", "b", "c", "d"]);
   });
 
   it("is only the clicked rows without a listed last click", () => {
-    expect(rangeIds(order, null, ["c"])).toEqual(["c"]);
-    expect(rangeIds(order, "gone", ["c", "d"])).toEqual(["c", "d"]);
+    expect(rangeIds(order, [], ["c"])).toEqual(["c"]);
+    expect(rangeIds(order, ["gone"], ["c", "d"])).toEqual(["c", "d"]);
   });
 });

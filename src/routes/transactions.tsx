@@ -536,13 +536,13 @@ function TransactionsPage() {
   // Shift on a checkbox extends from the last clicked row, as in a spreadsheet.
   // Refs, so the row callbacks stay the same function and no row re-renders.
   const shiftHeld = React.useRef(false);
-  const lastClicked = React.useRef<string | null>(null);
+  const lastClicked = React.useRef<string[]>([]);
   const rowOrder = React.useRef<string[]>([]);
   const toggleSelectMany = React.useCallback((clicked: string[], checked: boolean) => {
     const ids = shiftHeld.current
       ? rangeIds(rowOrder.current, lastClicked.current, clicked)
       : clicked;
-    lastClicked.current = clicked[0] ?? null;
+    lastClicked.current = clicked;
     setSelected((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
@@ -565,7 +565,7 @@ function TransactionsPage() {
   const toggleSelectAll = (checked: boolean) =>
     setSelected(checked ? new Set(sorted.map((t) => t.id)) : new Set());
   const clearSelection = () => {
-    lastClicked.current = null;
+    lastClicked.current = [];
     setSelected(new Set());
   };
 
