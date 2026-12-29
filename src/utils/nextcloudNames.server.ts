@@ -11,6 +11,7 @@ import {
   pathFromFolderLink,
   pickEntry,
 } from "@/lib/nextcloudNames";
+import { log } from "@/lib/logger";
 import type { NcEntry } from "@/lib/nextcloudDav";
 import { fileAtPath, filesById, getConnection, trimBaseUrl } from "./nextcloud.server";
 
@@ -74,13 +75,22 @@ export async function refreshNames(
   const fileIds = [...new Set(rows.flatMap((r) => r.fileId ?? []))];
   const found = fileIds.length ? await filesById(userId, fileIds) : [];
   for (const r of rows) {
-    const file = r.fileId
-      ? pickEntry(found, r.fileId, r.knownPath)
-      : r.oldPath
-        ? await fileAtPath(userId, r.oldPath)
-        : null;
-    // Not found means deleted, unshared or moved out of reach: keep what we have.
-    if (file) await r.save(file);
+    // One file that fails must not hide the changes already saved for others.
+    try {
+      const file = r.fileId
+        ? pickEntry(found, r.fileId, r.knownPath)
+        : r.oldPath
+          ? await fileAtPath(userId, r.oldPath)
+          : null;
+      // Not found means deleted, unshared or moved out of reach: keep what we have.
+      if (file) await r.save(file);
+    } catch (e) {
+      log.warn({
+        event: "nextcloud.refresh_name_failed",
+        err: e instanceof Error ? e.message : String(e),
+        userId,
+      });
+    }
   }
   return done;
 }

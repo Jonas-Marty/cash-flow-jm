@@ -170,7 +170,10 @@ export function buildSearchXml(
 </d:searchrequest>`;
 }
 
-/** A SEARCH body for files by id, wherever they are now and whatever they are called. */
+/**
+ * A SEARCH body for files by id, wherever they are now and whatever they are
+ * called. The limit leaves room for files shared into several places.
+ */
 export function buildFileIdSearchXml(user: string, fileIds: string[]): string {
   const eqs = fileIds.map(
     (id) => `<d:eq><d:prop><oc:fileid/></d:prop><d:literal>${xmlEscape(id)}</d:literal></d:eq>`,
@@ -188,7 +191,7 @@ export function buildFileIdSearchXml(user: string, fileIds: string[]): string {
       </d:scope>
     </d:from>
     <d:where>${eqs.length === 1 ? eqs[0] : `<d:or>${eqs.join("")}</d:or>`}</d:where>
-    <d:limit><d:nresults>${fileIds.length * 2}</d:nresults></d:limit>
+    <d:limit><d:nresults>${fileIds.length * 10}</d:nresults></d:limit>
   </d:basicsearch>
 </d:searchrequest>`;
 }
