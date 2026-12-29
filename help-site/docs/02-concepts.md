@@ -55,6 +55,8 @@ Am Monatsende entscheidet ein Schalter pro Kategorie, **Überträge**, was mit d
 
 Ein Filter, der die App vorbelegt — z. B. eine Reise, ein Projekt, ein gemeinsamer Haushalt. Der aktive Scope beeinflusst Übersicht, Buchungsliste und Add-Formular.
 
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-7-ferien-planen.jpg" src="/videos/clip-7-ferien-planen.mp4" aria-label="Video: Ferien planen mit einem Scope"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-7-ferien-planen.vtt"></video>
+
 **Wofür er gedacht ist:** Ein Scope ist für **einmalige Ereignisse** (Urlaub, Musikfestival, Hochzeit), bei denen du alle dazugehörigen Ausgaben an einem Ort sammeln und dann mit einer einzigen sichtbaren Geld-Umverteilung **abschliessen** willst. Wenn du einen Scope schliesst, wird der Gesamtbetrag virtuell aus einer Finanzierungskategorie in die eigene Kategorie des Scopes verschoben — so siehst du die Gesamtkosten in einer transparenten "Zahlung".
 
 **Wofür er NICHT gedacht ist:** Für reguläre monatliche Ausgaben. Erstelle keinen Scope für *Lebensmittel* oder *Restaurant* — die gehören in normale Budgetkategorien mit monatlichen Umschlägen.

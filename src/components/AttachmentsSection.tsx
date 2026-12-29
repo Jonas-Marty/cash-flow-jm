@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/i18n";
 import { NextcloudFilePicker, type PickedFile } from "@/components/NextcloudFilePicker";
+import { useNextcloudNames } from "@/hooks/useNextcloudNames";
 import { getNextcloudStatus } from "@/utils/nextcloud.functions";
 
 interface AttachmentRow {
@@ -88,6 +89,11 @@ export function AttachmentsSection(props: Props) {
       return (data ?? []) as AttachmentRow[];
     },
   });
+
+  useNextcloudNames(
+    "attachments",
+    (q.data ?? []).filter((a) => a.source === "nextcloud").map((a) => a.id),
+  );
 
   const onPick = async (f: PickedFile) => {
     if (isDraft) {

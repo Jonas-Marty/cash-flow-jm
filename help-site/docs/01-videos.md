@@ -1,6 +1,6 @@
 ---
 title: "Videos"
-description: "Kurze Clips mit Beispieldaten: der Einstieg für neue Nutzer, Ausgaben erfassen, Budgets lesen, Essen teilen, Miete einrichten und Geldflüsse verstehen."
+description: "Kurze Clips mit Beispieldaten: der Einstieg für neue Nutzer, Ausgaben erfassen, Budgets lesen, Essen teilen, Miete einrichten, Geldflüsse verstehen und Ferien planen."
 sidebar:
   icon: play
   order: 1.5
@@ -43,3 +43,9 @@ Die Miete einmal einrichten, damit sie von selbst gebucht wird, und ein Abo mit 
 Die vier Tabs der Auswertungen: Überblick, Aufteilung, Verlauf und Prognose. Dauer: 42 Sekunden. Mehr dazu: [Auswertungen](/screens#insights-insights).
 
 <video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-6-wohin-geht-das-geld.jpg" src="/videos/clip-6-wohin-geht-das-geld.mp4" aria-label="Video: Wohin geht das Geld?"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-6-wohin-geht-das-geld.vtt"></video>
+
+## Ferien planen mit einem Scope [#scopes]
+
+Einen Scope anlegen und aktivieren, eine Ausgabe darin erfassen und ihn nach den Ferien abschliessen. Dauer: 1¼ Minuten. Mehr dazu: [Scope](/concepts#scope).
+
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-7-ferien-planen.jpg" src="/videos/clip-7-ferien-planen.mp4" aria-label="Video: Ferien planen mit einem Scope"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-7-ferien-planen.vtt"></video>

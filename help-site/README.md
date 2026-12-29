@@ -49,7 +49,7 @@ outstanding; an empty list is the goal.
 
 ## Videos
 
-`docs/01-videos.md` lists the clips; five more pages embed the one that fits.
+`docs/01-videos.md` lists the clips; other pages embed the one that fits.
 The files are in `public/videos/`, each with a `.jpg` poster and `.vtt` subtitles
 of the same name. They show the real app with made-up data, explained by a German
 computer voice, so the English page links to the German one instead of embedding
