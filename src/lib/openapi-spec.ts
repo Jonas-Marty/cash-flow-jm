@@ -36,6 +36,80 @@ tags:
   - name: Ops
 paths:
   /api/public/transactions:
+    get:
+      tags: [Transactions]
+      summary: Search confirmed transactions
+      description: |
+        Searches the token owner's confirmed transactions, newest first.
+        Split transactions are returned as one entry per split group:
+        \`amount\` is the sum of its legs, \`id\` is the leg that attachments of
+        the whole group belong to (the first leg created), and the amount
+        filters apply to that sum. \`currency_code\` is the source account's
+        currency; \`attachment_count\` counts that leg's attachments.
+      parameters:
+        - in: query
+          name: from
+          required: true
+          description: Start of the range on \`occurred_on\`, inclusive (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          required: true
+          description: End of the range, inclusive. The range may span at most 400 days.
+          schema: { type: string, format: date }
+        - in: query
+          name: amount
+          description: Exact amount, to the cent (positive).
+          schema: { type: number, exclusiveMinimum: 0 }
+        - in: query
+          name: amount_min
+          description: Inclusive lower amount bound.
+          schema: { type: number, exclusiveMinimum: 0 }
+        - in: query
+          name: amount_max
+          description: Inclusive upper amount bound.
+          schema: { type: number, exclusiveMinimum: 0 }
+        - in: query
+          name: q
+          description: Case-insensitive substring over description and note.
+          schema: { type: string }
+        - in: query
+          name: account_id
+          description: Comma-separated account ids; matches source or destination account.
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        occurred_on: { type: string, format: date }
+                        amount: { type: number }
+                        type: { type: string, enum: [expense, income, transfer] }
+                        source_account_id: { type: [string, 'null'], format: uuid }
+                        source_account_name: { type: [string, 'null'] }
+                        destination_account_id: { type: [string, 'null'], format: uuid }
+                        destination_account_name: { type: [string, 'null'] }
+                        category_id: { type: [string, 'null'], format: uuid }
+                        category_name: { type: [string, 'null'] }
+                        description: { type: [string, 'null'] }
+                        note: { type: [string, 'null'] }
+                        currency_code: { type: [string, 'null'] }
+                        split_group_id: { type: [string, 'null'], format: uuid }
+                        attachment_count: { type: integer }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
     post:
       tags: [Transactions]
       summary: Create a transaction
@@ -446,7 +520,25 @@ paths:
                 link_url: { type: string, format: uri, maxLength: 2000 }
                 display_name: { type: string, minLength: 1, maxLength: 255 }
                 source: { type: string, minLength: 1, maxLength: 50, default: nextcloud }
+                external_id:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: |
+                    Id of the file in the external system (Nextcloud \`oc:fileid\`). If an
+                    attachment with the same \`transaction_id\` and \`external_id\` already
+                    exists it is returned with \`deduplicated: true\` (status 200).
+                external_path: { type: string, maxLength: 2000, description: Path at link time. }
       responses:
+        '200':
+          description: Already linked (same transaction_id + external_id)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attachment: { $ref: '#/components/schemas/Attachment' }
+                  deduplicated: { type: boolean, enum: [true] }
         '201':
           description: Created
           content:
@@ -801,4 +893,6 @@ components:
         display_name: { type: string }
         source: { type: string }
         added_at: { type: string, format: date-time }
+        external_id: { type: [string, 'null'] }
+        external_path: { type: [string, 'null'] }
 `;

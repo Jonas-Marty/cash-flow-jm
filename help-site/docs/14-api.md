@@ -49,6 +49,10 @@ Eine Ausnahme gibt es: **einen genaueren Ort darfst du nachreichen.** Ein Handy 
 
 Löschen geht über dieselbe Kombination. Eine bereits **bestätigte** Zeile lässt sich nicht mehr löschen (Status 409): daraus ist eine echte Buchung geworden, und die gehört dir, nicht dem Client.
 
+## Buchungen suchen und Dateien verknüpfen [#search-and-attach]
+
+`GET /api/public/transactions` durchsucht deine bestätigten Buchungen nach Zeitraum (Pflicht, höchstens 400 Tage), Betrag, Text und Konto; eine Splitbuchung kommt als ein Eintrag mit der Summe zurück. `POST /api/public/attachments` nimmt eine `external_id` (z. B. die Nextcloud-Datei-ID) entgegen und verknüpft dieselbe Datei mit derselben Buchung nur einmal, ein erneuter Versuch ist also gefahrlos.
+
 ## Nichts wird ungefragt gebucht [#nothing-is-booked]
 
 Was über die API kommt, landet unter **Offen** und wartet. Kategorie, Beschreibung und Notiz können vorgeschlagen werden — von deiner eigenen Historie oder vom KI-Assistenten —, aber gebucht wird erst, wenn du bestätigst. Siehe [Offene Buchungen](/screens#pending-pending).
