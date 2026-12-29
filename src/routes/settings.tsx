@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import { EntityChip } from "@/components/EntityChip";
 import { IconPicker } from "@/components/IconPicker";
+import { RenameDialog, type RenameTarget } from "@/components/RenameDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -292,6 +293,7 @@ function SettingsPage() {
     setCRollsOver(false);
     qc.invalidateQueries();
   };
+  const [renaming, setRenaming] = React.useState<RenameTarget | null>(null);
   const updateCategoryGroup = async (id: string, groupId: string) => {
     const group = (groupsQ.data ?? []).find((g) => g.id === groupId);
     // Only auto-promote to savings when joining a savings-kind group;
@@ -807,15 +809,28 @@ function SettingsPage() {
                 <ul className="divide-y">
                   {(groupsQ.data ?? []).map((g, idx, arr) => (
                     <li key={g.id} className="flex items-center justify-between gap-2 py-2">
-                      <div className="min-w-0">
-                        <div className="font-medium">{g.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {g.kind === "income"
-                            ? tr("settings.kind_income")
-                            : g.kind === "savings"
-                              ? tr("settings.kind_savings")
-                              : tr("settings.kind_expense")}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div className="min-w-0">
+                          <div className="break-words font-medium">{g.name}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {g.kind === "income"
+                              ? tr("settings.kind_income")
+                              : g.kind === "savings"
+                                ? tr("settings.kind_savings")
+                                : tr("settings.kind_expense")}
+                          </div>
                         </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="shrink-0"
+                          onClick={() =>
+                            setRenaming({ table: "category_groups", id: g.id, name: g.name })
+                          }
+                          aria-label={tr("rename_group.button", { name: g.name })}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                       </div>
                       <div className="flex items-center gap-1">
                         <Button
@@ -1035,6 +1050,17 @@ function SettingsPage() {
                             );
                           })()}
                         </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="shrink-0"
+                          onClick={() =>
+                            setRenaming({ table: "categories", id: c.id, name: c.name })
+                          }
+                          aria-label={tr("rename_budget.button", { name: c.name })}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 @2xl/env:flex-nowrap @2xl/env:justify-end">
                         <Select
@@ -1499,6 +1525,8 @@ function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+
+          <RenameDialog target={renaming} onClose={() => setRenaming(null)} />
 
           <Dialog
             open={!!editAccount}

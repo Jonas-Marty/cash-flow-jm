@@ -143,15 +143,25 @@ test.describe("on a sharp screen", () => {
     await dialog.getByRole("button", { name: `Preview ${LONG}` }).click();
     const canvas = dialog.getByRole("img", { name: "Page 1" });
     await expect(canvas).toBeVisible();
-    const m = await canvas.evaluate((c: HTMLCanvasElement) => {
-      const d = c.getContext("2d")!.getImageData(0, 0, c.width, Math.floor(c.height / 4)).data;
-      let ink = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i] < 128) ink++;
-      return { pixels: c.width, shown: c.getBoundingClientRect().width * devicePixelRatio, ink };
-    });
-    // A bitmap stretched or squeezed to fit is what made the text soft.
-    expect(Math.abs(m.pixels - m.shown)).toBeLessThanOrEqual(1);
-    expect(m.ink).toBeGreaterThan(100);
+    // The dialog widens as the preview opens. A page drawn before that is done is
+    // replaced once the width settles, so measure again until it fills the panel.
+    await expect(async () => {
+      const m = await canvas.evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext("2d")!.getImageData(0, 0, c.width, Math.floor(c.height / 4)).data;
+        let ink = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] < 128) ink++;
+        return {
+          pixels: c.width,
+          shown: c.getBoundingClientRect().width * devicePixelRatio,
+          panel: (c.parentElement?.clientWidth ?? 0) * devicePixelRatio,
+          ink,
+        };
+      });
+      // A bitmap stretched or squeezed to fit is what made the text soft.
+      expect(Math.abs(m.pixels - m.shown)).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.pixels - m.panel)).toBeLessThanOrEqual(4);
+      expect(m.ink).toBeGreaterThan(100);
+    }).toPass({ timeout: 10_000 });
     await page.screenshot({ path: info.outputPath("desktop-preview.png") });
   });
 });

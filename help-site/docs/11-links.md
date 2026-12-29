@@ -16,7 +16,7 @@ Die Buchungen zählen weiterhin einzeln in Budgets, Kategorien und KPIs — die 
 
 ## Ändert eine Verknüpfung meine Budgets oder Auswertungen? [#does-a-link-change-my-budgets-or-kpis]
 
-**Nein.** Die Auswertungen rechnen weiter mit dem `amount` jeder einzelnen Buchung in ihrer eigenen Kategorie und ihrem Datum. Der „Verknüpfte Gesamtbetrag" im Sheet ist rein deskriptiv — zur Orientierung, nicht zur Doppelzählung. Er zeigt jede Währung einzeln und, sobald Fremdwährungen dabei sind, darunter das Total in deiner Hauptwährung. Dafür zählt der gespeicherte Wert jeder Buchung (siehe [Fremdwährungen](./02-concepts.md#foreign-currencies)).
+**Nein.** Die Auswertungen rechnen weiter mit dem `amount` jeder einzelnen Buchung in ihrer eigenen Kategorie und ihrem Datum. Der „Verknüpfte Gesamtbetrag" im Sheet ist rein deskriptiv — zur Orientierung, nicht zur Doppelzählung. Er zeigt jede Währung einzeln und, sobald Fremdwährungen dabei sind, darunter das Total in deiner Hauptwährung. Dafür zählt der gespeicherte Wert jeder Buchung (siehe [Fremdwährungen](/concepts#foreign-currencies)).
 
 ## Nur ein Teil einer Buchung gehört dazu [#only-part-of-a-transaction-belongs-to-the-purchase]
 
