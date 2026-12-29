@@ -54,6 +54,12 @@ Deletion works through the same combination. A line that has already been **conf
 
 `GET /api/public/transactions` searches your confirmed transactions by date range (required, at most 400 days), amount, text and account; a split transaction comes back as one entry with the summed amount, its parts listed with description and amount in `split_parts`. `POST /api/public/attachments` accepts an `external_id` (e.g. the Nextcloud file ID) and then links the same file to the same transaction only once, so retrying is safe.
 
+## Importing statements [#import-statements]
+
+`POST /api/public/statement-imports` imports an account statement that is in your Nextcloud: you send the path, the account and an `external_id`, and the app fetches the file itself. The answer comes at once with status **202** and the file is read afterwards; the result is under [Statements](/statements#sent-by-another-app). The same `external_id` does not create a second import. If the first one failed, the file is read again.
+
+`POST /api/public/account-matches` tells which accounts the numbers on a statement fit. With `account_numbers` on the import, the app remembers the numbers for the chosen account.
+
 ## Nothing is booked without asking [#nothing-is-booked]
 
 Anything coming in through the API lands under **Pending** and waits. Category, description and note can be suggested — from your own history or by the AI assistant — but nothing is booked until you confirm. See [Pending transactions](/screens#pending-pending).

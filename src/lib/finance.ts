@@ -23,6 +23,8 @@ export interface Account {
   pin_order?: number | null;
   currency_code: string;
   currency_symbol: string;
+  /** Numbers its statements print (IBAN, account, masked card): see lib/accountNumbers. */
+  statement_numbers?: string[];
 }
 export interface AccountBalance {
   id: string;

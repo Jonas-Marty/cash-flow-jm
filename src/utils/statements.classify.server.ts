@@ -31,6 +31,7 @@ export async function classifyOpenStatementLines(
   sb: SupabaseClient,
   userId: string,
   importId: string,
+  background = false,
 ): Promise<{ classified: number }> {
   const { data, error } = await sb
     .from("statement_import_lines")
@@ -52,7 +53,8 @@ export async function classifyOpenStatementLines(
 
   const [{ creds }, briefing] = await Promise.all([
     resolveEndpoint(userId, "statement_classify", null),
-    buildBriefingForUser(sb, "full", "CHF"),
+    // This also runs without a session (files sent through the API), so the user is explicit.
+    buildBriefingForUser(sb, "full", "CHF", background ? userId : undefined),
   ]);
 
   const rows = open
@@ -72,7 +74,10 @@ export async function classifyOpenStatementLines(
   });
 
   const validCats = new Set(
-    ((await sb.from("categories").select("id").eq("archived", false)).data || []).map((c) => c.id),
+    (
+      (await sb.from("categories").select("id").eq("user_id", userId).eq("archived", false)).data ||
+      []
+    ).map((c) => c.id),
   );
   const suggestions = Array.isArray(json?.suggestions) ? json.suggestions : [];
   const byId = new Map(open.map((l) => [l.id, l]));

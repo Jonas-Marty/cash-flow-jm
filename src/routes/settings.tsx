@@ -63,6 +63,7 @@ import { MonthNavigator } from "@/components/MonthNavigator";
 import { useI18n, LANGUAGES, type Lang } from "@/i18n";
 import { RecurringRulesCard } from "@/components/RecurringRulesCard";
 import { NextcloudCard } from "@/components/NextcloudCard";
+import { AccountNumbersField } from "@/components/AccountNumbersField";
 import { ApiTokensCard } from "@/components/ApiTokensCard";
 import { WebhooksCard } from "@/components/WebhooksCard";
 import { AuditLogCard } from "@/components/AuditLogCard";
@@ -230,12 +231,23 @@ function SettingsPage() {
     id: string;
     name: string;
     opening_balance: number;
+    currency_code: string;
+    statement_numbers: string[];
   }>(null);
   const [editName, setEditName] = React.useState("");
   const [editOpening, setEditOpening] = React.useState("0");
-  const openEditAccount = (a: { id: string; name: string; opening_balance: number | string }) => {
+  const [editNumbers, setEditNumbers] = React.useState<string[]>([]);
+  const openEditAccount = (a: Account) => {
     const ob = Number(a.opening_balance) || 0;
-    setEditAccount({ id: a.id, name: a.name, opening_balance: ob });
+    const numbers = a.statement_numbers ?? [];
+    setEditAccount({
+      id: a.id,
+      name: a.name,
+      opening_balance: ob,
+      currency_code: a.currency_code,
+      statement_numbers: numbers,
+    });
+    setEditNumbers(numbers);
     setEditName(a.name);
     setEditOpening(amountToInput(ob));
   };
@@ -253,7 +265,14 @@ function SettingsPage() {
     }
     const { error } = await supabase
       .from("accounts")
-      .update({ name, opening_balance: opening })
+      .update({
+        name,
+        opening_balance: opening,
+        // Left out when untouched: a statement may have added a number meanwhile.
+        ...(editNumbers !== editAccount.statement_numbers
+          ? { statement_numbers: editNumbers }
+          : {}),
+      })
       .eq("id", editAccount.id);
     if (error) return toast.error(error.message);
     toast.success(tr("toast.saved"));
@@ -1561,6 +1580,14 @@ function SettingsPage() {
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                     <p>{tr("settings.opening_balance.warning")}</p>
                   </div>
+                )}
+                {editAccount && (
+                  <AccountNumbersField
+                    account={editAccount}
+                    accounts={accountsQ.data ?? []}
+                    value={editNumbers}
+                    onChange={setEditNumbers}
+                  />
                 )}
               </div>
               <DialogFooter>

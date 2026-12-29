@@ -41,6 +41,7 @@ import { getNextcloudStatus } from "@/utils/nextcloud.functions";
 
 import { useI18n } from "@/i18n";
 import { fetchAccounts, fmtMoney } from "@/lib/finance";
+import { importState } from "@/lib/statementImportState";
 import { STATEMENT_NAME_MAX, statementName } from "@/lib/statementName";
 import {
   deleteStatementImport,
@@ -50,6 +51,7 @@ import {
   listStatementImports,
   rematchStatementImport,
   resolveStatementLine,
+  retryStatementImport,
 } from "@/utils/statements.functions";
 import type { StatementLine } from "@/lib/ai/statementTypes";
 
@@ -150,7 +152,13 @@ function StatementsPage() {
 
   const accountsQ = useQuery({ queryKey: ["accounts"], queryFn: fetchAccounts });
   const accounts = (accountsQ.data ?? []).filter((a) => !a.archived);
-  const importsQ = useQuery({ queryKey: ["statement_imports"], queryFn: () => listFn() });
+  // Files sent through the API are read in the background: look again until they are done.
+  const importsQ = useQuery({
+    queryKey: ["statement_imports"],
+    queryFn: () => listFn(),
+    refetchInterval: (q) =>
+      q.state.data?.imports.some((i) => importState(i) === "processing") ? 4000 : false,
+  });
 
   const [accountId, setAccountId] = React.useState<string>("");
   const [name, setName] = React.useState("");
@@ -181,6 +189,8 @@ function StatementsPage() {
     queryKey: ["statement_import", activeId],
     queryFn: () => getFn({ data: { id: activeId as string } }),
     enabled: !!activeId,
+    refetchInterval: (q) =>
+      q.state.data && importState(q.state.data.import) === "processing" ? 4000 : false,
   });
 
   const importMut = useMutation({
@@ -224,7 +234,18 @@ function StatementsPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
   });
 
+  const retryFn = useServerFn(retryStatementImport);
+  const retryMut = useMutation({
+    mutationFn: (id: string) => retryFn({ data: { id } }),
+    onSettled: (_res, _err, id) => {
+      qc.invalidateQueries({ queryKey: ["statement_imports"] });
+      qc.invalidateQueries({ queryKey: ["statement_import", id] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
+  });
+
   const detail = detailQ.data;
+  const detailState = detail ? importState(detail.import) : null;
   useNextcloudNames(
     "imports",
     [...(importsQ.data?.imports ?? []), ...(detail ? [detail.import] : [])]
@@ -513,7 +534,9 @@ function StatementsPage() {
                   <button className="min-w-0 flex-1 text-left" onClick={() => setActiveId(imp.id)}>
                     <div className="truncate font-medium">{statementName(imp)}</div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {imp.period_from ?? "?"} – {imp.period_to ?? "?"}
+                      {importState(imp) === "ready"
+                        ? `${imp.period_from ?? "?"} – ${imp.period_to ?? "?"}`
+                        : t(`statements.state.${importState(imp)}`)}
                     </div>
                   </button>
                   <StatementDocButton
@@ -552,7 +575,43 @@ function StatementsPage() {
                 <Loader2 className="h-4 w-4 animate-spin" /> {t("common.loading")}
               </p>
             )}
-            {detail && (
+            {detail && detailState !== "ready" && (
+              <>
+                <StatementNameEditor key={detail.import.id} imp={detail.import} />
+                {detailState === "processing" ? (
+                  <p
+                    role="status"
+                    className="flex items-center gap-2 rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground"
+                  >
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                    {t("statements.state.processing_hint")}
+                  </p>
+                ) : (
+                  <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
+                    <p className="flex items-center gap-2 font-medium">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
+                      {t("statements.state.failed")}
+                    </p>
+                    <p className="break-words text-muted-foreground">
+                      {detail.import.error_message || t("statements.state.interrupted")}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={retryMut.isPending}
+                        onClick={() => retryMut.mutate(detail.import.id)}
+                      >
+                        <RefreshCw className="mr-1 h-3.5 w-3.5" />
+                        {t("statements.action.retry")}
+                      </Button>
+                      <StatementDocButton importId={detail.import.id} hasDocument size="sm" />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+            {detail && detailState === "ready" && (
               <>
                 <StatementNameEditor key={detail.import.id} imp={detail.import} />
                 <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card p-3 text-sm">

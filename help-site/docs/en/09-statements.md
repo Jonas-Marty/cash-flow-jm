@@ -22,6 +22,12 @@ A scanned PDF without a text layer cannot be read — take a photo/screenshot of
 5. Enable **invert amounts** if the statement shows expenses as positive numbers (common on credit-card statements).
 6. Start the import. The AI extracts the rows, then a deterministic matcher compares them with your transactions.
 
+## How does a statement get here by itself? [#sent-by-another-app]
+
+A program with your [API token](/api) can send a statement that is already in your Nextcloud. The import appears at once as **Reading**, and the rows follow in the background; this can take a few minutes. If reading fails, the import shows why, and **Try again** starts it once more. The same file is imported only once.
+
+The app recognises which account a statement belongs to by the **Numbers on statements**. You find them under **Settings → Accounts** when you edit an account: IBAN, account number or card number, as printed. A partly hidden card number is enough, and of a complete one the app stores only the first six and last four digits. Two accounts may have the same number if their currencies differ. When you choose an account in the other program, the app remembers the statement's numbers there.
+
 ## How does matching work? [#how-does-matching-work]
 
 Matching is done in code, not by the AI:

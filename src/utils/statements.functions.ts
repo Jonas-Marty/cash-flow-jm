@@ -16,7 +16,7 @@ export const listStatementImports = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("statement_imports")
       .select(
-        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, model, match_window_days, created_at",
+        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, error_message, updated_at, model, match_window_days, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(50);
@@ -110,6 +110,15 @@ export const extractStatementFromNextcloud = createServerFn({ method: "POST" })
     });
     await classifyBestEffort(context.supabase, context.userId, res.import_id);
     return res;
+  });
+
+/** Read a file sent through the API again after it failed. */
+export const retryStatementImport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ started: boolean }> => {
+    const { retryQueuedImport } = await import("./statementImports.server");
+    return { started: await retryQueuedImport(context.userId, data.id) };
   });
 
 export const rematchStatementImport = createServerFn({ method: "POST" })
