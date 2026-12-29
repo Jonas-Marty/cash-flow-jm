@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Transaction } from "@/lib/finance";
-import { buildCardUnits, groupUnitsByDate, sumTransactions } from "@/lib/transactionsView";
+import {
+  buildCardUnits,
+  groupUnitsByDate,
+  rangeIds,
+  sumTransactions,
+} from "@/lib/transactionsView";
 
 const tx = (id: string, occurred_on: string, split_group_id: string | null = null) =>
   ({ id, occurred_on, split_group_id }) as unknown as Transaction;
@@ -75,7 +80,7 @@ describe("sumTransactions", () => {
         currencyOf,
         "CHF",
       ),
-    ).toEqual([{ code: "CHF", income: 0, expense: 765.84, net: -765.84 }]);
+    ).toEqual([{ code: "CHF", income: 0, expense: 765.84, net: -765.84, count: 5 }]);
   });
 
   it("nets income against expenses and leaves transfers out", () => {
@@ -85,7 +90,7 @@ describe("sumTransactions", () => {
         currencyOf,
         "CHF",
       ),
-    ).toEqual([{ code: "CHF", income: 0.3, expense: 0.3, net: 0 }]);
+    ).toEqual([{ code: "CHF", income: 0.3, expense: 0.3, net: 0, count: 3 }]);
     expect(sumTransactions([row("transfer", 999)], currencyOf, "CHF")).toEqual([]);
   });
 
@@ -98,5 +103,23 @@ describe("sumTransactions", () => {
       ["CHF", -10],
       ["EUR", -50],
     ]);
+  });
+});
+
+describe("rangeIds", () => {
+  const order = ["a", "b", "c", "d", "e"];
+
+  it("covers both ends, in either direction", () => {
+    expect(rangeIds(order, "b", ["d"])).toEqual(["b", "c", "d"]);
+    expect(rangeIds(order, "d", ["b"])).toEqual(["b", "c", "d"]);
+  });
+
+  it("includes every leg of a clicked split group", () => {
+    expect(rangeIds(order, "a", ["c", "d"])).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("is only the clicked rows without a listed last click", () => {
+    expect(rangeIds(order, null, ["c"])).toEqual(["c"]);
+    expect(rangeIds(order, "gone", ["c", "d"])).toEqual(["c", "d"]);
   });
 });

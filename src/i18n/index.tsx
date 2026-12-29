@@ -847,6 +847,11 @@ const de: Dict = {
   "tx.search_amount_hint": "Tipp: Suche nach „{x}“ liefert nichts. Vielleicht ungefähr {x}?",
   "tx.results_count": "{n} Ergebnisse",
   "tx.sum": "Summe",
+  "tx.sum.income": "Einnahmen",
+  "tx.sum.expense": "Ausgaben",
+  "tx.sum.average": "Durchschnitt",
+  "tx.sum.transfers_one": "1 Umbuchung nicht mitgezählt ({amount})",
+  "tx.sum.transfers": "{n} Umbuchungen nicht mitgezählt ({amount})",
   "tx.sum.detail":
     "Einnahmen {income} · Ausgaben {expense}. Umbuchungen zwischen eigenen Konten zählen nicht.",
   "tx.view.cards": "Karten",
@@ -3156,6 +3161,11 @@ const en: Dict = {
   "tx.search_amount_hint": "No exact match for “{x}”. Try around {x}?",
   "tx.results_count": "{n} results",
   "tx.sum": "Sum",
+  "tx.sum.income": "Income",
+  "tx.sum.expense": "Expenses",
+  "tx.sum.average": "Average",
+  "tx.sum.transfers_one": "1 transfer not counted ({amount})",
+  "tx.sum.transfers": "{n} transfers not counted ({amount})",
   "tx.sum.detail":
     "Income {income} · Expenses {expense}. Transfers between your own accounts don't count.",
   "tx.view.cards": "Cards",

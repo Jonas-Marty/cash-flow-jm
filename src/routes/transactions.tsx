@@ -77,8 +77,8 @@ import { useIsDesktop, useMediaQuery } from "@/hooks/use-media-query";
 import { useProgressiveCount } from "@/hooks/use-progressive-count";
 import { useStableCallback } from "@/hooks/use-stable-callback";
 import { statementName } from "@/lib/statementName";
-import { buildCardUnits, groupUnitsByDate } from "@/lib/transactionsView";
-import { TransactionsSum } from "@/components/transactions/TransactionsSum";
+import { buildCardUnits, groupUnitsByDate, rangeIds } from "@/lib/transactionsView";
+import { SelectionSums, TransactionsSum } from "@/components/transactions/TransactionsSum";
 import { SearchBox } from "@/components/transactions/SearchBox";
 import { tokenize, normalize, parseLooseNumber } from "@/lib/highlight";
 import { matchesAmount, type AmountOp } from "@/lib/amountFilter";
@@ -533,28 +533,41 @@ function TransactionsPage() {
     () => sorted.filter((t) => selected.has(t.id)),
     [sorted, selected],
   );
+  // Shift on a checkbox extends from the last clicked row, as in a spreadsheet.
+  // Refs, so the row callbacks stay the same function and no row re-renders.
+  const shiftHeld = React.useRef(false);
+  const lastClicked = React.useRef<string | null>(null);
+  const rowOrder = React.useRef<string[]>([]);
+  const toggleSelectMany = React.useCallback((clicked: string[], checked: boolean) => {
+    const ids = shiftHeld.current
+      ? rangeIds(rowOrder.current, lastClicked.current, clicked)
+      : clicked;
+    lastClicked.current = clicked[0] ?? null;
+    setSelected((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
+      return next;
+    });
+  }, []);
   const toggleSelect = React.useCallback(
-    (id: string, checked: boolean) =>
-      setSelected((prev) => {
-        const next = new Set(prev);
-        if (checked) next.add(id);
-        else next.delete(id);
-        return next;
-      }),
-    [],
+    (id: string, checked: boolean) => toggleSelectMany([id], checked),
+    [toggleSelectMany],
   );
-  const toggleSelectMany = React.useCallback(
-    (ids: string[], checked: boolean) =>
-      setSelected((prev) => {
-        const next = new Set(prev);
-        ids.forEach((id) => (checked ? next.add(id) : next.delete(id)));
-        return next;
-      }),
-    [],
-  );
+  const listHandlers = {
+    onClickCapture: (e: React.MouseEvent) => {
+      shiftHeld.current = e.shiftKey;
+    },
+    // Without this, Shift + click also marks the text between the two rows.
+    onMouseDownCapture: (e: React.MouseEvent) => {
+      if (e.shiftKey && (e.target as Element).closest('[role="checkbox"]')) e.preventDefault();
+    },
+  };
   const toggleSelectAll = (checked: boolean) =>
     setSelected(checked ? new Set(sorted.map((t) => t.id)) : new Set());
-  const clearSelection = () => setSelected(new Set());
+  const clearSelection = () => {
+    lastClicked.current = null;
+    setSelected(new Set());
+  };
 
   const selectedTagPool = React.useMemo(() => {
     const s2 = new Set<string>();
@@ -845,6 +858,13 @@ function TransactionsPage() {
   // Only a window of rows is in the DOM; it grows while scrolling and starts
   // over when the filters, sort, search or view change.
   const cardUnits = React.useMemo(() => buildCardUnits(sorted), [sorted]);
+  // The order on screen: the cards keep the legs of a split group together.
+  React.useEffect(() => {
+    rowOrder.current =
+      view === "table"
+        ? sorted.map((t) => t.id)
+        : cardUnits.flatMap((u) => (u.kind === "single" ? [u.tx.id] : u.txs.map((t) => t.id)));
+  }, [view, sorted, cardUnits]);
   const win = useProgressiveCount({
     total: view === "table" ? sorted.length : cardUnits.length,
     resetKey: windowKey,
@@ -1274,7 +1294,7 @@ function TransactionsPage() {
             </CardContent>
           </Card>
         ) : view === "table" ? (
-          <Card>
+          <Card {...listHandlers}>
             <CardContent className="p-0">
               <TransactionTable
                 rows={tableRows}
@@ -1287,7 +1307,7 @@ function TransactionsPage() {
             </CardContent>
           </Card>
         ) : (
-          <>
+          <div className="space-y-4" {...listHandlers}>
             {cardSections.map(([date, units]) => (
               <div key={date}>
                 {date !== "__flat__" && (
@@ -1321,53 +1341,78 @@ function TransactionsPage() {
               </div>
             ))}
             {showMoreFooter}
-          </>
+          </div>
         )}
 
-        {selected.size > 0 && <div className="h-20" aria-hidden />}
+        {selected.size > 0 && <div className="h-44 sm:h-32" aria-hidden />}
       </div>
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="fixed inset-x-0 bottom-16 z-40 px-3 sm:bottom-4">
-          <div className="mx-auto flex w-fit max-w-7xl flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
-            <span className="px-1 text-sm font-medium">
-              {tr("tx.bulk.n_selected", { n: selected.size })}
-            </span>
-            <TransactionsSum
-              txs={selectedTxs}
-              accountById={accountById}
-              settings={settingsQ.data}
-              className="px-1 text-sm"
-            />
-            <Button size="sm" variant="outline" onClick={() => setBulkAction("category")}>
-              <FolderTree className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.set_category")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setBulkAction("add_tags")}>
-              <Tag className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.add_tags")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setBulkAction("remove_tags")}
-              disabled={selectedTagPool.length === 0}
-            >
-              <TagsIcon className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.remove_tags")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setBulkAction("link")}>
-              <Link2 className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.link")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-destructive"
-              onClick={() => setBulkAction("delete")}
-            >
-              <Trash2 className="mr-1 h-3.5 w-3.5" /> {tr("common.delete")}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={clearSelection}>
-              <X className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.clear")}
-            </Button>
+        <div className="fixed inset-x-0 bottom-20 z-40 px-3 sm:bottom-4">
+          <div
+            role="region"
+            aria-label={tr("tx.bulk.n_selected", { n: selected.size })}
+            className="mx-auto max-w-5xl overflow-hidden rounded-xl border-2 border-primary/50 bg-card shadow-2xl"
+          >
+            <div className="flex items-start gap-x-6 border-b border-primary/20 bg-primary/10 px-3 py-2 sm:items-baseline">
+              <div className="flex min-w-0 flex-1 flex-col gap-x-6 gap-y-1 sm:flex-row sm:items-baseline">
+                <span className="whitespace-nowrap text-sm font-medium">
+                  {tr("tx.bulk.n_selected", { n: selected.size })}
+                </span>
+                <SelectionSums
+                  txs={selectedTxs}
+                  accountById={accountById}
+                  settings={settingsQ.data}
+                  className="flex-1 sm:justify-between"
+                />
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="-mr-1.5 -mt-1 h-9 w-9 shrink-0 sm:hidden"
+                onClick={clearSelection}
+                aria-label={tr("tx.bulk.clear")}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            {/* One row to swipe on a phone; wrapped, the buttons would cover half the list. */}
+            <div className="flex items-center gap-2 overflow-x-auto p-2 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden [&>button]:shrink-0">
+              <Button size="sm" variant="outline" onClick={() => setBulkAction("category")}>
+                <FolderTree className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.set_category")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setBulkAction("add_tags")}>
+                <Tag className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.add_tags")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setBulkAction("remove_tags")}
+                disabled={selectedTagPool.length === 0}
+              >
+                <TagsIcon className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.remove_tags")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setBulkAction("link")}>
+                <Link2 className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.link")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="text-destructive"
+                onClick={() => setBulkAction("delete")}
+              >
+                <Trash2 className="mr-1 h-3.5 w-3.5" /> {tr("common.delete")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="hidden sm:inline-flex"
+                onClick={clearSelection}
+              >
+                <X className="mr-1 h-3.5 w-3.5" /> {tr("tx.bulk.clear")}
+              </Button>
+            </div>
           </div>
         </div>
       )}
