@@ -35,7 +35,11 @@ export interface StatementImport {
   period_to: string | null;
   closing_balance: number | null;
   currency_code: string | null;
+  /** processing | failed | extracted | matched; read it through importState. */
   status: string;
+  /** Why reading a file sent through the API failed. */
+  error_message: string | null;
+  updated_at: string;
   model: string | null;
   match_window_days: number;
   created_at: string;

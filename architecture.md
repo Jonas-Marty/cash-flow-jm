@@ -521,6 +521,7 @@ same way. The dashboard's net worth is separate: it uses today's rate.
 | `account_balances` | view | Per-account computed balance. |
 | `account_balances_as_of(p_date DATE)` | function | Every account's balance on a date. Unlike `account_balances` and `account_history`, it also counts recurring occurrences that are due and still `pending` (their rule's amount, or the estimate for a variable one). Feeds the Statements tab on `/reconcile`. |
 | `account_statements` | table | Bank balances recorded per account and day (`source`: `manual`, or whoever posted it through `/api/public/account-statements`; unique per account, day and source). `status` is `open`, `matched` (only when the difference is zero) or `compensated`, with `compensation_transaction_id` pointing at the booking that covers the difference (in *Reconciliation adjustment*, or the category or open scope chosen on `/reconcile`; compensating again replaces it); deleting that booking reopens the statement. |
+| `accounts.statement_numbers` | column | Numbers the account's statements print (IBAN, account number, masked card number). They tell which account a statement belongs to; rules in `src/lib/accountNumbers.ts`. Two accounts may share a number only when their currencies differ. A full card number is shortened to its first six and last four digits before it is stored. |
 | `category_month_spending(p_month DATE)` | function | Per-envelope row for the given month: `allocated`, `spent_or_received`, `variance`, plus group metadata (`group_id`, `group_name`, `kind`, `rolls_over`, sort orders). |
 | `category_savings_balance(p_as_of DATE)` | function | Balance of every `rolls_over = true` envelope as of a date, with its provenance: `from_allocations`, `from_transactions`, `from_reallocations`, `from_sweeps`. |
 | `set_month_budgets(p_month DATE, p_scope TEXT, p_amounts JSONB)` | function | Saves several envelopes' budgets for one month in one transaction, each through `set_category_budget` with the same scope. Used by the month editor on `/envelopes`. |
@@ -561,7 +562,7 @@ RLS: every user table is filtered by `user_id = auth.uid()` (the early `open_all
 | `/edit/$id` | `src/routes/edit.$id.tsx` | The transaction form for an existing entry; `backTo` returns to the page it was opened from (e.g. `reconcile`). |
 | `/pending` | `src/routes/pending.tsx` | Tabs Offen / Offene IOUs / Abgelehnt / Bestätigt. The Offen table autosaves drafts and keeps each row's original for "Original wiederherstellen"; suggestions per §3.11. |
 | `/reconcile` | `src/routes/reconcile.tsx` | Account reconciliation against the bank: `?tab=` empty for Statements (`account_statements`, computed via `account_balances_as_of`), `history` for Verlauf (`AccountHistory`, `account_history`, day rows in `src/lib/accountHistory.ts`). |
-| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. `?import=` is the open import; line titles open the matched booking (`backTo=statements`). An import shows `statement_imports.name`, or `file_name` while that is NULL (`statementName()`). |
+| `/statements` | `src/routes/statements.tsx` | Statement import (PDF, image, CSV) and line-by-line matching against the ledger. `?import=` is the open import; line titles open the matched booking (`backTo=statements`). A file sent through `/api/public/statement-imports` is read in the background (`status` `processing`, then `matched` or `failed`; read it through `importState()`). An import shows `statement_imports.name`, or `file_name` while that is NULL (`statementName()`). |
 | `/insights` | `src/routes/insights.tsx` | Tabs overview, breakdown, trends, projection. |
 | `/scopes` | `src/routes/scopes.tsx` | Scopes; closing and reopening run in `close_scope` / `reopen_scope`. |
 | `/currencies` | `src/routes/currencies.tsx` | Foreign accounts with their value and average rate; reviewing, converting and recalculating stored values (§3.14). |
@@ -607,6 +608,19 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
   file is still at that path. File ids are only looked up for links to the connected server.
 - No migration: a statement import's file id is read from its `external_url`.
 - Why not Nextcloud's webhooks: they need an administrator there and arrive minutes later.
+
+### 2026-12-29 — Statements arrive through the API
+
+- `POST /api/public/statement-imports` imports a file from the user's Nextcloud, for the
+  document router, which files statements there anyway. It answers before the file is
+  read, because reading takes longer than a client waits. One import per `external_id`.
+- Reading runs in the server's memory, as for pending rows. A restart ends it, so an
+  import still `processing` after 15 minutes counts as failed and can be retried.
+- Accounts hold the numbers printed on their statements (`statement_numbers`). A list and
+  not an IBAN field: card bills show only masked numbers, and a replaced card gets a new one.
+  Matching (`/api/public/account-matches`) lives here so that there is one set of rules.
+- `buildBriefingForUser` takes the user's id when it runs without a session; the service
+  role would otherwise read every user's rows.
 
 ### 2026-12-29 — Transaction search returns the parts of a split
 

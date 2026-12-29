@@ -23,11 +23,16 @@ function isoDaysAgo(days: number): string {
  * Reads accounts, categories (with this month's budget/actual) and the last
  * 30 days of transactions through the request-scoped client (RLS applies),
  * then renders a compact text block for the system prompt.
+ *
+ * `ownerId` is for callers without a session, whose service-role client sees every user:
+ * each query is then limited to that user. The month's spending comes from a function
+ * that knows the user only from a session, so it is left out.
  */
 export async function buildBriefingForUser(
   sb: Sb,
   level: AIContextLevel,
   currencyCode: string,
+  ownerId?: string,
 ): Promise<string> {
   if (level === "off") return "";
 
@@ -37,16 +42,19 @@ export async function buildBriefingForUser(
   const windowDays = WINDOW_DAYS[level] ?? 30;
   const since = isoDaysAgo(windowDays);
 
+  const owned = ownerId ? { user_id: ownerId } : {};
   const [accRes, catRes, spendRes, txRes] = await Promise.all([
-    sb.from("accounts").select("id, name, currency_code, archived").order("name"),
+    sb.from("accounts").select("id, name, currency_code, archived").match(owned).order("name"),
     sb
       .from("categories")
       .select("id, name, rolls_over, archived, group_id, allocated_budget")
+      .match(owned)
       .order("sort_order"),
-    sb.rpc("category_month_spending", { p_month: monthISO }),
+    ownerId ? { data: null } : sb.rpc("category_month_spending", { p_month: monthISO }),
     sb
       .from("transactions")
       .select("id, occurred_on, description, amount, type, source_account_id, category_id")
+      .match(owned)
       .gte("occurred_on", since)
       .order("occurred_on", { ascending: false })
       .limit(level === "xl" ? 1200 : 400),

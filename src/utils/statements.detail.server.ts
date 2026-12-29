@@ -22,7 +22,7 @@ import {
 } from "./statements.server";
 
 const IMPORT_COLS =
-  "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, model, match_window_days, created_at";
+  "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, error_message, updated_at, model, match_window_days, created_at";
 
 export const STATEMENT_BUCKET = "statement-files";
 
@@ -120,6 +120,8 @@ export async function runStatementExtraction(
   sb: SupabaseClient,
   userId: string,
   input: {
+    /** Fill this import, created before its file was read, instead of adding one. */
+    import_id?: string;
     account_id: string;
     name?: string | null;
     file_name: string;
@@ -207,25 +209,35 @@ export async function runStatementExtraction(
     else storagePath = path;
   }
 
-  const { data: imp, error: impErr } = await sb
-    .from("statement_imports")
-    .insert({
-      user_id: userId,
-      account_id: input.account_id,
-      name: normalizeStatementName(input.name),
-      file_name: input.file_name,
-      file_source: fileSource,
-      storage_path: storagePath,
-      external_url: input.external_url ?? null,
-      file_type: mime || null,
-      period_from: extracted.period_from,
-      period_to: extracted.period_to,
-      closing_balance: extracted.closing_balance,
-      currency_code: extracted.currency_code || account.currency_code,
-      model: resolved ? resolved.endpoint.model : "csv-parser",
-      match_window_days: windowDays,
-      status: "extracted",
-    })
+  const read = {
+    file_name: input.file_name,
+    file_source: fileSource,
+    storage_path: storagePath,
+    external_url: input.external_url ?? null,
+    file_type: mime || null,
+    period_from: extracted.period_from,
+    period_to: extracted.period_to,
+    closing_balance: extracted.closing_balance,
+    currency_code: extracted.currency_code || account.currency_code,
+    model: resolved ? resolved.endpoint.model : "csv-parser",
+    match_window_days: windowDays,
+  };
+  if (input.import_id) {
+    // A retry may follow an attempt that already stored rows.
+    await sb.from("statement_import_lines").delete().eq("import_id", input.import_id);
+  }
+  // An import created beforehand stays "processing" until its rows are matched.
+  const { data: imp, error: impErr } = await (
+    input.import_id
+      ? sb.from("statement_imports").update(read).eq("id", input.import_id)
+      : sb.from("statement_imports").insert({
+          ...read,
+          user_id: userId,
+          account_id: input.account_id,
+          name: normalizeStatementName(input.name),
+          status: "extracted",
+        })
+  )
     .select("id")
     .single();
   if (impErr) throw new Error(impErr.message);
