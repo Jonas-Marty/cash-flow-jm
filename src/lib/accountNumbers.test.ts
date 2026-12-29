@@ -16,6 +16,9 @@ describe("cleanAccountNumber", () => {
   it("keeps only the first six and last four digits of a card", () => {
     expect(cleanAccountNumber(CARD)).toBe("4111 11XX XXXX 1111");
     expect(cleanAccountNumber("4111-1111-1111-1111")).toBe("4111 11XX XXXX 1111");
+    // A misread digit breaks the check, but it is still printed like a card.
+    expect(cleanAccountNumber("4111 1111 1111 1112")).toBe("4111 11XX XXXX 1112");
+    expect(cleanAccountNumber("Karte 9111-1111-1111-1111")).toBe("9111 11XX XXXX 1111");
     expect(cleanAccountNumber("4111 1111 XXXX 1111")).toBe("4111 11XX XXXX 1111");
   });
 

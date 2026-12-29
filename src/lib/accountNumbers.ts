@@ -52,6 +52,11 @@ function isCardNumber(s: string): boolean {
   return sum % 10 === 0;
 }
 
+/** Sixteen digits printed in fours: a card number, even when a misread digit breaks its check. */
+function isPrintedLikeCard(raw: string): boolean {
+  return /^\D*[1-9]\d{3}(?:[ -]\d{4}){3}\s*$/.test(raw);
+}
+
 /** Only the first six and last four digits of a card number stay. */
 function maskCard(s: string): string {
   if (s.length < 13) return s;
@@ -62,6 +67,7 @@ function parse(raw: string): Parsed | null {
   const s = compact(raw.replace(/^\s*iban\b/i, ""));
   if (isIban(s)) return { kind: "iban", value: s };
   if (isCardNumber(s)) return { kind: "card", value: maskCard(s) };
+  if (isPrintedLikeCard(raw)) return { kind: "card", value: maskCard(s.replace(/\D/g, "")) };
   // Without its last four digits a masked number says nothing about which card it is.
   if (s.includes("*")) {
     const tail = /[\d*]*\d{4}$/.exec(s)?.[0];
