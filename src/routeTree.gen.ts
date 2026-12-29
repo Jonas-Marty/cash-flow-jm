@@ -29,6 +29,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EditIdRouteImport } from './routes/edit.$id'
 import { Route as ApiPublicVersionRouteImport } from './routes/api.public.version'
 import { Route as ApiPublicTransactionsRouteImport } from './routes/api.public.transactions'
+import { Route as ApiPublicStatementImportsRouteImport } from './routes/api.public.statement-imports'
 import { Route as ApiPublicRecurringRulesRouteImport } from './routes/api.public.recurring-rules'
 import { Route as ApiPublicRecurringProposalsRouteImport } from './routes/api.public.recurring-proposals'
 import { Route as ApiPublicPruneAuditRouteImport } from './routes/api.public.prune-audit'
@@ -41,6 +42,7 @@ import { Route as ApiPublicCategoriesRouteImport } from './routes/api.public.cat
 import { Route as ApiPublicAttachmentsRouteImport } from './routes/api.public.attachments'
 import { Route as ApiPublicAccountsRouteImport } from './routes/api.public.accounts'
 import { Route as ApiPublicAccountStatementsRouteImport } from './routes/api.public.account-statements'
+import { Route as ApiPublicAccountMatchesRouteImport } from './routes/api.public.account-matches'
 import { Route as ApiNextcloudCallbackRouteImport } from './routes/api.nextcloud.callback'
 
 const TransactionsRoute = TransactionsRouteImport.update({
@@ -143,6 +145,12 @@ const ApiPublicTransactionsRoute = ApiPublicTransactionsRouteImport.update({
   path: '/api/public/transactions',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicStatementImportsRoute =
+  ApiPublicStatementImportsRouteImport.update({
+    id: '/api/public/statement-imports',
+    path: '/api/public/statement-imports',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicRecurringRulesRoute = ApiPublicRecurringRulesRouteImport.update({
   id: '/api/public/recurring-rules',
   path: '/api/public/recurring-rules',
@@ -207,6 +215,11 @@ const ApiPublicAccountStatementsRoute =
     path: '/api/public/account-statements',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicAccountMatchesRoute = ApiPublicAccountMatchesRouteImport.update({
+  id: '/api/public/account-matches',
+  path: '/api/public/account-matches',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNextcloudCallbackRoute = ApiNextcloudCallbackRouteImport.update({
   id: '/api/nextcloud/callback',
   path: '/api/nextcloud/callback',
@@ -233,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
   '/api/nextcloud/callback': typeof ApiNextcloudCallbackRoute
+  '/api/public/account-matches': typeof ApiPublicAccountMatchesRoute
   '/api/public/account-statements': typeof ApiPublicAccountStatementsRoute
   '/api/public/accounts': typeof ApiPublicAccountsRoute
   '/api/public/attachments': typeof ApiPublicAttachmentsRoute
@@ -245,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/api/public/prune-audit': typeof ApiPublicPruneAuditRoute
   '/api/public/recurring-proposals': typeof ApiPublicRecurringProposalsRoute
   '/api/public/recurring-rules': typeof ApiPublicRecurringRulesRoute
+  '/api/public/statement-imports': typeof ApiPublicStatementImportsRoute
   '/api/public/transactions': typeof ApiPublicTransactionsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
@@ -268,6 +283,7 @@ export interface FileRoutesByTo {
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
   '/api/nextcloud/callback': typeof ApiNextcloudCallbackRoute
+  '/api/public/account-matches': typeof ApiPublicAccountMatchesRoute
   '/api/public/account-statements': typeof ApiPublicAccountStatementsRoute
   '/api/public/accounts': typeof ApiPublicAccountsRoute
   '/api/public/attachments': typeof ApiPublicAttachmentsRoute
@@ -280,6 +296,7 @@ export interface FileRoutesByTo {
   '/api/public/prune-audit': typeof ApiPublicPruneAuditRoute
   '/api/public/recurring-proposals': typeof ApiPublicRecurringProposalsRoute
   '/api/public/recurring-rules': typeof ApiPublicRecurringRulesRoute
+  '/api/public/statement-imports': typeof ApiPublicStatementImportsRoute
   '/api/public/transactions': typeof ApiPublicTransactionsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
@@ -304,6 +321,7 @@ export interface FileRoutesById {
   '/transactions': typeof TransactionsRoute
   '/edit/$id': typeof EditIdRoute
   '/api/nextcloud/callback': typeof ApiNextcloudCallbackRoute
+  '/api/public/account-matches': typeof ApiPublicAccountMatchesRoute
   '/api/public/account-statements': typeof ApiPublicAccountStatementsRoute
   '/api/public/accounts': typeof ApiPublicAccountsRoute
   '/api/public/attachments': typeof ApiPublicAttachmentsRoute
@@ -316,6 +334,7 @@ export interface FileRoutesById {
   '/api/public/prune-audit': typeof ApiPublicPruneAuditRoute
   '/api/public/recurring-proposals': typeof ApiPublicRecurringProposalsRoute
   '/api/public/recurring-rules': typeof ApiPublicRecurringRulesRoute
+  '/api/public/statement-imports': typeof ApiPublicStatementImportsRoute
   '/api/public/transactions': typeof ApiPublicTransactionsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
@@ -341,6 +360,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/edit/$id'
     | '/api/nextcloud/callback'
+    | '/api/public/account-matches'
     | '/api/public/account-statements'
     | '/api/public/accounts'
     | '/api/public/attachments'
@@ -353,6 +373,7 @@ export interface FileRouteTypes {
     | '/api/public/prune-audit'
     | '/api/public/recurring-proposals'
     | '/api/public/recurring-rules'
+    | '/api/public/statement-imports'
     | '/api/public/transactions'
     | '/api/public/version'
   fileRoutesByTo: FileRoutesByTo
@@ -376,6 +397,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/edit/$id'
     | '/api/nextcloud/callback'
+    | '/api/public/account-matches'
     | '/api/public/account-statements'
     | '/api/public/accounts'
     | '/api/public/attachments'
@@ -388,6 +410,7 @@ export interface FileRouteTypes {
     | '/api/public/prune-audit'
     | '/api/public/recurring-proposals'
     | '/api/public/recurring-rules'
+    | '/api/public/statement-imports'
     | '/api/public/transactions'
     | '/api/public/version'
   id:
@@ -411,6 +434,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/edit/$id'
     | '/api/nextcloud/callback'
+    | '/api/public/account-matches'
     | '/api/public/account-statements'
     | '/api/public/accounts'
     | '/api/public/attachments'
@@ -423,6 +447,7 @@ export interface FileRouteTypes {
     | '/api/public/prune-audit'
     | '/api/public/recurring-proposals'
     | '/api/public/recurring-rules'
+    | '/api/public/statement-imports'
     | '/api/public/transactions'
     | '/api/public/version'
   fileRoutesById: FileRoutesById
@@ -447,6 +472,7 @@ export interface RootRouteChildren {
   TransactionsRoute: typeof TransactionsRoute
   EditIdRoute: typeof EditIdRoute
   ApiNextcloudCallbackRoute: typeof ApiNextcloudCallbackRoute
+  ApiPublicAccountMatchesRoute: typeof ApiPublicAccountMatchesRoute
   ApiPublicAccountStatementsRoute: typeof ApiPublicAccountStatementsRoute
   ApiPublicAccountsRoute: typeof ApiPublicAccountsRoute
   ApiPublicAttachmentsRoute: typeof ApiPublicAttachmentsRoute
@@ -459,6 +485,7 @@ export interface RootRouteChildren {
   ApiPublicPruneAuditRoute: typeof ApiPublicPruneAuditRoute
   ApiPublicRecurringProposalsRoute: typeof ApiPublicRecurringProposalsRoute
   ApiPublicRecurringRulesRoute: typeof ApiPublicRecurringRulesRoute
+  ApiPublicStatementImportsRoute: typeof ApiPublicStatementImportsRoute
   ApiPublicTransactionsRoute: typeof ApiPublicTransactionsRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
@@ -605,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTransactionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/statement-imports': {
+      id: '/api/public/statement-imports'
+      path: '/api/public/statement-imports'
+      fullPath: '/api/public/statement-imports'
+      preLoaderRoute: typeof ApiPublicStatementImportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/recurring-rules': {
       id: '/api/public/recurring-rules'
       path: '/api/public/recurring-rules'
@@ -689,6 +723,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAccountStatementsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/account-matches': {
+      id: '/api/public/account-matches'
+      path: '/api/public/account-matches'
+      fullPath: '/api/public/account-matches'
+      preLoaderRoute: typeof ApiPublicAccountMatchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/nextcloud/callback': {
       id: '/api/nextcloud/callback'
       path: '/api/nextcloud/callback'
@@ -719,6 +760,7 @@ const rootRouteChildren: RootRouteChildren = {
   TransactionsRoute: TransactionsRoute,
   EditIdRoute: EditIdRoute,
   ApiNextcloudCallbackRoute: ApiNextcloudCallbackRoute,
+  ApiPublicAccountMatchesRoute: ApiPublicAccountMatchesRoute,
   ApiPublicAccountStatementsRoute: ApiPublicAccountStatementsRoute,
   ApiPublicAccountsRoute: ApiPublicAccountsRoute,
   ApiPublicAttachmentsRoute: ApiPublicAttachmentsRoute,
@@ -731,6 +773,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicPruneAuditRoute: ApiPublicPruneAuditRoute,
   ApiPublicRecurringProposalsRoute: ApiPublicRecurringProposalsRoute,
   ApiPublicRecurringRulesRoute: ApiPublicRecurringRulesRoute,
+  ApiPublicStatementImportsRoute: ApiPublicStatementImportsRoute,
   ApiPublicTransactionsRoute: ApiPublicTransactionsRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }

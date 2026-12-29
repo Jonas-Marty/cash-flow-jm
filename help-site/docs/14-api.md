@@ -53,6 +53,12 @@ Löschen geht über dieselbe Kombination. Eine bereits **bestätigte** Zeile lä
 
 `GET /api/public/transactions` durchsucht deine bestätigten Buchungen nach Zeitraum (Pflicht, höchstens 400 Tage), Betrag, Text und Konto; eine Splitbuchung kommt als ein Eintrag mit der Summe zurück, ihre Teile mit Beschreibung und Betrag stehen in `split_parts`. `POST /api/public/attachments` nimmt eine `external_id` (z. B. die Nextcloud-Datei-ID) entgegen und verknüpft dieselbe Datei mit derselben Buchung nur einmal, ein erneuter Versuch ist also gefahrlos.
 
+## Auszüge importieren [#import-statements]
+
+`POST /api/public/statement-imports` importiert einen Kontoauszug, der in deiner Nextcloud liegt: Du schickst den Pfad, das Konto und eine `external_id`, die Datei holt die App selbst. Die Antwort kommt sofort mit Status **202**, ausgelesen wird danach; das Ergebnis steht unter [Auszüge](/statements#sent-by-another-app). Dieselbe `external_id` ergibt keinen zweiten Import. War der erste fehlgeschlagen, wird die Datei erneut gelesen.
+
+`POST /api/public/account-matches` sagt, zu welchen Konten die Nummern auf einem Auszug passen. Mit `account_numbers` beim Import merkt sich die App die Nummern für das gewählte Konto.
+
 ## Nichts wird ungefragt gebucht [#nothing-is-booked]
 
 Was über die API kommt, landet unter **Offen** und wartet. Kategorie, Beschreibung und Notiz können vorgeschlagen werden — von deiner eigenen Historie oder vom KI-Assistenten —, aber gebucht wird erst, wenn du bestätigst. Siehe [Offene Buchungen](/screens#pending-pending).

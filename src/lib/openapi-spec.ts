@@ -30,6 +30,7 @@ tags:
   - name: Pending transactions
   - name: Recurring rules
   - name: Account statements
+  - name: Statement imports
   - name: Accounts
   - name: Categories
   - name: Attachments
@@ -471,6 +472,77 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /api/public/statement-imports:
+    post:
+      tags: [Statement imports]
+      summary: Import a statement file from the user's Nextcloud
+      description: |
+        Creates an import on the Statements page and answers at once; the file is
+        fetched from Nextcloud and read in the background. The same file (by
+        \`external_id\`, or already imported by hand) returns the existing import with
+        \`deduplicated: true\` and status 200; if that one had failed, it is read again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatementImportInput' }
+      responses:
+        '200':
+          description: The file was imported before
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatementImportResult' }
+        '202':
+          description: Import created, reading has started
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatementImportResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Nextcloud is not connected in Cash-Flow
+  /api/public/account-matches:
+    post:
+      tags: [Statement imports]
+      summary: Find the accounts that numbers on a statement belong to
+      description: |
+        Compares IBANs, account numbers and (masked) card numbers with the numbers stored
+        per account. Reads only; it is a POST so that the numbers stay out of URLs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [numbers]
+              properties:
+                numbers:
+                  type: array
+                  maxItems: 20
+                  items: { type: string, maxLength: 100 }
+                currency:
+                  type: [string, 'null']
+                  description: The statement's currency. Only accounts in it are returned.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  numbers:
+                    type: array
+                    description: >-
+                      The numbers as they would be stored: full card numbers shortened,
+                      repeats and unusable entries left out.
+                    items: { type: string }
+                  account_ids:
+                    type: array
+                    items: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/public/accounts:
     get:
       tags: [Accounts]
@@ -868,6 +940,33 @@ components:
           properties:
             computed_balance: { type: number }
             diff: { type: number }
+    StatementImportInput:
+      type: object
+      required: [account_id, path, external_id]
+      properties:
+        account_id: { type: string, format: uuid }
+        path: { type: string, maxLength: 1000, description: Path in the user's Nextcloud files. }
+        file_id: { type: [string, 'null'], description: Nextcloud file id, for a lasting link. }
+        external_id: { type: string, maxLength: 100, description: Stable key of the file. }
+        name: { type: [string, 'null'], maxLength: 200 }
+        account_numbers:
+          type: array
+          maxItems: 20
+          description: Numbers printed on the statement, remembered for this account.
+          items: { type: string, maxLength: 100 }
+    StatementImportResult:
+      type: object
+      properties:
+        import:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            account_id: { type: string, format: uuid }
+            name: { type: [string, 'null'] }
+            file_name: { type: string }
+            state: { type: string, enum: [processing, failed, ready] }
+            error: { type: [string, 'null'] }
+        deduplicated: { type: boolean }
     Account:
       type: object
       properties:

@@ -44,6 +44,20 @@ const de: Dict = {
   "statements.field.invert": "Vorzeichen umkehren",
   "statements.field.invert_hint":
     "Für Kreditkartenauszüge, bei denen Ausgaben positiv dargestellt sind.",
+  "statements.state.processing": "Wird ausgelesen …",
+  "statements.state.processing_hint":
+    "Der Auszug wird im Hintergrund ausgelesen und abgeglichen. Das kann ein paar Minuten dauern; du kannst die Seite verlassen.",
+  "statements.state.failed": "Auslesen fehlgeschlagen",
+  "statements.state.interrupted": "Das Auslesen wurde unterbrochen.",
+  "statements.action.retry": "Nochmals versuchen",
+  "settings.account_numbers": "Nummern auf Auszügen",
+  "settings.account_numbers.hint":
+    "IBAN, Konto- oder Kartennummer, wie sie auf dem Auszug steht. Daran wird erkannt, zu welchem Konto ein Auszug gehört. Von Kartennummern werden nur die ersten sechs und letzten vier Ziffern gespeichert.",
+  "settings.account_numbers.add": "Hinzufügen",
+  "settings.account_numbers.remove": "{number} entfernen",
+  "settings.account_numbers.invalid": "Diese Nummer ist zu kurz, um ein Konto zu erkennen.",
+  "settings.account_numbers.known": "Diese Nummer ist hier schon erfasst.",
+  "settings.account_numbers.taken": "Diese Nummer gehört schon zum Konto {name}.",
   "statements.list.title": "Importe",
   "statements.list.empty": "Noch keine Importe.",
   "statements.detail.pick": "Wähle links einen Import aus.",
@@ -2379,6 +2393,20 @@ const en: Dict = {
   "statements.field.invert": "Invert signs",
   "statements.field.invert_hint":
     "For credit-card statements that show charges as positive amounts.",
+  "statements.state.processing": "Reading …",
+  "statements.state.processing_hint":
+    "The statement is being read and matched in the background. This can take a few minutes; you can leave this page.",
+  "statements.state.failed": "Reading failed",
+  "statements.state.interrupted": "Reading was interrupted.",
+  "statements.action.retry": "Try again",
+  "settings.account_numbers": "Numbers on statements",
+  "settings.account_numbers.hint":
+    "IBAN, account or card number as the statement prints it. They tell which account a statement belongs to. Of a card number, only the first six and last four digits are stored.",
+  "settings.account_numbers.add": "Add",
+  "settings.account_numbers.remove": "Remove {number}",
+  "settings.account_numbers.invalid": "This number is too short to identify an account.",
+  "settings.account_numbers.known": "This number is already listed here.",
+  "settings.account_numbers.taken": "This number already belongs to the account {name}.",
   "statements.list.title": "Imports",
   "statements.list.empty": "No imports yet.",
   "statements.detail.pick": "Pick an import on the left.",

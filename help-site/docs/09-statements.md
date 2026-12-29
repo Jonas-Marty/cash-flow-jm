@@ -23,6 +23,12 @@ Ein gescanntes PDF ohne Textebene kann nicht gelesen werden — mach stattdessen
 5. **Beträge invertieren** aktivieren, wenn der Auszug Ausgaben positiv darstellt (bei Kreditkarten üblich).
 6. Import starten: Die KI extrahiert die Zeilen, danach vergleicht ein deterministischer Abgleich sie mit deinen Buchungen.
 
+## Wie kommt ein Auszug von selbst hierher? [#sent-by-another-app]
+
+Ein Programm mit deinem [API-Token](/api) kann einen Auszug schicken, der schon in deiner Nextcloud liegt. Der Import erscheint sofort mit **Wird ausgelesen**, die Zeilen folgen im Hintergrund; das kann ein paar Minuten dauern. Schlägt das Auslesen fehl, steht der Grund beim Import, und **Nochmals versuchen** startet es erneut. Dieselbe Datei wird nur einmal importiert.
+
+Zu welchem Konto ein Auszug gehört, erkennt die App an den **Nummern auf Auszügen**. Du findest sie unter **Einstellungen → Konten** beim Bearbeiten eines Kontos: IBAN, Kontonummer oder Kartennummer, so wie sie gedruckt ist. Eine teilweise verdeckte Kartennummer genügt, und von einer vollständigen speichert die App nur die ersten sechs und die letzten vier Ziffern. Dieselbe Nummer darf bei zwei Konten stehen, wenn sich ihre Währungen unterscheiden. Wählst du im anderen Programm ein Konto aus, merkt sich die App die Nummern des Auszugs dort.
+
 ## Wie funktioniert der Abgleich? [#how-does-matching-work]
 
 Der Abgleich passiert im Code, nicht in der KI:

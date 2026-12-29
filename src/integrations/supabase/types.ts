@@ -77,6 +77,7 @@ export type Database = {
           opening_base_amount: number | null;
           pin_order: number | null;
           pinned: boolean;
+          statement_numbers: string[];
           type: Database["public"]["Enums"]["account_type"];
           updated_at: string;
           user_id: string | null;
@@ -96,6 +97,7 @@ export type Database = {
           opening_base_amount?: number | null;
           pin_order?: number | null;
           pinned?: boolean;
+          statement_numbers?: string[];
           type: Database["public"]["Enums"]["account_type"];
           updated_at?: string;
           user_id?: string | null;
@@ -115,6 +117,7 @@ export type Database = {
           opening_base_amount?: number | null;
           pin_order?: number | null;
           pinned?: boolean;
+          statement_numbers?: string[];
           type?: Database["public"]["Enums"]["account_type"];
           updated_at?: string;
           user_id?: string | null;
@@ -1312,6 +1315,9 @@ export type Database = {
           closing_balance: number | null;
           created_at: string;
           currency_code: string | null;
+          error_message: string | null;
+          external_id: string | null;
+          external_path: string | null;
           external_url: string | null;
           file_name: string;
           file_source: string;
@@ -1332,6 +1338,9 @@ export type Database = {
           closing_balance?: number | null;
           created_at?: string;
           currency_code?: string | null;
+          error_message?: string | null;
+          external_id?: string | null;
+          external_path?: string | null;
           external_url?: string | null;
           file_name?: string;
           file_source?: string;
@@ -1352,6 +1361,9 @@ export type Database = {
           closing_balance?: number | null;
           created_at?: string;
           currency_code?: string | null;
+          error_message?: string | null;
+          external_id?: string | null;
+          external_path?: string | null;
           external_url?: string | null;
           file_name?: string;
           file_source?: string;
