@@ -121,7 +121,12 @@ export const Route = createFileRoute("/api/public/transactions")({
         if (accErr) return json({ error: "Database error" }, 500);
         const accById = new Map((accs ?? []).map((a) => [a.id, a]));
         const catIds = Array.from(
-          new Set(entries.map((e) => e.anchor.category_id).filter((c): c is string => !!c)),
+          new Set(
+            entries
+              .flatMap((e) => [e.anchor, ...e.legs])
+              .map((r) => r.category_id)
+              .filter((c): c is string => !!c),
+          ),
         );
         const catById = new Map<string, string>();
         if (catIds.length > 0) {
@@ -134,7 +139,7 @@ export const Route = createFileRoute("/api/public/transactions")({
           for (const c of cats ?? []) catById.set(c.id, c.name);
         }
 
-        const transactions = entries.map(({ anchor: t, cents }) => {
+        const transactions = entries.map(({ anchor: t, legs, cents }) => {
           const src = t.source_account_id ? accById.get(t.source_account_id) : undefined;
           const dst = t.destination_account_id ? accById.get(t.destination_account_id) : undefined;
           return {
@@ -152,6 +157,12 @@ export const Route = createFileRoute("/api/public/transactions")({
             note: t.note,
             currency_code: src?.currency_code ?? null,
             split_group_id: t.split_group_id,
+            split_parts: legs.map((l) => ({
+              id: l.id,
+              description: l.description,
+              amount: Number(l.amount),
+              category_name: l.category_id ? (catById.get(l.category_id) ?? null) : null,
+            })),
             attachment_count: counts.get(t.id) ?? 0,
           };
         });

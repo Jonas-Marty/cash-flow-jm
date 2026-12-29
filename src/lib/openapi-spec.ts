@@ -107,6 +107,16 @@ paths:
                         note: { type: [string, 'null'] }
                         currency_code: { type: [string, 'null'] }
                         split_group_id: { type: [string, 'null'], format: uuid }
+                        split_parts:
+                          type: array
+                          description: Every part of a split transaction; empty for any other.
+                          items:
+                            type: object
+                            properties:
+                              id: { type: string, format: uuid }
+                              description: { type: [string, 'null'] }
+                              amount: { type: number }
+                              category_name: { type: [string, 'null'] }
                         attachment_count: { type: integer }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }

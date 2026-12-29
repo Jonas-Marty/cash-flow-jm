@@ -52,7 +52,7 @@ Deletion works through the same combination. A line that has already been **conf
 
 ## Searching transactions and linking files [#search-and-attach]
 
-`GET /api/public/transactions` searches your confirmed transactions by date range (required, at most 400 days), amount, text and account; a split transaction comes back as one entry with the summed amount. `POST /api/public/attachments` accepts an `external_id` (e.g. the Nextcloud file ID) and then links the same file to the same transaction only once, so retrying is safe.
+`GET /api/public/transactions` searches your confirmed transactions by date range (required, at most 400 days), amount, text and account; a split transaction comes back as one entry with the summed amount, its parts listed with description and amount in `split_parts`. `POST /api/public/attachments` accepts an `external_id` (e.g. the Nextcloud file ID) and then links the same file to the same transaction only once, so retrying is safe.
 
 ## Nothing is booked without asking [#nothing-is-booked]
 
