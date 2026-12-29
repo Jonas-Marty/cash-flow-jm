@@ -17,7 +17,7 @@ A scanned PDF without a text layer cannot be read — take a photo/screenshot of
 
 1. Open **Statements**, pick the **account** the statement belongs to.
 2. Choose the file (PDF, CSV or image) — from your device or, if Nextcloud is connected, through **Or choose from Nextcloud**. A Nextcloud file is fetched by the server directly; the app keeps no copy, only a link to it.
-3. Optionally give it a **name**. Without one, the app shows the file name. You can change it later with the pencil next to the opened import; saving it empty brings the file name back.
+3. Optionally give it a **name**. Without one, the app shows the file name. You can change it later with the pencil next to the opened import; saving it empty brings the file name back. If you rename the file in Nextcloud, the file name follows when you open the statements page; a name you gave stays.
 4. Set the **date tolerance** (default 3 days) — booking dates in the app and at the bank rarely match exactly.
 5. Enable **invert amounts** if the statement shows expenses as positive numbers (common on credit-card statements).
 6. Start the import. The AI extracts the rows, then a deterministic matcher compares them with your transactions.

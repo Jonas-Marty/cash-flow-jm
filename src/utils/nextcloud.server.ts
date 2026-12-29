@@ -14,6 +14,7 @@ import {
 import {
   PROPFIND_XML,
   sortEntries,
+  buildFileIdSearchXml,
   buildSearchXml,
   cleanFolder,
   davFileUrl,
@@ -292,6 +293,50 @@ export async function listFolder(
     throw new Error(`Nextcloud listing failed [${res.status}]: ${text.slice(0, 300)}`);
   const entries = parseMultistatus(text, trimBaseUrl(conn.base_url), conn.nextcloud_user);
   return { path, entries: folderView(entries, path, kind) };
+}
+
+/** Files by id, at their current path and name. Deleted and unshared ones are missing. */
+export async function filesById(userId: string, fileIds: string[]): Promise<NcEntry[]> {
+  const out: NcEntry[] = [];
+  const CHUNK = 50;
+  for (let i = 0; i < fileIds.length; i += CHUNK) {
+    const ids = fileIds.slice(i, i + CHUNK);
+    const { conn, res } = await davFetch(userId, (c) => [
+      `${trimBaseUrl(c.base_url)}/remote.php/dav`,
+      {
+        method: "SEARCH",
+        headers: { "Content-Type": "application/xml; charset=utf-8", Accept: "application/xml" },
+        body: buildFileIdSearchXml(c.nextcloud_user, ids),
+      },
+    ]);
+    const text = await res.text();
+    if (res.status !== 207)
+      throw new Error(`Nextcloud lookup failed [${res.status}]: ${text.slice(0, 300)}`);
+    out.push(...parseMultistatus(text, trimBaseUrl(conn.base_url), conn.nextcloud_user));
+  }
+  return out;
+}
+
+/** The file at `path`, or null when nothing (or a folder) is there. */
+export async function fileAtPath(userId: string, path: string): Promise<NcEntry | null> {
+  const { conn, res } = await davFetch(userId, (c) => [
+    davFileUrl(trimBaseUrl(c.base_url), c.nextcloud_user, path),
+    {
+      method: "PROPFIND",
+      headers: {
+        Depth: "0",
+        "Content-Type": "application/xml; charset=utf-8",
+        Accept: "application/xml",
+      },
+      body: PROPFIND_XML,
+    },
+  ]);
+  const text = await res.text();
+  if (res.status === 404) return null;
+  if (res.status !== 207)
+    throw new Error(`Nextcloud lookup failed [${res.status}]: ${text.slice(0, 300)}`);
+  const [entry] = parseMultistatus(text, trimBaseUrl(conn.base_url), conn.nextcloud_user);
+  return entry && !entry.is_dir ? entry : null;
 }
 
 /** Download one file from the user's Nextcloud, refusing anything over the limit. */

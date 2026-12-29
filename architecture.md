@@ -595,6 +595,19 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-29 — Names of renamed Nextcloud files
+
+- Attachments and statement imports copied the file's name once and kept it. Opening a
+  transaction, `/reconcile` or `/statements` now asks Nextcloud, by file id, what the files on
+  screen are called and stores a changed name (`refreshNextcloudNames`). The stored name shows
+  meanwhile, and stays when Nextcloud is unreachable or the file is gone.
+- Names people chose stay: `statement_imports.name` is never touched, and an attachment's
+  `display_name` follows only if it equalled the file name in `external_path`.
+- Links of the older folder kind (`?dir=…&scrollto=…`) become `/f/<fileid>` permalinks if the
+  file is still at that path. File ids are only looked up for links to the connected server.
+- No migration: a statement import's file id is read from its `external_url`.
+- Why not Nextcloud's webhooks: they need an administrator there and arrive minutes later.
+
 ### 2026-12-29 — Transaction search returns the parts of a split
 
 - `GET /api/public/transactions` adds `split_parts` (`id`, `description`, `amount`,

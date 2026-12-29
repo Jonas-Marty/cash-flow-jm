@@ -188,3 +188,22 @@ export const downloadNextcloudFile = createServerFn({ method: "POST" })
     const f = await downloadFile(context.userId, data.path);
     return { name: f.name, mime: f.mime, base64: Buffer.from(f.bytes).toString("base64") };
   });
+
+/**
+ * Bring stored file names (and old links) in step with Nextcloud for the
+ * attachments and statement imports on screen. Returns the ids that changed.
+ */
+export const refreshNextcloudNames = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((d: { attachments: string[]; imports: string[] }) =>
+    z
+      .object({
+        attachments: z.array(z.string().uuid()).max(200),
+        imports: z.array(z.string().uuid()).max(200),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { refreshNames } = await import("./nextcloudNames.server");
+    return await refreshNames(context.supabase, context.userId, data);
+  });

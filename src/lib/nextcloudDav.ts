@@ -170,6 +170,32 @@ export function buildSearchXml(
 </d:searchrequest>`;
 }
 
+/**
+ * A SEARCH body for files by id, wherever they are now and whatever they are
+ * called. The limit leaves room for files shared into several places.
+ */
+export function buildFileIdSearchXml(user: string, fileIds: string[]): string {
+  const eqs = fileIds.map(
+    (id) => `<d:eq><d:prop><oc:fileid/></d:prop><d:literal>${xmlEscape(id)}</d:literal></d:eq>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<d:searchrequest xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+  <d:basicsearch>
+    <d:select>
+      ${PROPS}
+    </d:select>
+    <d:from>
+      <d:scope>
+        <d:href>/files/${xmlEscape(user)}</d:href>
+        <d:depth>infinity</d:depth>
+      </d:scope>
+    </d:from>
+    <d:where>${eqs.length === 1 ? eqs[0] : `<d:or>${eqs.join("")}</d:or>`}</d:where>
+    <d:limit><d:nresults>${fileIds.length * 10}</d:nresults></d:limit>
+  </d:basicsearch>
+</d:searchrequest>`;
+}
+
 export const PROPFIND_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
   ${PROPS}

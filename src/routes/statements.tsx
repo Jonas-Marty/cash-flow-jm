@@ -36,6 +36,7 @@ import { StatementDocButton } from "@/components/StatementDocLink";
 import { StatementNameEditor } from "@/components/statements/StatementNameEditor";
 import { StatementLineTable } from "@/components/statements/StatementLineTable";
 import { NextcloudFilePicker, type PickedFile } from "@/components/NextcloudFilePicker";
+import { useNextcloudNames } from "@/hooks/useNextcloudNames";
 import { getNextcloudStatus } from "@/utils/nextcloud.functions";
 
 import { useI18n } from "@/i18n";
@@ -224,6 +225,12 @@ function StatementsPage() {
   });
 
   const detail = detailQ.data;
+  useNextcloudNames(
+    "imports",
+    [...(importsQ.data?.imports ?? []), ...(detail ? [detail.import] : [])]
+      .filter((i) => i.file_source === "nextcloud")
+      .map((i) => i.id),
+  );
   const symbol = accounts.find((a) => a.id === detail?.import.account_id)?.currency_symbol ?? "CHF";
 
   const groups = React.useMemo(() => {
