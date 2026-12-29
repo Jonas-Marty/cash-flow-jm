@@ -39,7 +39,7 @@ Bündelt verwandte Kategorien (z. B. *Essen* enthält Lebensmittel, Restaurant, 
 
 ## Umschlag / Budget [#envelope-budget]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-3-budgets-lesen.jpg" src="/videos/clip-3-budgets-lesen.mp4" aria-label="Video: Budgets lesen und umschichten"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-3-budgets-lesen.jpg" src="/videos/clip-3-budgets-lesen.mp4" aria-label="Video: Budgets lesen und umschichten"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-3-budgets-lesen.vtt"></video>
 
 Der monatliche Betrag, den du in einer Kategorie ausgeben willst. Die Budget-Seite zeigt den verbleibenden Stand pro Umschlag.
 
@@ -88,7 +88,7 @@ Das Formular zeigt den Wert unter dem Konto. Bei einer aufgeteilten Buchung gilt
 
 ## IOU / erstattungsfähig [#iou-reimbursable]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-4-essen-teilen.jpg" src="/videos/clip-4-essen-teilen.mp4" aria-label="Video: Essen teilen"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-4-essen-teilen.jpg" src="/videos/clip-4-essen-teilen.mp4" aria-label="Video: Essen teilen"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-4-essen-teilen.vtt"></video>
 
 Eine Buchung, die markiert wurde, weil dir jemand Geld schuldet (oder umgekehrt). Offene IOUs bleiben sichtbar, bis du sie schliesst — durch Rückzahlungen, bis der Betrag gedeckt ist, durch Abschreiben, oder durch Stornieren.
 

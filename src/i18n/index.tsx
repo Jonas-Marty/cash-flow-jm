@@ -847,6 +847,11 @@ const de: Dict = {
   "tx.search_amount_hint": "Tipp: Suche nach „{x}“ liefert nichts. Vielleicht ungefähr {x}?",
   "tx.results_count": "{n} Ergebnisse",
   "tx.sum": "Summe",
+  "tx.sum.income": "Einnahmen",
+  "tx.sum.expense": "Ausgaben",
+  "tx.sum.average": "Durchschnitt",
+  "tx.sum.transfers_one": "1 Umbuchung nicht mitgezählt ({amount})",
+  "tx.sum.transfers": "{n} Umbuchungen nicht mitgezählt ({amount})",
   "tx.sum.detail":
     "Einnahmen {income} · Ausgaben {expense}. Umbuchungen zwischen eigenen Konten zählen nicht.",
   "tx.view.cards": "Karten",
@@ -1008,6 +1013,15 @@ const de: Dict = {
   "settings.archive.submit": "Ausbuchen und archivieren",
   "settings.archive.done": "{name} archiviert",
   "settings.no_envelopes": "Noch keine Budgets.",
+  "rename_group.button": "Gruppe {name} umbenennen",
+  "rename_group.title": "Gruppe umbenennen",
+  "rename_group.hint": "Die Budgets bleiben in der Gruppe.",
+  "rename_budget.button": "{name} umbenennen",
+  "rename_budget.title": "Budget umbenennen",
+  "rename_budget.hint": "Buchungen, Beträge und Regeln bleiben mit dem Budget verbunden.",
+  "rename_budget.reserved":
+    "Dieses Budget nutzt die App für Korrekturen beim Abgleich und findet es über seinen Namen. Deshalb lässt es sich nicht umbenennen.",
+  "rename_budget.name_taken": "«{name}» ist für Korrekturen beim Abgleich reserviert.",
   "settings.no_groups":
     "Noch keine Gruppen. Lege z.B. „Fixkosten“, „Persönliche Ausgaben“, „Einnahmen“, „Rückstellungen“ an.",
   "settings.accounts.asset_hint":
@@ -3156,6 +3170,11 @@ const en: Dict = {
   "tx.search_amount_hint": "No exact match for “{x}”. Try around {x}?",
   "tx.results_count": "{n} results",
   "tx.sum": "Sum",
+  "tx.sum.income": "Income",
+  "tx.sum.expense": "Expenses",
+  "tx.sum.average": "Average",
+  "tx.sum.transfers_one": "1 transfer not counted ({amount})",
+  "tx.sum.transfers": "{n} transfers not counted ({amount})",
   "tx.sum.detail":
     "Income {income} · Expenses {expense}. Transfers between your own accounts don't count.",
   "tx.view.cards": "Cards",
@@ -3313,6 +3332,15 @@ const en: Dict = {
   "settings.archive.submit": "Book out and archive",
   "settings.archive.done": "{name} archived",
   "settings.no_envelopes": "No envelopes yet.",
+  "rename_group.button": "Rename group {name}",
+  "rename_group.title": "Rename group",
+  "rename_group.hint": "The envelopes stay in the group.",
+  "rename_budget.button": "Rename {name}",
+  "rename_budget.title": "Rename envelope",
+  "rename_budget.hint": "Bookings, amounts and rules stay with the envelope.",
+  "rename_budget.reserved":
+    "The app uses this envelope for reconciliation corrections and finds it by its name, so it can't be renamed.",
+  "rename_budget.name_taken": "“{name}” is reserved for reconciliation corrections.",
   "settings.no_groups":
     'No groups yet. Create groups like "Fixed costs", "Personal", "Income", "Reserves".',
   "settings.accounts.asset_hint":

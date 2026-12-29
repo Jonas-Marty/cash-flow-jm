@@ -15,11 +15,13 @@ Die vollständige Liste. Filter nach Datum, Konto, Kategorie, Typ, Scope oder Ta
 
 Neben der Anzahl Ergebnisse steht die **Summe** der gefilterten Buchungen, neben *ausgewählt* die der angekreuzten: Einnahmen minus Ausgaben. Umbuchungen zwischen deinen Konten zählen nicht. Buchungen in Fremdwährung zählen mit ihrem gespeicherten Wert in der Hauptwährung; haben sie noch keinen, steht ihre Summe separat in ihrer Währung.
 
+Die Leiste unten zeigt ausserdem den Durchschnitt der angekreuzten Buchungen und, wenn beides dabei ist, Einnahmen und Ausgaben einzeln. Einen ganzen Bereich kreuzt du an, indem du die erste Zeile ankreuzt und dann bei der letzten **Shift** gedrückt hältst.
+
 Umbuchungen zwischen deinen Konten sind in der Tabelle markiert: statt eines Budgets steht *Umbuchung*, die Kontospalte zeigt Quelle → Ziel, und kommt auf dem Zielkonto ein anderer Betrag an (etwa in einer anderen Währung), steht er neben dem Betrag.
 
 ## Neu (/add) [#add-add]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-2-ausgabe-erfassen.jpg" src="/videos/clip-2-ausgabe-erfassen.mp4" aria-label="Video: Ausgabe erfassen"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-2-ausgabe-erfassen.jpg" src="/videos/clip-2-ausgabe-erfassen.mp4" aria-label="Video: Ausgabe erfassen"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-2-ausgabe-erfassen.vtt"></video>
 
 Formular für neue Buchungen. Typ (Ausgabe / Einnahme / Übertrag), Betrag, Datum, Konto und Kategorie. Optional: Gegenpartei, Scope, Tags, Anhänge, Notizen und das *erstattungsfähig*-Flag für IOUs. Vorschläge füllen Felder automatisch.
 
@@ -77,7 +79,7 @@ Die dritte Ansicht, **Zuteilungen**, listet jede Bewegung zwischen Budgets im Mo
 
 ## Auswertungen (/insights) [#insights-insights]
 
-<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-6-wohin-geht-das-geld.jpg" src="/videos/clip-6-wohin-geht-das-geld.mp4" aria-label="Video: Wohin geht das Geld?"></video>
+<video controls playsinline preload="none" width="1920" height="1080" style="width:100%;height:auto;border-radius:12px" poster="/videos/clip-6-wohin-geht-das-geld.jpg" src="/videos/clip-6-wohin-geht-das-geld.mp4" aria-label="Video: Wohin geht das Geld?"><track kind="subtitles" srclang="de" label="Deutsch" src="/videos/clip-6-wohin-geht-das-geld.vtt"></video>
 
 Vier Tabs:
 - **Übersicht** — Summen und Netto für den Zeitraum.
@@ -138,7 +140,7 @@ Erreichbar über **Einstellungen → Konten**, sobald ein Konto eine andere Wäh
 Sämtliche Konfiguration:
 - **Einstellungen** — Sprache, Datumsformat, Erscheinungsbild und Währung. Die Währung ist ab der ersten Buchung fest, weil Budgets beim Wechsel nicht umgerechnet würden; Konten können trotzdem andere Währungen haben.
 - **Konten** — deine realen Konten. Archivieren geht nur mit einem leeren Konto; hat es noch Geld, fragt die App, wohin der Rest geht: auf ein anderes Konto in derselben Währung, oder als Ausgabe bzw. Einnahme in eine Kategorie (etwa eine abgelaufene Geschenkkarte oder eine erlassene Schuld).
-- **Kategorien & Budgets** — Wofür und wie viel. Mit eigenem Monatswechsler: die Beträge gehören zum gewählten Monat. Hat ein Umschlag im laufenden Monat Buchungen oder ein Budget, fragt die App vor dem **Archivieren** nach: Er verschwindet aus der Budget-Übersicht und dem Monatseditor, seine Buchungen bleiben, und das Budget dieses Monats wird am Monatsende wie bisher abgerechnet.
+- **Kategorien & Budgets** — Wofür und wie viel. Mit eigenem Monatswechsler: die Beträge gehören zum gewählten Monat. Der Stift neben dem Namen benennt einen Umschlag um; seine Buchungen und Beträge bleiben dabei. Gruppen haben denselben Stift. Hat ein Umschlag im laufenden Monat Buchungen oder ein Budget, fragt die App vor dem **Archivieren** nach: Er verschwindet aus der Budget-Übersicht und dem Monatseditor, seine Buchungen bleiben, und das Budget dieses Monats wird am Monatsende wie bisher abgerechnet.
 - **Sparen & Sweeps** — wohin Restbudget am Monatsende fließt.
 - **Wiederkehrende Regeln** — automatisches Posten.
 - **API-Tokens** — für die öffentliche REST-API.
