@@ -18,7 +18,7 @@ Ein gescanntes PDF ohne Textebene kann nicht gelesen werden — mach stattdessen
 
 1. **Auszug-Import** öffnen und das passende **Konto** wählen.
 2. Datei wählen (PDF, CSV oder Bild) — vom Gerät oder, wenn Nextcloud verbunden ist, über **Oder aus Nextcloud wählen**. Eine Datei aus Nextcloud holt der Server direkt ab; die App speichert keine Kopie, sondern einen Link darauf.
-3. Wenn du willst, einen **Namen** vergeben. Ohne Namen zeigt die App den Dateinamen. Den Namen änderst du später über den Stift neben dem geöffneten Import; leer gespeichert gilt wieder der Dateiname.
+3. Wenn du willst, einen **Namen** vergeben. Ohne Namen zeigt die App den Dateinamen. Den Namen änderst du später über den Stift neben dem geöffneten Import; leer gespeichert gilt wieder der Dateiname. Benennst du die Datei in Nextcloud um, zieht der Dateiname nach, sobald du die Auszüge öffnest; ein eigener Name bleibt.
 4. **Datumstoleranz** setzen (Standard 3 Tage) — Buchungsdaten in App und Bank stimmen selten exakt überein.
 5. **Beträge invertieren** aktivieren, wenn der Auszug Ausgaben positiv darstellt (bei Kreditkarten üblich).
 6. Import starten: Die KI extrahiert die Zeilen, danach vergleicht ein deterministischer Abgleich sie mit deinen Buchungen.

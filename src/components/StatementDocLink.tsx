@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { useNextcloudNames } from "@/hooks/useNextcloudNames";
 import { statementName } from "@/lib/statementName";
 import { getStatementFileUrl, getStatementRefsForTransactions } from "@/utils/statements.functions";
 
@@ -79,6 +80,7 @@ export function TransactionStatementRow({ transactionId }: { transactionId: stri
     queryFn: () => refsFn({ data: { transaction_ids: [transactionId] } }),
   });
   const ref = q.data?.refs?.[0];
+  useNextcloudNames("imports", ref?.file_source === "nextcloud" ? [ref.import_id] : []);
   if (!ref) return null;
 
   const period = [ref.period_from, ref.period_to].filter(Boolean).join(" – ");

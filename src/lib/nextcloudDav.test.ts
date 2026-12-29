@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFileIdSearchXml,
   buildSearchXml,
   cleanFolder,
   davFileUrl,
@@ -290,5 +291,14 @@ describe("buildSearchXml scope and date order", () => {
     expect(buildSearchXml("jonas", "x", "any", 25, "created_asc", "/", "getlastmodified")).toMatch(
       /<d:order><d:prop><d:getlastmodified\/><\/d:prop><d:ascending\/>/,
     );
+  });
+});
+
+describe("buildFileIdSearchXml", () => {
+  it("asks for one file without an or, and for several with one", () => {
+    const one = buildFileIdSearchXml("jonas", ["42"]);
+    expect(one).toContain("<d:literal>42</d:literal>");
+    expect(one).not.toContain("<d:or>");
+    expect(buildFileIdSearchXml("jonas", ["42", "43"])).toMatch(/<d:or>.*42.*43.*<\/d:or>/);
   });
 });
