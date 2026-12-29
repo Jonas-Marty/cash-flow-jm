@@ -478,7 +478,9 @@ paths:
       summary: Import a statement file from the user's Nextcloud
       description: |
         Creates an import on the Statements page and answers at once; the file is
-        fetched from Nextcloud and read in the background. The same file (by
+        fetched from Nextcloud and read in the background. With a \`file_id\` it is found by
+        that id, so the sender may be another user of the same Nextcloud server, as long as
+        the user connected here can see the file. The same file (by
         \`external_id\`, or already imported by hand) returns the existing import with
         \`deduplicated: true\` and status 200; if that one had failed, it is read again.
       requestBody:

@@ -614,6 +614,9 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 - `POST /api/public/statement-imports` imports a file from the user's Nextcloud, for the
   document router, which files statements there anyway. It answers before the file is
   read, because reading takes longer than a client waits. One import per `external_id`.
+- The file is looked up by its Nextcloud id, not at the path that was sent: the sender may be
+  signed in as another user, who sees a shared folder elsewhere. A file the connected user
+  can't see fails with that reason; the path is only used when no id was sent.
 - Reading runs in the server's memory, as for pending rows. A restart ends it, so an
   import still `processing` after 15 minutes counts as failed and can be retried.
 - Accounts hold the numbers printed on their statements (`statement_numbers`). A list and
