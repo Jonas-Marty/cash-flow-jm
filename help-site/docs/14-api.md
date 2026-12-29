@@ -51,7 +51,7 @@ Löschen geht über dieselbe Kombination. Eine bereits **bestätigte** Zeile lä
 
 ## Buchungen suchen und Dateien verknüpfen [#search-and-attach]
 
-`GET /api/public/transactions` durchsucht deine bestätigten Buchungen nach Zeitraum (Pflicht, höchstens 400 Tage), Betrag, Text und Konto; eine Splitbuchung kommt als ein Eintrag mit der Summe zurück. `POST /api/public/attachments` nimmt eine `external_id` (z. B. die Nextcloud-Datei-ID) entgegen und verknüpft dieselbe Datei mit derselben Buchung nur einmal, ein erneuter Versuch ist also gefahrlos.
+`GET /api/public/transactions` durchsucht deine bestätigten Buchungen nach Zeitraum (Pflicht, höchstens 400 Tage), Betrag, Text und Konto; eine Splitbuchung kommt als ein Eintrag mit der Summe zurück, ihre Teile mit Beschreibung und Betrag stehen in `split_parts`. `POST /api/public/attachments` nimmt eine `external_id` (z. B. die Nextcloud-Datei-ID) entgegen und verknüpft dieselbe Datei mit derselben Buchung nur einmal, ein erneuter Versuch ist also gefahrlos.
 
 ## Nichts wird ungefragt gebucht [#nothing-is-booked]
 

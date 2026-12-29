@@ -595,6 +595,13 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 > anything. Sections 1–6 are the maintained description; if the two disagree,
 > the sections above win. The same goes for the design records under `docs/`.
 
+### 2026-12-29 — Transaction search returns the parts of a split
+
+- `GET /api/public/transactions` adds `split_parts` (`id`, `description`, `amount`,
+  `category_name`) to a split entry; empty for any other. `description`, `note` and
+  `category_name` of the entry itself still come from one leg, the one attachments go to.
+- Why: a client showing the entry could only name one part next to the summed amount.
+
 ### 2026-12-26 — First-start walkthrough
 
 - A new user landed in an empty app. `/start` now creates their accounts and

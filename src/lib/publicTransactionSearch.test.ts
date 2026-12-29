@@ -74,6 +74,21 @@ describe("groupEntries", () => {
     expect(g.cents).toBe(7990);
     expect(g.anchor.id).toBe("s2");
   });
+  it("lists every leg of a split in a stable order, none for a plain row", () => {
+    const rows = [
+      row({ id: "s1", amount: 9.5, split_group_id: "g" }),
+      row({ id: "s2", amount: 30, split_group_id: "g" }),
+      row({ id: "s3", amount: 40, split_group_id: "g", created_at: "2026-11-13T10:00:00Z" }),
+      row({ id: "p", amount: 5 }),
+    ];
+    const ids = (input: TxRow[], group: string | null) =>
+      groupEntries(input)
+        .find((x) => x.anchor.split_group_id === group)!
+        .legs.map((l) => l.id);
+    expect(ids(rows, "g")).toEqual(["s2", "s1", "s3"]);
+    expect(ids([...rows].reverse(), "g")).toEqual(["s2", "s1", "s3"]);
+    expect(ids(rows, null)).toEqual([]);
+  });
   it("anchor ties break by id", () => {
     expect(pickAnchor([row({ id: "b" }), row({ id: "a" })]).id).toBe("a");
   });

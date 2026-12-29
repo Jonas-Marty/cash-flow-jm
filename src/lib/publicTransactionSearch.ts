@@ -120,6 +120,8 @@ export type TxRow = {
 export type Entry = {
   /** The leg that attachments of the whole group belong to. */
   anchor: TxRow;
+  /** Every leg of a split group in a stable order; empty for a plain transaction. */
+  legs: TxRow[];
   /** Sum of all legs, in cents. */
   cents: number;
 };
@@ -146,13 +148,24 @@ export function pickAnchor(legs: TxRow[]): TxRow {
   });
 }
 
+/**
+ * Oldest leg first. Legs saved together share `created_at`, so ties go to the
+ * larger amount, then the id: the order must not change between two calls.
+ */
+function compareLegs(a: TxRow, b: TxRow): number {
+  if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
+  const byAmount = Number(b.amount) - Number(a.amount);
+  if (byAmount !== 0) return byAmount;
+  return a.id < b.id ? -1 : 1;
+}
+
 /** One entry per split group (legs summed), one per plain transaction. */
 export function groupEntries(rows: TxRow[]): Entry[] {
   const groups = new Map<string, TxRow[]>();
   const out: Entry[] = [];
   for (const r of rows) {
     if (!r.split_group_id) {
-      out.push({ anchor: r, cents: Math.round(Number(r.amount) * 100) });
+      out.push({ anchor: r, legs: [], cents: Math.round(Number(r.amount) * 100) });
       continue;
     }
     const g = groups.get(r.split_group_id);
@@ -162,6 +175,7 @@ export function groupEntries(rows: TxRow[]): Entry[] {
   for (const legs of groups.values()) {
     out.push({
       anchor: pickAnchor(legs),
+      legs: [...legs].sort(compareLegs),
       cents: legs.reduce((s, l) => s + Math.round(Number(l.amount) * 100), 0),
     });
   }
