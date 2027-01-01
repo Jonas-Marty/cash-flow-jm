@@ -29,6 +29,8 @@ When **editing**, the card has two blocks: **This edit** is what saving changes 
 
 For a **transfer** in one currency you can pick **Received more than paid**, for example for a gift card worth 1000 that cost 960. You enter the amount received and choose which rolling budget the gain goes to. Receiving less than you paid is not allowed: that difference is a fee and is recorded as its own booking.
 
+Another app can open this form already filled in, for example the AI Document Router for a document without a matching transaction. When you save, the tab closes and you are back in that app, which picks the new transaction. If you opened the form from an installed app, the tab may stay open; the transaction is saved all the same.
+
 ## Envelopes (/envelopes) [#envelopes-envelopes]
 
 Your monthly budget view, compact enough to see at a glance where you stand against the plan. The arrows step through months, and the month name opens a picker. Configure rollover and sweep targets in **Settings → Savings & sweeps**.

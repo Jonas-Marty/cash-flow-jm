@@ -2,6 +2,7 @@ import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { TransactionForm, type AddPrefill } from "@/components/TransactionForm";
 import { locationFromRow } from "@/lib/location";
+import { returnTargetFrom } from "@/lib/returnToApp";
 
 export const Route = createFileRoute("/add")({
   component: AddTransactionRoute,
@@ -31,6 +32,7 @@ function AddTransactionRoute() {
       iou_amount: cleanAmountParam(sp.get("iou_amount")),
       statement_line: sp.get("statement_line") ?? undefined,
       statement_import: sp.get("statement_import") ?? undefined,
+      return_target: returnTargetFrom(sp.get("return_to"), sp.get("return_ref")) ?? undefined,
       pending_id: sp.get("pending_id") ?? undefined,
       destination: sp.get("dest") ?? undefined,
       destination_amount: cleanAmountParam(sp.get("dest_amount")),
