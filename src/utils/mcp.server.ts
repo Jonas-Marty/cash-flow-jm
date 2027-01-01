@@ -9,6 +9,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getHelpSections, rankHelpSections } from "@/lib/helpSearch";
 import { HELP_BASE } from "@/lib/helpUrl";
 import { log } from "@/lib/logger";
+import { pagedRows } from "@/lib/pagedRows";
 import { sumSpending, type SpendingGroup, type SpendingRow } from "@/lib/mcpSpending";
 import { parseSearchParams } from "@/lib/publicTransactionSearch";
 import { allowsAccess, type TokenAccess } from "@/lib/tokenAccess";
@@ -338,20 +339,26 @@ export const MCP_TOOLS: McpTool[] = [
     },
     required: ["from", "to", "group_by"],
     run: async (a, { userId }) => {
-      const [names, rows] = await Promise.all([
+      const [names, found] = await Promise.all([
         ownNames(userId),
-        supabaseAdmin
-          .from("transactions")
-          .select("amount, base_amount, type, occurred_on, category_id, source_account_id")
-          .eq("user_id", userId)
-          .in("type", ["expense", "income"])
-          .gte("occurred_on", String(a.from))
-          .lte("occurred_on", String(a.to))
-          .limit(MAX_SUM_ROWS + 1)
-          .then(must),
+        pagedRows(
+          (first, last) =>
+            supabaseAdmin
+              .from("transactions")
+              .select("amount, base_amount, type, occurred_on, category_id, source_account_id")
+              .eq("user_id", userId)
+              .in("type", ["expense", "income"])
+              .gte("occurred_on", String(a.from))
+              .lte("occurred_on", String(a.to))
+              .order("occurred_on")
+              .order("id")
+              .range(first, last),
+          MAX_SUM_ROWS,
+        ),
       ]);
-      if (rows.length > MAX_SUM_ROWS) throw new ToolError("Too many entries: use a shorter range");
-      return sumSpending(rows as SpendingRow[], a.group_by as SpendingGroup, names);
+      if (found.error) throw new Error(found.error.message);
+      if (!found.complete) throw new ToolError("Too many entries: use a shorter range");
+      return sumSpending(found.rows as SpendingRow[], a.group_by as SpendingGroup, names);
     },
   },
   {

@@ -1,6 +1,7 @@
 // Server-only: searching and booking transactions for callers without a session (the public
 // API and the MCP server). The admin client sees every user, so each query names the user.
 
+import { pagedRows } from "@/lib/pagedRows";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { log } from "@/lib/logger";
 import {
@@ -12,6 +13,9 @@ import {
   type TxRow,
 } from "@/lib/publicTransactionSearch";
 import type { normalizeTransactionInput } from "@/lib/transactionSchema";
+
+/** The newest entries of the range that a search looks through. */
+const MAX_SEARCH_ROWS = 20_000;
 
 const fail = (status: number, error: string) => ({ ok: false as const, status, error });
 
@@ -31,7 +35,11 @@ export async function searchTransactions(
     const list = p.accountIds.join(",");
     query = query.or(`source_account_id.in.(${list}),destination_account_id.in.(${list})`);
   }
-  const { data: found, error: findErr } = await query.limit(5000);
+  query = query.order("occurred_on", { ascending: false }).order("id");
+  const { rows: found, error: findErr } = await pagedRows(
+    (first, last) => query.range(first, last),
+    MAX_SEARCH_ROWS,
+  );
   if (findErr) {
     log.error({
       event: "api.public.transactions.search_error",
@@ -43,21 +51,31 @@ export async function searchTransactions(
 
   // q matches a leg; the whole split group then comes along so its legs
   // can be summed.
-  let rows = ((found ?? []) as TxRow[]).filter(
+  let rows = (found as TxRow[]).filter(
     (r) => matchesQuery(r, p.q) && (!p.categoryId || r.category_id === p.categoryId),
   );
   const groupIds = Array.from(
     new Set(rows.map((r) => r.split_group_id).filter((g): g is string => !!g)),
   );
   if (groupIds.length > 0) {
-    const { data: legs, error: legErr } = await supabaseAdmin
-      .from("transactions")
-      .select(cols)
-      .eq("user_id", userId)
-      .in("split_group_id", groupIds);
-    if (legErr) return fail(500, "Database error");
+    // In parts: the ids travel in the URL, and an answer stops at 1000 rows.
     const have = new Set(rows.map((r) => r.id));
-    rows = rows.concat(((legs ?? []) as TxRow[]).filter((l) => !have.has(l.id)));
+    for (let i = 0; i < groupIds.length; i += 100) {
+      const part = groupIds.slice(i, i + 100);
+      const { rows: legs, error: legErr } = await pagedRows(
+        (first, last) =>
+          supabaseAdmin
+            .from("transactions")
+            .select(cols)
+            .eq("user_id", userId)
+            .in("split_group_id", part)
+            .order("id")
+            .range(first, last),
+        MAX_SEARCH_ROWS,
+      );
+      if (legErr) return fail(500, "Database error");
+      rows = rows.concat((legs as TxRow[]).filter((l) => !have.has(l.id)));
+    }
   }
 
   const entries = groupEntries(rows)
