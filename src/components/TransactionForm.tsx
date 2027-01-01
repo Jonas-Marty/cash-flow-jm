@@ -1,3 +1,4 @@
+import { evenShares } from "@/lib/evenShares";
 import { formatAmountInput } from "@/lib/amountInput";
 import { useDateFormat } from "@/lib/dateFormat";
 import * as React from "react";
@@ -499,6 +500,19 @@ export function TransactionForm({
   );
   const targetTotal = Number(amount.replace(",", ".")) || 0;
   const splitDiff = +(targetTotal - splitTotal).toFixed(2);
+  // 50/50: while on, the lines share the charge equally and follow the total and
+  // the number of lines. Typing an amount into a line, or leaving the split, ends it.
+  const [evenSplit, setEvenSplit] = React.useState(false);
+  React.useEffect(() => {
+    if (!splitMode) setEvenSplit(false);
+  }, [splitMode]);
+  React.useEffect(() => {
+    if (!evenSplit || !(targetTotal > 0)) return;
+    setSlices((cur) => {
+      const shares = evenShares(targetTotal, cur.length);
+      return cur.map((x, i) => ({ ...x, amount: shares[i].toFixed(2) }));
+    });
+  }, [evenSplit, targetTotal, slices.length]);
 
   // Track which fields the user has explicitly touched, so suggestion-apply
   // in "sticky" mode doesn't overwrite their input.
@@ -2855,6 +2869,23 @@ export function TransactionForm({
                 {tr("add.split.title")}
               </div>
               <p className="text-xs text-muted-foreground">{tr("add.split.hint")}</p>
+              <div className="flex items-center justify-between gap-3">
+                <span id="split-even-hint" className="text-sm text-muted-foreground">
+                  {slices.length === 2 ? tr("add.split.even.hint_two") : tr("add.split.even.hint")}
+                </span>
+                <Button
+                  type="button"
+                  variant={evenSplit ? "default" : "outline"}
+                  size="sm"
+                  className="shrink-0"
+                  aria-pressed={evenSplit}
+                  aria-describedby="split-even-hint"
+                  disabled={!(targetTotal > 0)}
+                  onClick={() => setEvenSplit((v) => !v)}
+                >
+                  {slices.length === 2 ? "50/50" : tr("add.split.even.label", { n: slices.length })}
+                </Button>
+              </div>
               <ul className="space-y-3">
                 {slices.map((s, idx) => (
                   <li key={s.id} className="rounded-md border border-border/60 p-3">
@@ -2884,6 +2915,7 @@ export function TransactionForm({
                           value={s.amount}
                           onChange={(e) => {
                             const v = e.target.value.replace(/[^0-9.,]/g, "");
+                            setEvenSplit(false);
                             setSlices((cur) =>
                               cur.map((x, i) => (i === idx ? { ...x, amount: v } : x)),
                             );

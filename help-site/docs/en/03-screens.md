@@ -27,6 +27,8 @@ The **Impact** card shows what saving will change before you save: the account b
 
 When **editing**, the card has two blocks: **This edit** is what saving changes compared with now (*No changes yet* before your first change), **This entry** is its whole effect, as if you were recording it new. When the app knows why it can't be saved like this, the reason replaces the figures and saving waits. When the impact can't be calculated for any other reason, that is most likely the app's fault: you can still save.
 
+**Split into multiple items** turns one charge into several lines, for example when you get part of it back. **50/50** fills both lines with half of the amount; with more lines the button shares it equally. A cent that does not divide goes to the first line. When you change the total, the lines follow, until you type an amount into a line yourself.
+
 For a **transfer** in one currency you can pick **Received more than paid**, for example for a gift card worth 1000 that cost 960. You enter the amount received and choose which rolling budget the gain goes to. Receiving less than you paid is not allowed: that difference is a fee and is recorded as its own booking.
 
 ## Envelopes (/envelopes) [#envelopes-envelopes]
