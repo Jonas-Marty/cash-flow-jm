@@ -31,6 +31,8 @@ Beim **Bearbeiten** hat die Karte zwei Blöcke: **Diese Änderung** ist, was Spe
 
 Bei einer **Umbuchung** in derselben Währung kannst du **Mehr erhalten als bezahlt** wählen, etwa für eine Geschenkkarte über 1000, die 960 gekostet hat. Du gibst den erhaltenen Betrag ein und wählst, an welches Budget mit Übertrag der Mehrwert geht. Weniger erhalten als bezahlt geht nicht: Diese Differenz ist eine Gebühr und wird als eigene Buchung erfasst.
 
+Eine andere App kann dieses Formular schon ausgefüllt öffnen, etwa der AI Document Router bei einem Dokument ohne passende Buchung. Beim Speichern schliesst sich der Tab, und du bist zurück in dieser App, die die neue Buchung auswählt. Hast du das Formular aus einer installierten App geöffnet, bleibt der Tab eventuell offen; gespeichert ist die Buchung trotzdem.
+
 ## Budgets (/envelopes) [#envelopes-envelopes]
 
 Monatsansicht deiner Umschläge, so kompakt, dass du auf einen Blick siehst, wo du im Plan bist. Mit den Pfeilen wechselst du den Monat, über den Monatsnamen wählst du direkt einen aus. Rollover und Sweep-Ziele konfigurierst du in **Einstellungen → Sparen & Sweeps**.
