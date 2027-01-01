@@ -2925,9 +2925,49 @@ export function TransactionForm({
                         </Button>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 gap-2 md:grid-cols-[120px_1fr]">
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-[180px_1fr]">
                       <div>
-                        <Label className="mb-1 block text-xs">{tr("add.split.amount")}</Label>
+                        {/* What is left of the charge, where the amount is typed: the
+                            totals are at the very bottom, off screen on a phone. */}
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <Label className="text-xs">{tr("add.split.amount")}</Label>
+                          {targetTotal > 0 &&
+                            (splitDiff > 0.005 ? (
+                              <button
+                                type="button"
+                                className="-mt-2 h-6 whitespace-nowrap rounded-md bg-warning/25 px-2 text-xs font-medium tabular-nums hover:bg-warning/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                aria-label={tr("add.split.rest_take", {
+                                  amount: splitDiff.toFixed(2),
+                                  n: idx + 1,
+                                })}
+                                onClick={() => {
+                                  setEvenSplit(false);
+                                  setSlices((cur) =>
+                                    cur.map((x, i) =>
+                                      i === idx
+                                        ? {
+                                            ...x,
+                                            amount: (
+                                              (Number(x.amount.replace(",", ".")) || 0) + splitDiff
+                                            ).toFixed(2),
+                                          }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                              >
+                                {tr("add.split.rest", { amount: splitDiff.toFixed(2) })}
+                              </button>
+                            ) : splitDiff < -0.005 ? (
+                              <span className="whitespace-nowrap text-xs font-medium tabular-nums text-destructive">
+                                {tr("add.split.rest_over", { amount: (-splitDiff).toFixed(2) })}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                {tr("add.split.rest_none")}
+                              </span>
+                            ))}
+                        </div>
                         <Input
                           inputMode="decimal"
                           placeholder="0.00"
