@@ -423,7 +423,9 @@ export type Database = {
       };
       api_tokens: {
         Row: {
+          access: string;
           created_at: string;
+          expires_at: string | null;
           id: string;
           last_used_at: string | null;
           name: string;
@@ -432,7 +434,9 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          access?: string;
           created_at?: string;
+          expires_at?: string | null;
           id?: string;
           last_used_at?: string | null;
           name: string;
@@ -441,7 +445,9 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          access?: string;
           created_at?: string;
+          expires_at?: string | null;
           id?: string;
           last_used_at?: string | null;
           name?: string;
@@ -2029,6 +2035,23 @@ export type Database = {
       };
       category_month_spending: {
         Args: { p_month: string };
+        Returns: {
+          allocated: number;
+          category_id: string;
+          group_id: string;
+          group_name: string;
+          group_sort_order: number;
+          is_scope: boolean;
+          rolls_over: boolean;
+          kind: Database["public"]["Enums"]["category_group_kind"];
+          name: string;
+          sort_order: number;
+          spent_or_received: number;
+          variance: number;
+        }[];
+      };
+      category_month_spending_for_user: {
+        Args: { p_month: string; p_user_id: string };
         Returns: {
           allocated: number;
           category_id: string;

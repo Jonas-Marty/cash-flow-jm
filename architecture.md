@@ -1087,6 +1087,15 @@ including the SQL/app inventory, performance estimate and phased plan, lives in
 - "Mark as settled" is gone. Closing an IOU while the amount lands nowhere is the hole being
   fixed, so the only exits are repaying until fulfilled, or writing off.
 
+### 2027-01-01 — Agent access over MCP, access levels for API tokens
+
+- `api_tokens.access` (`read`, `propose`, `book`, `full`; `src/lib/tokenAccess.ts`) and `expires_at`. Tokens from before are `full` and do not expire. Every token call goes through `authorizeApi()` (`src/utils/api-auth.server.ts`), which also limits each token to 300 calls a minute, counted in memory.
+- `/mcp` is an MCP server (`src/utils/mcp.server.ts`, SDK `@modelcontextprotocol/server`) without sessions; it serves the 2025 and 2026-07-28 protocol versions. An agent sees only the tools its token allows.
+- **Keeping users apart:** a token has no session, so these tools run on the admin client and every query names the user. The assistant's tools in `ai.server.ts` rely on row-level security and must never run from there. `category_month_spending_for_user(user, month)` is for the service role only.
+- Agents can propose (to `/pending`) or book; they cannot change or delete. Accounts and categories must match by exact name or id, and an entry equal to an existing one in date, amount, type and account is refused unless `allow_duplicate` is set. Each write leaves an `audit_logs` row with `metadata.source = 'mcp'` and the token's name; reads are only logged to stdout, without contents.
+- Statements (`src/utils/mcpStatements.server.ts`): an agent reads an import with its open lines and may fill `suggested_description`, `suggested_category_id` and `suggested_tags`, or set a `probable` match. The user books or confirms on `/statements`, so line and transaction stay linked. *Re-analyze* may replace a match an agent suggested.
+- Agents that need OAuth (Claude app, ChatGPT) are not supported yet.
+
 ### 2026-09-15 — Bill proposals on recurring occurrences
 
 - Migration `20260915120000_recurring_occurrence_proposals.sql`: proposal columns on `recurring_occurrences` (see §3.6 "Bill proposals").

@@ -17,6 +17,7 @@ import { Route as ScopesRouteImport } from './routes/scopes'
 import { Route as ReconcileRouteImport } from './routes/reconcile'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PendingRouteImport } from './routes/pending'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LinksRouteImport } from './routes/links'
 import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as HelpRouteImport } from './routes/help'
@@ -83,6 +84,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const PendingRoute = PendingRouteImport.update({
   id: '/pending',
   path: '/pending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LinksRoute = LinksRouteImport.update({
@@ -236,6 +242,7 @@ export interface FileRoutesByFullPath {
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
   '/links': typeof LinksRoute
+  '/mcp': typeof McpRoute
   '/pending': typeof PendingRoute
   '/privacy': typeof PrivacyRoute
   '/reconcile': typeof ReconcileRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
   '/links': typeof LinksRoute
+  '/mcp': typeof McpRoute
   '/pending': typeof PendingRoute
   '/privacy': typeof PrivacyRoute
   '/reconcile': typeof ReconcileRoute
@@ -311,6 +319,7 @@ export interface FileRoutesById {
   '/help': typeof HelpRoute
   '/insights': typeof InsightsRoute
   '/links': typeof LinksRoute
+  '/mcp': typeof McpRoute
   '/pending': typeof PendingRoute
   '/privacy': typeof PrivacyRoute
   '/reconcile': typeof ReconcileRoute
@@ -350,6 +359,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/insights'
     | '/links'
+    | '/mcp'
     | '/pending'
     | '/privacy'
     | '/reconcile'
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/insights'
     | '/links'
+    | '/mcp'
     | '/pending'
     | '/privacy'
     | '/reconcile'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/help'
     | '/insights'
     | '/links'
+    | '/mcp'
     | '/pending'
     | '/privacy'
     | '/reconcile'
@@ -462,6 +474,7 @@ export interface RootRouteChildren {
   HelpRoute: typeof HelpRoute
   InsightsRoute: typeof InsightsRoute
   LinksRoute: typeof LinksRoute
+  McpRoute: typeof McpRoute
   PendingRoute: typeof PendingRoute
   PrivacyRoute: typeof PrivacyRoute
   ReconcileRoute: typeof ReconcileRoute
@@ -546,6 +559,13 @@ declare module '@tanstack/react-router' {
       path: '/pending'
       fullPath: '/pending'
       preLoaderRoute: typeof PendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/links': {
@@ -750,6 +770,7 @@ const rootRouteChildren: RootRouteChildren = {
   HelpRoute: HelpRoute,
   InsightsRoute: InsightsRoute,
   LinksRoute: LinksRoute,
+  McpRoute: McpRoute,
   PendingRoute: PendingRoute,
   PrivacyRoute: PrivacyRoute,
   ReconcileRoute: ReconcileRoute,
