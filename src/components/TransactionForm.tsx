@@ -111,6 +111,7 @@ import {
   locationToColumns,
   type TxLocation,
 } from "@/lib/location";
+import { returnToApp, type ReturnTarget } from "@/lib/returnToApp";
 
 export interface AddPrefill {
   reimburse_for?: string;
@@ -137,6 +138,8 @@ export interface AddPrefill {
    * split. Retired against the saved transaction afterwards.
    */
   pending_id?: string;
+  /** The app that opened this form and waits to hear which transaction was saved. */
+  return_target?: ReturnTarget;
   /** Place the entry happened at, e.g. the one a pending row carries. */
   location?: TxLocation;
   /** Transfer target account, and what it received when that differs. */
@@ -254,6 +257,19 @@ export function TransactionForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [prefill?.pending_id],
   );
+  // The webhook call of the last save. Closing the tab could cut it off.
+  const notifiedRef = React.useRef<Promise<unknown>>(Promise.resolve());
+  const notifySaved = (ids: string[]) => {
+    notifiedRef.current = notifyCreated({ data: { ids } }).catch(() => {});
+  };
+  const handBackToApp = async (ids: string[]): Promise<boolean> => {
+    const target = prefill?.return_target;
+    if (!target || ids.length === 0) return false;
+    await Promise.race([notifiedRef.current, new Promise((done) => setTimeout(done, 1000))]);
+    // A split's documents belong to its lowest id, as in the public API (pickAnchor).
+    const id = [...ids].sort()[0];
+    return returnToApp(target, { id, occurred_on: format(date, "yyyy-MM-dd") });
+  };
   const settingsQ = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
   const accountsQ = useQuery({ queryKey: ["accounts"], queryFn: fetchAccounts });
   const categoriesQ = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
@@ -1709,7 +1725,7 @@ export function TransactionForm({
     }
 
     if (!isEdit) {
-      void notifyCreated({ data: { ids } }).catch(() => {});
+      notifySaved(ids);
       if (draftAttachments.length > 0 && ids[0]) {
         const att = draftAttachments.map((a) => ({
           transaction_id: ids[0],
@@ -1735,6 +1751,7 @@ export function TransactionForm({
     }
     if (ids[0] && (await linkStatementLine(ids[0]))) return;
     if (ids[0] && (await linkPendingRow(ids[0]))) return;
+    if (await handBackToApp(ids)) return;
     if (await finishWalkthroughExpense()) return;
     if (andNew) {
       setSplitMode(false);
@@ -1974,13 +1991,14 @@ export function TransactionForm({
       }
       const newIds = (insRows ?? []).map((r) => r.id).filter((x): x is string => !!x);
       if (newIds.length > 0) {
-        void notifyCreated({ data: { ids: newIds } }).catch(() => {});
+        notifySaved(newIds);
       }
       toast.success(tr("toast.saved"));
       void noticeReopenedScopes();
       qc.invalidateQueries();
       if (newIds.length > 0 && (await linkStatementLine(newIds[0]))) return;
       if (newIds.length > 0 && (await linkPendingRow(newIds[0]))) return;
+      if (await handBackToApp(newIds)) return;
       if (andNew) {
         setSplitMode(false);
         setSlices([newSlice(), newSlice()]);
@@ -2134,7 +2152,7 @@ export function TransactionForm({
     }
     const newTxId = inserted?.id as string | undefined;
     if (newTxId) {
-      void notifyCreated({ data: { ids: [newTxId] } }).catch(() => {});
+      notifySaved([newTxId]);
     }
     // Insert reimbursement link rows when the user confirmed the auto-link
     // suggestion (income settling an outgoing reimbursable) or when this
@@ -2170,6 +2188,7 @@ export function TransactionForm({
     qc.invalidateQueries();
     if (newTxId && (await linkStatementLine(newTxId))) return;
     if (newTxId && (await linkPendingRow(newTxId))) return;
+    if (await handBackToApp(newTxId ? [newTxId] : [])) return;
     if (await finishWalkthroughExpense()) return;
     if (andNew) reset();
     else navigate({ to: "/" });
