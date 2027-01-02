@@ -60,6 +60,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { ChatChangeCard } from "@/components/ChatChangeCard";
 import { ChatWriteCard } from "@/components/ChatWriteCard";
 import { useI18n } from "@/i18n";
 
@@ -614,6 +615,7 @@ export function AssistantChat({
               {(m.action?.kind === "book_entries" || m.action?.kind === "link_booked") && (
                 <ChatWriteCard action={m.action} />
               )}
+              {m.action?.kind === "apply_changes" && <ChatChangeCard changes={m.action.changes} />}
               {(m.action?.kind === "open_recurring" ||
                 m.action?.kind === "open_statement" ||
                 m.action?.kind === "open_pending") && (

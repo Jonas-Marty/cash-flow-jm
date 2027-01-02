@@ -31,9 +31,9 @@ Das wählst du beim Erstellen, zusammen mit der Gültigkeitsdauer, und kannst es
 | Stufe | Darf |
 | --- | --- |
 | **Lesen** | alles in deinem Account nachschauen |
-| **Lesen und vorschlagen** | auch offene Buchungen einliefern und Beträge für wiederkehrende Rechnungen |
-| **Lesen und buchen** | auch direkt buchen und über einen Agenten wiederkehrende Regeln anlegen |
-| **Alles** | auch offene Buchungen löschen, Dateien anhängen, Auszüge erfassen und importieren |
+| **Lesen und vorschlagen** | auch offene Buchungen einliefern und Beträge für wiederkehrende Rechnungen; ein Agent kann offene Buchungen auch ändern und ablehnen |
+| **Lesen und buchen** | auch direkt buchen; über einen Agenten auch Offenes bestätigen, Rückzahlungen verknüpfen und wiederkehrende Regeln anlegen |
+| **Alles** | über einen Agenten auch Gebuchtes, Regeln und Budgets ändern und löschen; über die API auch offene Buchungen löschen, Dateien anhängen, Auszüge erfassen und importieren |
 
 Einen Aufruf, den die Stufe nicht abdeckt, lehnt die API mit Status **403** ab. Tokens aus der Zeit vor den Stufen dürfen alles und laufen nicht ab.
 
@@ -76,19 +76,20 @@ Anders `POST /api/public/transactions`: Das **bucht sofort**. Es braucht ein Tok
 
 ## Den eigenen KI-Agenten verbinden [#agents]
 
-Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen und mit *Lesen und buchen* wiederkehrende Regeln anlegen. Beträge ändern oder etwas löschen kann er nie.
+Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen und mit *Lesen und buchen* wiederkehrende Regeln anlegen. Mit *Alles* kann er auch Gebuchtes ändern, aufteilen und löschen, Verknüpfungen lösen, Regeln ändern oder beenden, Budgets setzen und Erspartes umbuchen.
 
 Ein Beispiel: „Prüf meinen letzten Visa-Auszug auf fehlende Buchungen und schlag sie vor.“ Der Agent vergleicht die Zeilen mit deinen Buchungen und füllt Beschreibung, Kategorie und Tags aus oder schlägt eine vorhandene Buchung als Treffer vor. Du siehst das unter [Auszüge](/statements) und buchst oder bestätigst es dort. Den Auszug musst du vorher importiert haben.
 
 Ein zweites: „Ich habe im Pfadilager für 150 eingekauft, und 12 Leute haben mir je 12 zurückbezahlt. Erfass alles.“ Der Agent schlägt die Ausgabe als rückzahlbar vor und pro Person eine Einnahme. Unter [Offen](/pending) steht bei jeder Einnahme, was sie zurückzahlt. Bestätige sie in beliebiger Reihenfolge, die App verknüpft sie. Was noch fehlt, bleibt bei deinen offenen IOUs. Mit einem Token, das buchen darf, kann der Agent auch Einträge verknüpfen, die du schon früher gebucht hast.
 
-Oder: „Richte mein Handyabo ein, 39 im Monat, immer am 25.“ Das braucht *Lesen und buchen*, weil die Regel später von selbst bucht. Der Agent sagt dir, ob jede Zahlung automatisch gebucht wird oder auf deine Bestätigung wartet, und eine Regel beginnt nie in der Vergangenheit. Ändern oder löschen kannst du sie in den Einstellungen unter *Wiederkehrende Buchungen*.
+Oder: „Richte mein Handyabo ein, 39 im Monat, immer am 25.“ Das braucht *Lesen und buchen*, weil die Regel später von selbst bucht. Der Agent sagt dir, ob jede Zahlung automatisch gebucht wird oder auf deine Bestätigung wartet, und eine Regel beginnt nie in der Vergangenheit. Ändern oder beenden kannst du sie in den Einstellungen unter *Wiederkehrende Buchungen*, oder du sagst es einem Agenten mit dem Token *Alles*.
 
 ### Bevor du einen verbindest [#agent-safety]
 
 - **Was der Agent liest, geht an den Anbieter seines Modells.** Wähle einen, dem du deine Finanzen anvertraust.
 - **Fang mit *Lesen* an.** Text in einer Buchung kann von einem Geschäft oder einer Bank stammen und versuchen, einen Agenten in die Irre zu führen, vor allem einen, der auch surfen oder Mails schicken kann.
 - **Mit *Lesen und buchen* fragt die App nicht noch einmal nach.** Ein Eintrag mit gleichem Datum, Betrag und Konto wie ein bestehender wird abgelehnt, bis der Agent sagt, dass es ein anderer ist.
+- **Mit *Alles* kann er auch löschen, und das lässt sich nicht rückgängig machen.** Riskante Werkzeuge sind für den Agenten als solche markiert, und er ist angewiesen, dir vorher zu sagen, was er ändert, und dein Ja abzuwarten. Ob er sich daran hält, hängt vom Modell ab. Lass in deinem Agenten darum die Rückfrage vor solchen Werkzeugen eingeschaltet. Unter *Einstellungen → Audit-Log* steht, was er geändert hat, mit den alten Werten.
 
 ### Einrichten [#agent-setup]
 

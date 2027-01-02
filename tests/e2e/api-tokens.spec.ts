@@ -47,8 +47,14 @@ test("creates a token with the chosen access and lifetime", async ({ page }) => 
   await expect(access).toHaveText("Read");
   await page.locator("#token-name").fill("OpenCode");
   await access.click();
+  // Each level says what it adds while the list is open.
+  await expect(page.getByRole("option", { name: "Everything" })).toHaveAccessibleDescription(
+    /delete for good/,
+  );
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.getByRole("option", { name: "Read and book" }).click();
-  await expect(page.getByText(/Can also book directly/)).toBeVisible();
+  await expect(access).toHaveText("Read and book");
+  await expect(page.getByText(/Also: book directly/)).toBeVisible();
   await page.getByRole("combobox", { name: "Valid for" }).click();
   await page.getByRole("option", { name: "30 days" }).click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
@@ -56,10 +62,6 @@ test("creates a token with the chosen access and lifetime", async ({ page }) => 
   await expect(page.getByText("cfjm_example")).toBeVisible();
   expect(sent[0]).toContain("book");
   expect(sent[0]).toContain("30");
-  if (process.env.SHOT) {
-    await page.locator("#token-name").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: process.env.SHOT });
-  }
 });
 
 test("changes what an existing token may do, and asks before allowing more", async ({ page }) => {

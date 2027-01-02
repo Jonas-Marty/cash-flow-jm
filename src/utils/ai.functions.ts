@@ -1,4 +1,4 @@
-import { MAX_CARD_ENTRIES } from "@/lib/ai/chatActions";
+import { MAX_CARD_CHANGES, MAX_CARD_ENTRIES } from "@/lib/ai/chatActions";
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -477,6 +477,31 @@ export const linkChatRepayments = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { linkFromChat } = await import("./chatTools.server");
     return { results: await linkFromChat(context.userId, data.expense_id, data.income_ids) };
+  });
+
+/** Carries out the changes on a card of the chat, once the user presses its button. */
+export const applyChatChanges = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        changes: z
+          .array(
+            z.object({
+              id: z.string().uuid(),
+              tool: z.string().max(100),
+              args: z.string().max(100_000),
+              seen: z.string().max(500_000),
+            }),
+          )
+          .min(1)
+          .max(MAX_CARD_CHANGES),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { changeFromChat } = await import("./chatTools.server");
+    return { results: await changeFromChat(context.userId, data.changes) };
   });
 
 /** Short-lived link to open an attached file from the chat. */

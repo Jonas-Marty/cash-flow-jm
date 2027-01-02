@@ -46,6 +46,10 @@ async function askChat(page: Page, action: unknown, booked: string[] = []) {
         ],
       };
     },
+    applyChatChanges: (body) => {
+      sent.push(body);
+      return { results: [{ id: ANNA, ok: false, error: "This changed in the meantime." }] };
+    },
     chat: () => ({
       conversation_id: null,
       message: { text: "Ready for you to check.", action, notices: [] },
@@ -91,4 +95,45 @@ test("proposals lead to Pending", async ({ page }) => {
   await askChat(page, { kind: "open_pending", label: "Open Pending" });
   await page.getByRole("button", { name: "Open Pending" }).click();
   await expect(page).toHaveURL(/\/pending/);
+});
+
+test("a change shows old and new values, and a deletion says it is final", async ({ page }) => {
+  const item = { title: "Coop", details: ["2026-12-30", "−CHF 45.00", "Konto"] };
+  const sent = await askChat(page, {
+    kind: "apply_changes",
+    label: "Apply",
+    changes: [
+      {
+        id: ANNA,
+        tool: "update_transaction",
+        args: "{}",
+        items: [
+          {
+            ...item,
+            changes: [
+              { field: "amount", from: "CHF 45.00", to: "CHF 54.00" },
+              { field: "category", from: null, to: "Household" },
+            ],
+          },
+        ],
+        warnings: [],
+      },
+      {
+        id: MARCO,
+        tool: "delete_transactions",
+        args: "{}",
+        items: [{ ...item, title: "Coop twice" }],
+        warnings: ["no_undo"],
+      },
+    ],
+  });
+  await expect(page.getByText("Nothing changed yet. Check what would happen:")).toBeVisible();
+  await expect(page.getByText("CHF 54.00")).toBeVisible();
+  await expect(page.getByText("This cannot be undone.")).toBeVisible();
+  expect(sent).toHaveLength(0);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+
+  await page.getByRole("button", { name: "Apply (2)" }).click();
+  await expect(page.getByText("This changed in the meantime.")).toBeVisible();
+  expect(sent.join("")).toContain("delete_transactions");
 });
