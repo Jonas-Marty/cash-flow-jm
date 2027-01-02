@@ -172,10 +172,12 @@ export function chatTools(): ToolDef[] {
         if (error) throw new Error(error.message);
         const bookedIds = new Set(booked.map((b) => b.id));
         const waiting = ids.filter((id) => !bookedIds.has(id));
-        const done = waiting.length
-          ? await LINK.run({ ...a, income_ids: waiting }, caller(userId, "propose"))
-          : null;
-        if (booked.length === 0) return { data: done, action: OPEN_PENDING };
+        const noteWaiting = async () =>
+          waiting.length
+            ? LINK.run({ ...a, income_ids: waiting }, caller(userId, "propose"))
+            : null;
+        if (booked.length === 0) return { data: await noteWaiting(), action: OPEN_PENDING };
+        // Everything is checked before the first link is noted.
         if (booked.some((b) => b.type !== "income")) {
           throw new ToolError("Only an income can repay an expense");
         }
@@ -190,7 +192,7 @@ export function chatTools(): ToolDef[] {
         }
         return {
           data: {
-            pending: done,
+            pending: await noteWaiting(),
             booked: "the card waits for the user; these are not linked yet",
           },
           action: {

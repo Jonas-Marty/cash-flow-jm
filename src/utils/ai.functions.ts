@@ -1,3 +1,4 @@
+import { MAX_CARD_ENTRIES } from "@/lib/ai/chatActions";
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -453,7 +454,7 @@ export const bookChatEntries = createServerFn({ method: "POST" })
             }),
           )
           .min(1)
-          .max(200),
+          .max(MAX_CARD_ENTRIES),
       })
       .parse(d),
   )

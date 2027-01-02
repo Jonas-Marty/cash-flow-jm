@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addAction, type PreparedBooking } from "./chatActions";
+import { addAction, MAX_CARD_ENTRIES, type PreparedBooking } from "./chatActions";
 import type { AssistantAction } from "./types";
 
 const book = (...ids: string[]): AssistantAction => ({
@@ -20,6 +20,10 @@ const pending: AssistantAction = { kind: "open_pending", label: "Pending" };
 describe("addAction", () => {
   it("keeps every entry the model prepared in several calls", () => {
     expect(addAction(book("a"), book("b", "c")).action).toEqual(book("a", "b", "c"));
+  });
+  it("does not grow beyond what one press can book", () => {
+    const full = book(...Array.from({ length: MAX_CARD_ENTRIES }, (_, i) => String(i)));
+    expect(addAction(full, book("x"))).toEqual({ action: full, added: false });
   });
   it("never drops a card that waits for the user", () => {
     expect(addAction(book("a"), pending)).toEqual({ action: book("a"), added: false });

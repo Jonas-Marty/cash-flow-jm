@@ -30,6 +30,9 @@ export interface PreparedLink {
   amount: number;
 }
 
+/** As many as bookChatEntries takes in one press. */
+export const MAX_CARD_ENTRIES = 200;
+
 const waitsForUser = (a: AssistantAction) => a.kind === "book_entries" || a.kind === "link_booked";
 
 /**
@@ -43,6 +46,9 @@ export function addAction(
 ): { action: AssistantAction; added: boolean } {
   if (!shown || !waitsForUser(shown)) return { action: next, added: true };
   if (shown.kind === "book_entries" && next.kind === "book_entries") {
+    if (shown.entries.length + next.entries.length > MAX_CARD_ENTRIES) {
+      return { action: shown, added: false };
+    }
     return { action: { ...shown, entries: [...shown.entries, ...next.entries] }, added: true };
   }
   if (
