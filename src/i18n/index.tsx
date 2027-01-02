@@ -1417,7 +1417,7 @@ const de: Dict = {
   "nextcloud.redirect_uri_hint": "Weiterleitungs-URI in Nextcloud: {uri}",
   "apitokens.title": "API-Tokens",
   "apitokens.intro":
-    "Erzeuge Tokens, damit ein externer Dienst per API Anhänge zu Buchungen hinzufügen kann.",
+    "Mit einem Token greift ein Programm oder ein KI-Agent in deinem Namen auf Cash-Flow zu. Lege für jedes ein eigenes an.",
   "apitokens.name": "Name",
   "apitokens.create": "Erzeugen",
   "apitokens.shown_once": "Token nur dieses eine Mal sichtbar – jetzt kopieren!",
@@ -1426,8 +1426,28 @@ const de: Dict = {
   "apitokens.revoke": "Widerrufen",
   "apitokens.revoked": "widerrufen",
   "apitokens.confirm_delete": "Token endgültig löschen?",
-  "apitokens.endpoint_hint":
-    "POST /api/public/attachments mit Header 'Authorization: Bearer <token>' und JSON {transaction_id, link_url, display_name, source?}.",
+  "apitokens.endpoint_hint": "Adresse für KI-Agenten (MCP): {url}",
+  "apitokens.access": "Darf",
+  "apitokens.access.read": "Lesen",
+  "apitokens.access.propose": "Lesen und vorschlagen",
+  "apitokens.access.book": "Lesen und buchen",
+  "apitokens.access.full": "Alles",
+  "apitokens.access_hint.read":
+    "Sieht alle deine Konten, Budgets und Buchungen, ändert aber nichts.",
+  "apitokens.access_hint.propose":
+    "Kann auch Buchungen vorschlagen. Sie warten unter Offen, bis du sie bestätigst.",
+  "apitokens.access_hint.book":
+    "Kann auch direkt buchen, ohne dass du in der App bestätigst. Ändern und löschen kann es nicht.",
+  "apitokens.access_hint.full":
+    "Alles, was die API kann, auch löschen, Anhänge und Auszüge. Nur für Programme, die das brauchen.",
+  "apitokens.lifetime": "Gültig",
+  "apitokens.days": "{n} Tage",
+  "apitokens.never": "Unbegrenzt",
+  "apitokens.expires": "gültig bis {date}",
+  "apitokens.expired": "abgelaufen",
+  "apitokens.last_used": "zuletzt benutzt {date}",
+  "apitokens.never_used": "noch nie benutzt",
+  "apitokens.help": "Anleitung",
 
   // Webhooks
   "webhooks.title": "Webhooks",
@@ -3744,7 +3764,7 @@ const en: Dict = {
   "nextcloud.redirect_uri_hint": "Redirect URI in Nextcloud: {uri}",
   "apitokens.title": "API tokens",
   "apitokens.intro":
-    "Create tokens so an external service can add attachments to transactions via the API.",
+    "With a token, a program or an AI agent can use Cash-Flow on your behalf. Create a separate one for each.",
   "apitokens.name": "Name",
   "apitokens.create": "Create",
   "apitokens.shown_once": "Shown only once – copy it now!",
@@ -3753,8 +3773,28 @@ const en: Dict = {
   "apitokens.revoke": "Revoke",
   "apitokens.revoked": "revoked",
   "apitokens.confirm_delete": "Permanently delete token?",
-  "apitokens.endpoint_hint":
-    "POST /api/public/attachments with header 'Authorization: Bearer <token>' and JSON {transaction_id, link_url, display_name, source?}.",
+  "apitokens.endpoint_hint": "Address for AI agents (MCP): {url}",
+  "apitokens.access": "May",
+  "apitokens.access.read": "Read",
+  "apitokens.access.propose": "Read and propose",
+  "apitokens.access.book": "Read and book",
+  "apitokens.access.full": "Everything",
+  "apitokens.access_hint.read":
+    "Sees all your accounts, budgets and transactions, but changes nothing.",
+  "apitokens.access_hint.propose":
+    "Can also propose transactions. They wait under Pending until you confirm them.",
+  "apitokens.access_hint.book":
+    "Can also book directly, without you confirming in the app. It cannot change or delete.",
+  "apitokens.access_hint.full":
+    "Everything the API can do, including deleting, attachments and statements. Only for programs that need it.",
+  "apitokens.lifetime": "Valid for",
+  "apitokens.days": "{n} days",
+  "apitokens.never": "No end date",
+  "apitokens.expires": "valid until {date}",
+  "apitokens.expired": "expired",
+  "apitokens.last_used": "last used {date}",
+  "apitokens.never_used": "never used",
+  "apitokens.help": "Instructions",
 
   // Webhooks
   "webhooks.title": "Webhooks",

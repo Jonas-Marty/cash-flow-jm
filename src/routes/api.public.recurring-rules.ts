@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { hashToken } from "@/utils/api-tokens.server";
+import { authorizeApi } from "@/utils/api-auth.server";
 import { log } from "@/lib/logger";
 
 const corsHeaders = {
@@ -16,25 +16,6 @@ function json(body: unknown, status = 200) {
   });
 }
 
-async function authenticate(request: Request): Promise<{ userId: string } | null> {
-  const auth = request.headers.get("authorization");
-  if (!auth || !auth.startsWith("Bearer ")) return null;
-  const raw = auth.slice("Bearer ".length).trim();
-  if (!raw) return null;
-  const token_hash = hashToken(raw);
-  const { data, error } = await supabaseAdmin
-    .from("api_tokens")
-    .select("id, user_id, revoked_at")
-    .eq("token_hash", token_hash)
-    .maybeSingle();
-  if (error || !data || data.revoked_at) return null;
-  void supabaseAdmin
-    .from("api_tokens")
-    .update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id);
-  return { userId: data.user_id };
-}
-
 /**
  * Recurring rules, for a client that wants to point something at one — the
  * phone's rule editor picks the rule a bill notification fills in. Only
@@ -46,8 +27,8 @@ export const Route = createFileRoute("/api/public/recurring-rules")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: corsHeaders }),
       GET: async ({ request }) => {
-        const auth = await authenticate(request);
-        if (!auth) return json({ error: "Unauthorized" }, 401);
+        const auth = await authorizeApi(request, "read");
+        if (auth instanceof Response) return auth;
 
         const url = new URL(request.url);
         const includeArchived = url.searchParams.get("include_archived") === "true";

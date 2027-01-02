@@ -25,15 +25,24 @@ Send it along as a bearer token:
 Authorization: Bearer cfjm_your-token
 ```
 
-## One token can do everything [#no-scopes]
+## What a token may do [#no-scopes]
 
-There are **no scopes**. A valid token may do everything the API can do, on all the data in your account: create transactions, read and delete pending transactions, list accounts and categories. You cannot issue a token that may only write or may only see one account.
+You choose this when you create a token, along with how long it is valid. Each level includes the ones above it:
 
-In practice that means: only hand a token to something you would trust with your whole account, and create a separate one per client — then you can revoke one without affecting the others. Revoking takes effect immediately, on the next call.
+| Level | May |
+| --- | --- |
+| **Read** | look up everything in your account |
+| **Read and propose** | also submit pending transactions, and amounts for recurring bills |
+| **Read and book** | also book transactions directly |
+| **Everything** | also delete pending transactions, attach files, and record and import statements |
 
-## There is no rate limit [#no-rate-limiting]
+A call the level does not cover gets status **403**. Tokens from before there were levels can do everything and have no end date.
 
-The API throttles nothing. A script in an endless loop slows down your own instance, and nothing stops it. Build the pauses into your client.
+A token always sees your whole account; you cannot limit it to one bank account. Create a separate one per client, so you can revoke one without affecting the others. Revoking takes effect on the next call.
+
+## 300 calls per minute [#no-rate-limiting]
+
+Each token may make 300 calls per minute. After that the API answers with status **429**, and `Retry-After` says how many seconds to wait.
 
 ## Sending twice is safe [#idempotency]
 
@@ -60,9 +69,49 @@ Deletion works through the same combination. A line that has already been **conf
 
 `POST /api/public/account-matches` tells which accounts the numbers on a statement fit. With `account_numbers` on the import, the app remembers the numbers for the chosen account.
 
-## Nothing is booked without asking [#nothing-is-booked]
+## What gets booked [#nothing-is-booked]
 
-Anything coming in through the API lands under **Pending** and waits. Category, description and note can be suggested — from your own history or by the AI assistant — but nothing is booked until you confirm. See [Pending transactions](/screens#pending-pending).
+A transaction sent to `/api/public/pending-transactions` lands under **Pending** and waits. Category, description and note can be suggested, from your own history or by the AI assistant, but nothing is booked until you confirm. See [Pending transactions](/screens#pending-pending).
+
+`POST /api/public/transactions` is different: it **books at once**. It needs a token that may book.
+
+## Connecting your own AI agent [#agents]
+
+An agent such as Claude Code or OpenCode can use Cash-Flow through MCP, a common standard for this. The address is `https://cash-flow.wi-wo.ch/mcp`, and it signs in with a token as above. The agent can look up accounts, budgets, transactions, totals, IOUs, recurring rules, pending entries and imported statements. Depending on the token it can also propose or book transactions. It can never change or delete anything.
+
+An example: "Check my latest Visa statement for missing transactions and propose them." The agent compares the lines with your transactions and fills in description, category and tags, or suggests an existing transaction as the match. You see this under [Statements](/statements) and book or confirm it there. The statement has to be imported first.
+
+Claude Code:
+
+```
+claude mcp add --transport http cash-flow https://cash-flow.wi-wo.ch/mcp \
+  --header "Authorization: Bearer cfjm_your-token"
+```
+
+OpenCode, in `opencode.json`, with the token in the environment variable `CASH_FLOW_TOKEN`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "cash-flow": {
+        "type": "remote",
+        "url": "https://cash-flow.wi-wo.ch/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:CASH_FLOW_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
+Agents that need a sign-in page instead of a token, such as the Claude app and ChatGPT, cannot connect yet.
+
+Before you connect one:
+
+- **What the agent reads goes to the provider of its model.** Choose one you trust with your finances.
+- **Start with *Read*.** Text in a transaction can come from a shop or a bank and could try to mislead an agent, above all one that can also browse or send mail.
+- **With *Read and book*, the app does not ask you again.** An entry with the same date, amount and account as an existing one is refused until the agent says it is a different one.
 
 ## Three endpoints belong to operations [#operator-endpoints]
 

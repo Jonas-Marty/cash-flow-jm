@@ -24,15 +24,24 @@ Mitschicken als Bearer-Token:
 Authorization: Bearer cfjm_dein-token
 ```
 
-## Ein Token kann alles [#no-scopes]
+## Was ein Token darf [#no-scopes]
 
-Es gibt **keine Scopes**. Ein gültiges Token darf alles, was die API kann, auf allen Daten deines Accounts: Buchungen anlegen, offene Buchungen lesen und löschen, Konten und Kategorien auflisten. Du kannst kein Token ausstellen, das nur schreiben oder nur ein Konto sehen darf.
+Das wählst du beim Erstellen, zusammen mit der Gültigkeitsdauer. Jede Stufe enthält die darüber:
 
-Praktisch heisst das: gib ein Token nur an etwas weiter, dem du deinen ganzen Account anvertraust, und leg pro Client ein eigenes an — dann kannst du eines zurückziehen, ohne die anderen zu treffen. Zurückziehen geht sofort und wirkt beim nächsten Aufruf.
+| Stufe | Darf |
+| --- | --- |
+| **Lesen** | alles in deinem Account nachschauen |
+| **Lesen und vorschlagen** | auch offene Buchungen einliefern und Beträge für wiederkehrende Rechnungen |
+| **Lesen und buchen** | auch direkt buchen |
+| **Alles** | auch offene Buchungen löschen, Dateien anhängen, Auszüge erfassen und importieren |
 
-## Es gibt kein Rate Limit [#no-rate-limiting]
+Einen Aufruf, den die Stufe nicht abdeckt, lehnt die API mit Status **403** ab. Tokens aus der Zeit vor den Stufen dürfen alles und laufen nicht ab.
 
-Die API drosselt nichts. Ein Skript in einer Endlosschleife bremst deine eigene Instanz, und niemand hält es auf. Bau die Pausen in deinen Client ein.
+Ein Token sieht immer deinen ganzen Account, auf ein einzelnes Konto lässt es sich nicht beschränken. Leg pro Client ein eigenes an, dann kannst du eines widerrufen, ohne die anderen zu treffen. Widerrufen wirkt beim nächsten Aufruf.
+
+## 300 Aufrufe pro Minute [#no-rate-limiting]
+
+Jedes Token darf 300 Aufrufe pro Minute machen. Danach antwortet die API mit Status **429**, und `Retry-After` sagt, wie viele Sekunden du warten sollst.
 
 ## Zweimal schicken ist sicher [#idempotency]
 
@@ -59,9 +68,49 @@ Löschen geht über dieselbe Kombination. Eine bereits **bestätigte** Zeile lä
 
 `POST /api/public/account-matches` sagt, zu welchen Konten die Nummern auf einem Auszug passen. Mit `account_numbers` beim Import merkt sich die App die Nummern für das gewählte Konto.
 
-## Nichts wird ungefragt gebucht [#nothing-is-booked]
+## Was gebucht wird [#nothing-is-booked]
 
-Was über die API kommt, landet unter **Offen** und wartet. Kategorie, Beschreibung und Notiz können vorgeschlagen werden — von deiner eigenen Historie oder vom KI-Assistenten —, aber gebucht wird erst, wenn du bestätigst. Siehe [Offene Buchungen](/screens#pending-pending).
+Eine Buchung an `/api/public/pending-transactions` landet unter **Offen** und wartet. Kategorie, Beschreibung und Notiz können vorgeschlagen werden, von deiner eigenen Historie oder vom KI-Assistenten, aber gebucht wird erst, wenn du bestätigst. Siehe [Offene Buchungen](/screens#pending-pending).
+
+Anders `POST /api/public/transactions`: Das **bucht sofort**. Es braucht ein Token, das buchen darf.
+
+## Den eigenen KI-Agenten verbinden [#agents]
+
+Ein Agent wie Claude Code oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Ändern oder löschen kann er nie etwas.
+
+Ein Beispiel: „Prüf meinen letzten Visa-Auszug auf fehlende Buchungen und schlag sie vor.“ Der Agent vergleicht die Zeilen mit deinen Buchungen und füllt Beschreibung, Kategorie und Tags aus oder schlägt eine vorhandene Buchung als Treffer vor. Du siehst das unter [Auszüge](/statements) und buchst oder bestätigst es dort. Den Auszug musst du vorher importiert haben.
+
+Claude Code:
+
+```
+claude mcp add --transport http cash-flow https://cash-flow.wi-wo.ch/mcp \
+  --header "Authorization: Bearer cfjm_dein-token"
+```
+
+OpenCode, in `opencode.json`, mit dem Token in der Umgebungsvariable `CASH_FLOW_TOKEN`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "cash-flow": {
+        "type": "remote",
+        "url": "https://cash-flow.wi-wo.ch/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:CASH_FLOW_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
+Agenten, die statt eines Tokens eine Anmeldeseite brauchen, etwa die Claude-App und ChatGPT, lassen sich noch nicht verbinden.
+
+Bevor du einen verbindest:
+
+- **Was der Agent liest, geht an den Anbieter seines Modells.** Wähle einen, dem du deine Finanzen anvertraust.
+- **Fang mit *Lesen* an.** Text in einer Buchung kann von einem Geschäft oder einer Bank stammen und versuchen, einen Agenten in die Irre zu führen, vor allem einen, der auch surfen oder Mails schicken kann.
+- **Mit *Lesen und buchen* fragt die App nicht noch einmal nach.** Ein Eintrag mit gleichem Datum, Betrag und Konto wie ein bestehender wird abgelehnt, bis der Agent sagt, dass es ein anderer ist.
 
 ## Drei Endpunkte gehören dem Betrieb [#operator-endpoints]
 

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { hashToken } from "@/utils/api-tokens.server";
+import { authorizeApi } from "@/utils/api-auth.server";
 import { log } from "@/lib/logger";
 import {
   pendingTransactionInputSchema,
@@ -25,25 +25,6 @@ function json(body: unknown, status = 200) {
     status,
     headers: { "Content-Type": "application/json", ...corsHeaders },
   });
-}
-
-async function authenticate(request: Request): Promise<{ userId: string } | null> {
-  const auth = request.headers.get("authorization");
-  if (!auth || !auth.startsWith("Bearer ")) return null;
-  const raw = auth.slice("Bearer ".length).trim();
-  if (!raw) return null;
-  const token_hash = hashToken(raw);
-  const { data, error } = await supabaseAdmin
-    .from("api_tokens")
-    .select("id, user_id, revoked_at")
-    .eq("token_hash", token_hash)
-    .maybeSingle();
-  if (error || !data || data.revoked_at) return null;
-  void supabaseAdmin
-    .from("api_tokens")
-    .update({ last_used_at: new Date().toISOString() })
-    .eq("id", data.id);
-  return { userId: data.user_id };
 }
 
 /**
@@ -190,8 +171,8 @@ export const Route = createFileRoute("/api/public/pending-transactions")({
     handlers: {
       OPTIONS: async () => new Response(null, { status: 204, headers: corsHeaders }),
       GET: async ({ request }) => {
-        const auth = await authenticate(request);
-        if (!auth) return json({ error: "Unauthorized" }, 401);
+        const auth = await authorizeApi(request, "read");
+        if (auth instanceof Response) return auth;
         const url = new URL(request.url);
         const status = url.searchParams.get("status");
         let q = supabaseAdmin
@@ -227,8 +208,8 @@ export const Route = createFileRoute("/api/public/pending-transactions")({
         return json({ pending_transactions: data ?? [] });
       },
       POST: async ({ request }) => {
-        const auth = await authenticate(request);
-        if (!auth) return json({ error: "Unauthorized" }, 401);
+        const auth = await authorizeApi(request, "propose");
+        if (auth instanceof Response) return auth;
 
         let body: unknown;
         try {
@@ -353,8 +334,8 @@ export const Route = createFileRoute("/api/public/pending-transactions")({
         return json({ pending_transaction: ins }, 201);
       },
       DELETE: async ({ request }) => {
-        const auth = await authenticate(request);
-        if (!auth) return json({ error: "Unauthorized" }, 401);
+        const auth = await authorizeApi(request, "full");
+        if (auth instanceof Response) return auth;
         const url = new URL(request.url);
         const id = url.searchParams.get("id");
         const externalSource = url.searchParams.get("external_source");

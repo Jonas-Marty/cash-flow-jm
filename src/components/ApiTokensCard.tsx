@@ -6,8 +6,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Trash2, Copy } from "lucide-react";
 import { useI18n } from "@/i18n";
+import { format } from "date-fns";
+import { useDateFormat } from "@/lib/dateFormat";
+import { helpUrl } from "@/lib/helpUrl";
+import { isExpired, TOKEN_ACCESS, TOKEN_LIFETIMES, type TokenAccess } from "@/lib/tokenAccess";
 import {
   listApiTokens,
   createApiToken,
@@ -16,7 +27,9 @@ import {
 } from "@/utils/api-tokens.functions";
 
 export function ApiTokensCard() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const dateFormat = useDateFormat();
+  const fmt = (iso: string) => format(new Date(iso), dateFormat);
   const qc = useQueryClient();
   const list = useServerFn(listApiTokens);
   const create = useServerFn(createApiToken);
@@ -25,12 +38,14 @@ export function ApiTokensCard() {
 
   const q = useQuery({ queryKey: ["api_tokens"], queryFn: () => list() });
   const [name, setName] = React.useState("");
+  const [access, setAccess] = React.useState<TokenAccess>("read");
+  const [lifetime, setLifetime] = React.useState<number | null>(90);
   const [newToken, setNewToken] = React.useState<string | null>(null);
 
   const onCreate = async () => {
     if (!name.trim()) return;
     try {
-      const r = await create({ data: { name: name.trim() } });
+      const r = await create({ data: { name: name.trim(), access, expires_in_days: lifetime } });
       setNewToken(r.raw_token);
       setName("");
       qc.invalidateQueries({ queryKey: ["api_tokens"] });
@@ -46,19 +61,60 @@ export function ApiTokensCard() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">{t("apitokens.intro")}</p>
-        <div className="flex gap-2">
-          <div className="flex-1">
-            <Label className="text-xs">{t("apitokens.name")}</Label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="token-name" className="text-xs">
+              {t("apitokens.name")}
+            </Label>
             <Input
+              id="token-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="nextcloud-bridge"
+              placeholder="OpenCode"
             />
           </div>
-          <Button size="sm" className="self-end" onClick={onCreate}>
-            {t("apitokens.create")}
-          </Button>
+          <div>
+            <Label htmlFor="token-access" className="text-xs">
+              {t("apitokens.access")}
+            </Label>
+            <Select value={access} onValueChange={(v) => setAccess(v as TokenAccess)}>
+              <SelectTrigger id="token-access">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TOKEN_ACCESS.map((a) => (
+                  <SelectItem key={a} value={a}>
+                    {t(`apitokens.access.${a}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="token-lifetime" className="text-xs">
+              {t("apitokens.lifetime")}
+            </Label>
+            <Select
+              value={String(lifetime)}
+              onValueChange={(v) => setLifetime(v === "null" ? null : Number(v))}
+            >
+              <SelectTrigger id="token-lifetime">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TOKEN_LIFETIMES.map((d) => (
+                  <SelectItem key={String(d)} value={String(d)}>
+                    {d == null ? t("apitokens.never") : t("apitokens.days", { n: d })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
+        <p className="text-xs text-muted-foreground">{t(`apitokens.access_hint.${access}`)}</p>
+        <Button size="sm" onClick={onCreate} disabled={!name.trim()}>
+          {t("apitokens.create")}
+        </Button>
         {newToken && (
           <div className="rounded-md border border-yellow-500/40 bg-yellow-500/5 p-3">
             <p className="text-xs font-medium">{t("apitokens.shown_once")}</p>
@@ -88,7 +144,25 @@ export function ApiTokensCard() {
           )}
           {(q.data?.tokens ?? []).map((tok) => (
             <li key={tok.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-              <span className="flex-1 truncate">{tok.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{tok.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {[
+                    t(`apitokens.access.${tok.access as TokenAccess}`),
+                    tok.expires_at && t("apitokens.expires", { date: fmt(tok.expires_at) }),
+                    tok.last_used_at
+                      ? t("apitokens.last_used", { date: fmt(tok.last_used_at) })
+                      : t("apitokens.never_used"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              {!tok.revoked_at && isExpired(tok.expires_at) && (
+                <span className="text-[10px] uppercase text-destructive">
+                  {t("apitokens.expired")}
+                </span>
+              )}
               {tok.revoked_at && (
                 <span className="text-[10px] uppercase text-destructive">
                   {t("apitokens.revoked")}
@@ -127,7 +201,17 @@ export function ApiTokensCard() {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground">{t("apitokens.endpoint_hint")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("apitokens.endpoint_hint", { url: `${window.location.origin}/mcp` })}{" "}
+          <a
+            className="underline"
+            href={helpUrl(lang, "api", "agents")}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("apitokens.help")}
+          </a>
+        </p>
       </CardContent>
     </Card>
   );
