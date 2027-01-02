@@ -6,7 +6,6 @@ import {
   pickIssue,
   rankRefundCandidates,
   refundLinksPayload,
-  refundPreviewOps,
   type RefundDecision,
   type RefundPicks,
 } from "./refundPlan";
@@ -225,50 +224,5 @@ describe("rankRefundCandidates", () => {
       "old",
       "far",
     ]);
-  });
-});
-
-describe("refundPreviewOps", () => {
-  const e = {
-    id: "e",
-    amount: 120,
-    category_id: "rest",
-    occurred_on: "2026-11-08",
-    source_account_id: "acc",
-  };
-  const ex = new Map([["e", e]]);
-  const open = new Map([["e", 120]]);
-  it("removing the category", () => {
-    expect(refundPreviewOps({ e: { amount: 120, decision: dec() } }, ex, open)).toEqual([
-      { op: "update", id: "e", row: { category_id: null } },
-    ]);
-  });
-  it("splitting off your share", () => {
-    expect(
-      refundPreviewOps(
-        {
-          e: { amount: 60, decision: dec({ rest: "mine", how: "split", mineCategoryId: "rest" }) },
-        },
-        ex,
-        open,
-      ),
-    ).toEqual([
-      { op: "update", id: "e", row: { amount: 60, category_id: null } },
-      {
-        op: "insert",
-        row: {
-          type: "expense",
-          amount: 60,
-          occurred_on: "2026-11-08",
-          source_account_id: "acc",
-          category_id: "rest",
-        },
-      },
-    ]);
-  });
-  it("booking the income changes nothing on the expense", () => {
-    expect(
-      refundPreviewOps({ e: { amount: 120, decision: dec({ budget: "credit" }) } }, ex, open),
-    ).toEqual([]);
   });
 });

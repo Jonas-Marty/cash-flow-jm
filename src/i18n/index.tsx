@@ -571,6 +571,14 @@ const de: Dict = {
   "add.reimb.toggle.hint":
     "Markiert die Buchung als offene Auslage. Sie erscheint im Dashboard unter „Offene Rückerstattungen“, bis sie als beglichen markiert oder mit einer Rückzahlung verknüpft wird – die Buchung selbst bleibt natürlich erhalten.",
   "add.reimb.counterparty": "Von wem (z.B. Arbeitgeber, Anna)",
+  // The same switch on an income
+  "add.owe.section": "Geliehen / muss ich zurückgeben",
+  "add.owe.toggle": "Ich gebe dieses Geld zurück",
+  "add.owe.toggle.hint":
+    "Geld, das du nicht behältst. Es steht unter „Du schuldest“, bis du es zurückgibst.",
+  "add.owe.counterparty": "An wen (z.B. Arbeitgeber, Anna)",
+  "add.preview.owe": "Zurückzugeben",
+  "add.preview.owe_to": "Zurück an {name}",
   "add.reimb.reason": "Grund (optional)",
   "add.reimb.category_clear_warning":
     "Auslagen werden meist ohne Kategorie gebucht, damit sie nicht in deinem Budget erscheinen.",
@@ -2945,6 +2953,14 @@ const en: Dict = {
   "add.reimb.toggle.hint":
     'Marks the transaction as an open expense. It shows up in the dashboard\'s "Open reimbursements" list until you mark it settled or link a refund to it — the transaction itself always stays in your history.',
   "add.reimb.counterparty": "From whom (e.g. Employer, Anna)",
+  // The same switch on an income
+  "add.owe.section": "Lent to me / to pay back",
+  "add.owe.toggle": "I'll pay this money back",
+  "add.owe.toggle.hint":
+    'Money that isn\'t yours to keep. It shows as "You owe" until you pay it back.',
+  "add.owe.counterparty": "To whom (e.g. Employer, Anna)",
+  "add.preview.owe": "To pay back",
+  "add.preview.owe_to": "To pay back · {name}",
   "add.reimb.reason": "Reason (optional)",
   "add.reimb.category_clear_warning":
     "Reimbursables are usually booked without a category so they don't show up in your budget.",

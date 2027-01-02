@@ -1438,11 +1438,17 @@ export async function fetchCategoryLedgerMonth(month: string): Promise<Map<strin
   return out;
 }
 
-/** One operation of a change the form would save, for preview_transaction_change. */
+/** One operation of a change the form would save, for preview_transaction_impact. */
 export type PreviewOp =
-  | { op: "insert"; row: Record<string, unknown> }
-  | { op: "update"; id: string; row: Record<string, unknown> }
+  | ({ op: "insert"; row: Record<string, unknown> } & PreviewLinks)
+  | ({ op: "update"; id: string; row: Record<string, unknown> } & PreviewLinks)
   | { op: "delete"; id: string };
+
+/** What the row repays, as applyRefundLinks() gets it on save. Left out: unchanged. */
+export interface PreviewLinks {
+  links?: Array<Record<string, unknown>>;
+  counterparty?: string | null;
+}
 
 /** One figure the change moves, as the database computes it, in three states. */
 export interface PreviewImpactRow {
