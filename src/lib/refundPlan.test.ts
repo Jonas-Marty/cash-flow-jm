@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultDecision,
+  followIncomeAmount,
   planIncomeParts,
   pickIssue,
   rankRefundCandidates,
@@ -29,6 +30,31 @@ describe("defaultDecision", () => {
   });
   it("asks nothing about the budget for an expense without category", () => {
     expect(defaultDecision({ category_id: null }).budget).toBe("none");
+  });
+});
+
+describe("followIncomeAmount", () => {
+  const decision = defaultDecision({ category_id: "food" });
+  const open = new Map([
+    ["a", 100],
+    ["b", 40],
+  ]);
+
+  it("takes the income's amount, up to what is open", () => {
+    const picks = { a: { amount: 100, decision } };
+    expect(followIncomeAmount(picks, 5, open)).toEqual({ a: { amount: 5, decision } });
+    expect(followIncomeAmount({ a: { amount: 5, decision } }, 120, open).a.amount).toBe(100);
+  });
+
+  it("leaves the picks alone when there is nothing to follow", () => {
+    const same = (picks: RefundPicks, amount: number) =>
+      expect(followIncomeAmount(picks, amount, open)).toBe(picks);
+    same({ a: { amount: 5, decision } }, 5);
+    same({ a: { amount: 100, decision } }, 0);
+    same({ a: { amount: 30, decision, manual: true } }, 5);
+    same({ a: { amount: 100 } }, 5);
+    same({ a: { amount: 100, decision }, b: { amount: 40, decision } }, 5);
+    same({ unknown: { amount: 100, decision } }, 5);
   });
 });
 

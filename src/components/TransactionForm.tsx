@@ -56,6 +56,7 @@ import { applyRefundLinks, fetchRefundCandidates } from "@/lib/finance";
 import { RefundCard } from "@/components/RefundCard";
 import {
   defaultDecision,
+  followIncomeAmount,
   pickIssue,
   planIncomeParts,
   refundLinksPayload,
@@ -1102,6 +1103,20 @@ export function TransactionForm({
     setRefundTouched(true);
     setSlices((cur) => cur.map((x) => (x.id === sliceId ? { ...x, refunds: next } : x)));
   };
+
+  // The repaid amount follows the income's, so a smaller repayment is typed once.
+  // One line per pass: two lines can share an expense, and what one takes
+  // changes what is open for the other.
+  React.useEffect(() => {
+    for (const line of refundLines) {
+      const next = followIncomeAmount(line.picks, line.amount, refundOpenFor(line.key));
+      if (next === line.picks) continue;
+      if (splitMode)
+        setSlices((cur) => cur.map((x) => (x.id === line.key ? { ...x, refunds: next } : x)));
+      else setRefundPicks(next);
+      return;
+    }
+  }, [refundLines, refundOpenFor, splitMode]);
 
   // The value a foreign booking gets, shown before saving. Editing keeps the
   // rate the booking has unless its account, type or (for a day rate) date changes.
