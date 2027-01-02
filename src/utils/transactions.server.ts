@@ -158,6 +158,7 @@ export async function bookTransaction(
     is_reimbursable?: boolean;
     reimbursable_counterparty?: string | null;
     id?: string;
+    recurring_rule_id?: string;
   },
 ) {
   // Verify referenced accounts/category belong to this user — RLS would

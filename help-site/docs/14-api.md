@@ -32,8 +32,8 @@ Das wählst du beim Erstellen, zusammen mit der Gültigkeitsdauer, und kannst es
 | --- | --- |
 | **Lesen** | alles in deinem Account nachschauen |
 | **Lesen und vorschlagen** | auch offene Buchungen einliefern und Beträge für wiederkehrende Rechnungen; ein Agent kann offene Buchungen auch ändern und ablehnen |
-| **Lesen und buchen** | auch direkt buchen; über einen Agenten auch Offenes bestätigen, Rückzahlungen verknüpfen und wiederkehrende Regeln anlegen |
-| **Alles** | über einen Agenten auch Gebuchtes, Regeln und Budgets ändern und löschen; über die API auch offene Buchungen löschen, Dateien anhängen, Auszüge erfassen und importieren |
+| **Lesen und buchen** | auch direkt buchen; über einen Agenten auch Offenes, fällige Zahlungen und Auszugszeilen buchen, Rückzahlungen verknüpfen und wiederkehrende Regeln anlegen |
+| **Alles** | über einen Agenten auch Gebuchtes, Regeln, Budgets, Konten, Kategorien und Scopes ändern und löschen; über die API auch offene Buchungen löschen, Dateien anhängen, Auszüge erfassen und importieren |
 
 Einen Aufruf, den die Stufe nicht abdeckt, lehnt die API mit Status **403** ab. Tokens aus der Zeit vor den Stufen dürfen alles und laufen nicht ab.
 
@@ -76,7 +76,7 @@ Anders `POST /api/public/transactions`: Das **bucht sofort**. Es braucht ein Tok
 
 ## Den eigenen KI-Agenten verbinden [#agents]
 
-Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen und mit *Lesen und buchen* wiederkehrende Regeln anlegen. Mit *Alles* kann er auch Gebuchtes ändern, aufteilen und löschen, Verknüpfungen lösen, Regeln ändern oder beenden, Budgets setzen und Erspartes umbuchen.
+Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen und mit *Lesen und buchen* wiederkehrende Regeln anlegen. Mit *Alles* kann er auch Gebuchtes ändern, aufteilen und löschen, Verknüpfungen lösen, Regeln ändern oder beenden, Budgets setzen, Erspartes umbuchen, IOUs abschreiben, importierte Auszüge löschen und Konten, Kategorien, Gruppen und Scopes anlegen, ändern, archivieren oder löschen. Tokens, KI-Verbindungen, Webhooks und die Anmeldung kann er nie ändern.
 
 Ein Beispiel: „Prüf meinen letzten Visa-Auszug auf fehlende Buchungen und schlag sie vor.“ Der Agent vergleicht die Zeilen mit deinen Buchungen und füllt Beschreibung, Kategorie und Tags aus oder schlägt eine vorhandene Buchung als Treffer vor. Du siehst das unter [Auszüge](/statements) und buchst oder bestätigst es dort. Den Auszug musst du vorher importiert haben.
 

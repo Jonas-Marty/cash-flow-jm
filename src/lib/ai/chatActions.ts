@@ -50,7 +50,8 @@ export type ChangeWarning =
   | "unlinks_repayments"
   | "on_statement"
   | "due_again"
-  | "whole_split";
+  | "whole_split"
+  | "loses_category";
 
 /** What a tool call would change, for the user to check. */
 export interface Change {

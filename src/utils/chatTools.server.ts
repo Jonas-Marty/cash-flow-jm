@@ -41,6 +41,8 @@ const SHARED: Record<string, (args: Args) => AssistantAction | undefined> = {
   list_pending: () => undefined,
   list_statements: () => undefined,
   get_statement: () => undefined,
+  list_due_payments: () => undefined,
+  list_collections: () => undefined,
   propose_transaction: () => OPEN_PENDING,
   suggest_statement_entries: (a) => ({
     kind: "open_statement",
