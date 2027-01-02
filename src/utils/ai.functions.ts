@@ -1,3 +1,4 @@
+import { MAX_CARD_ENTRIES } from "@/lib/ai/chatActions";
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -437,6 +438,45 @@ export const chat = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { handleChat } = await import("./chat.server");
     return handleChat(context.supabase, context.userId, data);
+  });
+
+/** Books the entries on a card of the chat, once the user presses its button. */
+export const bookChatEntries = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        entries: z
+          .array(
+            z.object({
+              id: z.string().uuid(),
+              args: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+            }),
+          )
+          .min(1)
+          .max(MAX_CARD_ENTRIES),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { bookFromChat } = await import("./chatTools.server");
+    return { results: await bookFromChat(context.userId, data.entries) };
+  });
+
+/** Links booked incomes to the expense they repay, once the user presses the button. */
+export const linkChatRepayments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        expense_id: z.string().uuid(),
+        income_ids: z.array(z.string().uuid()).min(1).max(100),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { linkFromChat } = await import("./chatTools.server");
+    return { results: await linkFromChat(context.userId, data.expense_id, data.income_ids) };
   });
 
 /** Short-lived link to open an attached file from the chat. */

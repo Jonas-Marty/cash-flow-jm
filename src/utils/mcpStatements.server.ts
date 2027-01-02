@@ -121,6 +121,7 @@ export interface LineSuggestion {
   category_id?: string;
   tags?: string[];
   transaction_id?: string;
+  repays?: string;
 }
 
 /**
@@ -154,10 +155,20 @@ export async function suggestForLines(
       reject("One of the two is money in and the other money out");
       continue;
     }
+    if (s.repays && line.amount <= 0) {
+      reject("Only money in can repay an expense");
+      continue;
+    }
     const patch = {
       ...(s.description !== undefined && { suggested_description: s.description }),
       ...(s.category_id !== undefined && { suggested_category_id: s.category_id }),
       ...(s.tags !== undefined && { suggested_tags: s.tags }),
+      // Offered with a "Link" button, like what the app finds itself.
+      ...(s.repays && {
+        suggested_repays_id: s.repays,
+        suggested_repays_reason: null,
+        repays_checked_at: new Date().toISOString(),
+      }),
       // A probable match is one the user still has to confirm.
       ...(s.transaction_id && {
         match_status: "probable",

@@ -1,5 +1,6 @@
 // Client-safe shared types for the AI assistant.
 
+import type { PreparedBooking, PreparedLink } from "@/lib/ai/chatActions";
 import type { Draft } from "@/lib/recurringDraft";
 
 export type ChatRole = "user" | "assistant" | "tool" | "system";
@@ -54,6 +55,16 @@ export type AssistantAction =
       kind: "open_statement";
       label: string;
       import_id: string;
+    }
+  | { kind: "open_pending"; label: string }
+  /** Booked when the user presses the button, never before. */
+  | { kind: "book_entries"; label: string; entries: PreparedBooking[] }
+  | {
+      kind: "link_booked";
+      label: string;
+      expense_id: string;
+      expense: string;
+      incomes: PreparedLink[];
     };
 
 /** A file attached to a chat message; the bytes stay in the ai-attachments bucket. */

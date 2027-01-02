@@ -2143,6 +2143,12 @@ const de: Dict = {
   "ai.attach.max": "Höchstens {n} Dateien pro Nachricht.",
   "ai.attach.staged_hint":
     "Wird mit der nächsten Nachricht gesendet – sag, was ich damit tun soll.",
+  "ai.action.open_pending": "Offene Buchungen ansehen",
+  "ai.card.book.title": "Noch nicht gebucht. Prüfe die Einträge:",
+  "ai.card.book": "Buchen ({n})",
+  "ai.card.booked": "Gebucht",
+  "ai.card.link.title": "Noch nicht verknüpft. Zahlt zurück: {what}",
+  "ai.card.link": "Verknüpfen ({n})",
   "ai.action.open_rule": "Im Regel-Editor öffnen",
   "ai.notice.tools_unsupported":
     "Dieses Modell kann keine Werkzeuge aufrufen; die Antwort beruht nur auf dem Kontext, ohne Aktionen.",
@@ -4532,6 +4538,12 @@ const en: Dict = {
     "The selected model can't call tools, so attachments are disabled. Pick a model with tool support (Settings → AI).",
   "ai.attach.max": "At most {n} files per message.",
   "ai.attach.staged_hint": "Sent with your next message — say what to do with it.",
+  "ai.action.open_pending": "Open Pending",
+  "ai.card.book.title": "Not booked yet. Check the entries:",
+  "ai.card.book": "Book ({n})",
+  "ai.card.booked": "Booked",
+  "ai.card.link.title": "Not linked yet. Repays: {what}",
+  "ai.card.link": "Link ({n})",
   "ai.action.open_rule": "Open in rule editor",
   "ai.notice.tools_unsupported":
     "This model can't call tools; the answer is based on the context only, without actions.",

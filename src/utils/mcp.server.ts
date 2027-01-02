@@ -1,7 +1,7 @@
 // Server-only: the tools an agent gets over MCP (/mcp).
 //
 // An agent has an API token, not a session, so these run on the admin client, which sees
-// every user. The assistant's own tools (ai.server.ts) rely on row-level security to keep
+// every user. The chat in the app shares most of them (chatTools.server.ts). Its other tools (ai.server.ts) rely on row-level security to keep
 // users apart and must not be run from here. Every query below names the user.
 
 import { createMcpHandler, fromJsonSchema, McpServer } from "@modelcontextprotocol/server";
@@ -34,9 +34,12 @@ import { enrichPending } from "./pending.enrich.server";
 import { bookTransaction, searchTransactions } from "./transactions.server";
 
 /** A message for the agent: it can correct its call and try again. */
-class ToolError extends Error {}
+export class ToolError extends Error {}
 
-type Args = Record<string, unknown>;
+export type Args = Record<string, unknown>;
+
+/** Who a tool runs for: an API token, or the chat in the app (no token). */
+export type ToolCaller = Omit<ApiCaller, "tokenId"> & { tokenId: string | null };
 
 interface McpTool {
   name: string;
@@ -45,7 +48,7 @@ interface McpTool {
   needs: TokenAccess;
   properties: Record<string, unknown>;
   required?: string[];
-  run: (args: Args, caller: ApiCaller) => Promise<unknown>;
+  run: (args: Args, caller: ToolCaller) => Promise<unknown>;
 }
 
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
@@ -104,7 +107,7 @@ const UUID = {
 };
 const DATE = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "YYYY-MM-DD" };
 
-const ENTRY_PROPERTIES = {
+export const ENTRY_PROPERTIES = {
   type: { type: "string", enum: ["expense", "income", "transfer"] },
   amount: { type: "number", exclusiveMinimum: 0, description: "In the account's currency." },
   date: DATE,
@@ -147,10 +150,10 @@ const ENTRY_PROPERTIES = {
     description: "Set only after the user confirmed that a matching entry is a different one.",
   },
 };
-const ENTRY_REQUIRED = ["type", "amount", "date", "account", "description"];
+export const ENTRY_REQUIRED = ["type", "amount", "date", "account", "description"];
 
 /** Checks an entry an agent wants to add and turns names into ids. */
-async function prepareEntry(a: Args, userId: string) {
+export async function prepareEntry(a: Args, userId: string) {
   const [accounts, categories] = await Promise.all([ownAccounts(userId), ownCategories(userId)]);
   const openAccounts = accounts.filter((r) => !r.archived);
   const from = pick(openAccounts, text(a.account) ?? "", "open account");
@@ -256,16 +259,49 @@ async function prepareEntry(a: Args, userId: string) {
   };
 }
 
-/** Lets the user see in the audit log which token added a row. */
-async function recordWrite(caller: ApiCaller, tool: string, table: string, rowId: string) {
+/** Lets the user see in the audit log which token, or the chat, added a row. */
+async function recordWrite(caller: ToolCaller, tool: string, table: string, rowId: string) {
   const { error } = await supabaseAdmin.from("audit_logs").insert({
     user_id: caller.userId,
     action: "custom",
     table_name: table,
     row_id: rowId,
-    metadata: { source: "mcp", tool, token_id: caller.tokenId, token_name: caller.tokenName },
+    metadata: {
+      source: caller.tokenId ? "mcp" : "chat",
+      tool,
+      token_id: caller.tokenId,
+      token_name: caller.tokenName,
+    },
   });
   if (error) log.error({ event: "mcp.audit_failed", err: error.message, userId: caller.userId });
+}
+
+/** Books a checked entry and links the expense it repays; `linked` is null without one. */
+export async function bookEntry(
+  { entry, reimbursable, repays }: Awaited<ReturnType<typeof prepareEntry>>,
+  caller: ToolCaller,
+  id?: string,
+): Promise<{ id: string; linked: number | null }> {
+  if (repays && !repays.booked) {
+    throw new ToolError(
+      "repays: this expense still waits in Pending. Propose the repayment too, or ask the user to confirm the expense first.",
+    );
+  }
+  const booked = await bookTransaction(caller.userId, {
+    ...entry,
+    ...reimbursable,
+    ...(id && { id }),
+  });
+  if (!booked.ok) throw new Error(booked.error);
+  await recordWrite(caller, "book_transaction", "transactions", booked.data.id);
+  // The entry is booked by now: an error here must not read as "try again".
+  const linked = repays
+    ? await linkBooked(caller.userId, repays.id, booked.data.id).catch((e: unknown) => {
+        log.error({ event: "mcp.link_failed", userId: caller.userId, err: e });
+        return 0;
+      })
+    : null;
+  return { id: booked.data.id, linked };
 }
 
 /** Rows read for one sum. Above this the sum would silently be too low, so it is refused. */
@@ -625,7 +661,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: "suggest_statement_entries",
     title: "Fill in missing statement lines",
     description:
-      "For open lines of a statement: suggest description, category and tags for the transaction the user should add, or the existing transaction a line belongs to. The user sees this under Statements and books or confirms it there; nothing is booked. For statement lines use this instead of propose_transaction or book_transaction, because it keeps line and transaction linked. Date, amount and account come from the line.",
+      "For open lines of a statement: suggest description, category and tags for the transaction the user should add, which expense a payment pays back, or the existing transaction a line belongs to. The user sees this under Statements and books or confirms it there; nothing is booked. For statement lines use this instead of propose_transaction or book_transaction, because it keeps line and transaction linked. Date, amount and account come from the line.",
     needs: "propose",
     properties: {
       statement_id: UUID,
@@ -649,6 +685,11 @@ export const MCP_TOOLS: McpTool[] = [
               ...UUID,
               description: "From not_on_statement, when the transaction already exists.",
             },
+            repays: {
+              ...UUID,
+              description:
+                "Money in only: id of the booked, open expense this payment pays back, from list_open_ious.",
+            },
           },
           required: ["line_id"],
           additionalProperties: false,
@@ -670,6 +711,11 @@ export const MCP_TOOLS: McpTool[] = [
           ...(text(category) && { category_id: pick(open, text(category)!, "open category").id }),
         }),
       );
+      for (const id of new Set(suggestions.flatMap((e) => e.repays ?? []))) {
+        const expense = await findRepaidExpense(caller.userId, id);
+        if (typeof expense === "string") throw new ToolError(`repays ${id}: ${expense}`);
+        if (!expense.booked) throw new ToolError(`repays ${id}: this expense is still in Pending`);
+      }
       const results = await suggestForLines(caller.userId, detail, suggestions);
       const failed = results.filter((r) => r.error);
       if (failed.length < results.length) {
@@ -696,31 +742,18 @@ export const MCP_TOOLS: McpTool[] = [
     properties: ENTRY_PROPERTIES,
     required: ENTRY_REQUIRED,
     run: async (a, caller) => {
-      const { entry, reimbursable, repays, summary } = await prepareEntry(a, caller.userId);
-      if (repays && !repays.booked) {
-        throw new ToolError(
-          "repays: this expense still waits in Pending. Propose the repayment too, or ask the user to confirm the expense first.",
-        );
-      }
-      const booked = await bookTransaction(caller.userId, { ...entry, ...reimbursable });
-      if (!booked.ok) throw new Error(booked.error);
-      await recordWrite(caller, "book_transaction", "transactions", booked.data.id);
-      // The entry is booked by now: an error here must not read as "try again".
-      const linked = repays
-        ? await linkBooked(caller.userId, repays.id, booked.data.id).catch((e: unknown) => {
-            log.error({ event: "mcp.link_failed", userId: caller.userId, err: e });
-            return 0;
-          })
-        : null;
+      const prepared = await prepareEntry(a, caller.userId);
+      const { summary } = prepared;
+      const { id, linked } = await bookEntry(prepared, caller);
       if (linked === 0) {
         return {
           status:
             "booked, but not linked to the expense. Do not book it again; try link_repayments with this id.",
-          id: booked.data.id,
+          id,
           ...summary,
         };
       }
-      return { status: "booked", id: booked.data.id, ...summary };
+      return { status: "booked", id, ...summary };
     },
   },
   {
