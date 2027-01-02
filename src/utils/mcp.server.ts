@@ -171,6 +171,7 @@ async function prepareEntry(a: Args, userId: string) {
   const repays = a.repays != null ? await findRepaidExpense(userId, String(a.repays)) : null;
   if (typeof repays === "string") throw new ToolError(`repays: ${repays}`);
   if (repays) {
+    if (!text(a.description)) throw new ToolError("repays needs a description: who paid");
     if (repays.open <= 0) throw new ToolError("repays: nothing is left open on this expense");
     const paid = accounts.find((r) => r.id === repays.accountId);
     if (paid?.currency_code !== from.currency_code) {
@@ -703,9 +704,17 @@ export const MCP_TOOLS: McpTool[] = [
       const booked = await bookTransaction(caller.userId, { ...entry, ...reimbursable });
       if (!booked.ok) throw new Error(booked.error);
       await recordWrite(caller, "book_transaction", "transactions", booked.data.id);
-      if (repays && !(await linkBooked(caller.userId, repays.id, booked.data.id))) {
+      // The entry is booked by now: an error here must not read as "try again".
+      const linked = repays
+        ? await linkBooked(caller.userId, repays.id, booked.data.id).catch((e: unknown) => {
+            log.error({ event: "mcp.link_failed", userId: caller.userId, err: e });
+            return 0;
+          })
+        : null;
+      if (linked === 0) {
         return {
-          status: "booked, but not linked to the expense: nothing was left open on it",
+          status:
+            "booked, but not linked to the expense. Do not book it again; try link_repayments with this id.",
           id: booked.data.id,
           ...summary,
         };

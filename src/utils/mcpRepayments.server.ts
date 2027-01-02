@@ -6,6 +6,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 export interface RepaidExpense {
   id: string;
   booked: boolean;
+  /** The pending row it is, or was before it was confirmed. */
+  pendingId: string | null;
   amount: number;
   description: string | null;
   accountId: string;
@@ -75,21 +77,35 @@ export async function findRepaidExpense(
   if (booked?.reimbursable_status && booked.reimbursable_status !== "open") {
     return `This expense is already ${booked.reimbursable_status.replace("_", " ")}`;
   }
+  const [origin] = booked
+    ? await rowsOf(
+        supabaseAdmin
+          .from("pending_transactions")
+          .select("id")
+          .match({ user_id: userId, confirmed_transaction_id: id })
+          .limit(1),
+      )
+    : [pending];
+  const refs = [
+    ...(booked ? [`repays_transaction_id.eq.${id}`] : []),
+    ...(origin ? [`repays_pending_id.eq.${origin.id}`] : []),
+  ];
+  // Not linked yet: repayments that wait themselves, and for an expense that still waits
+  // also those confirmed before it.
   const waiting = await rowsOf(
     supabaseAdmin
       .from("pending_transactions")
       .select("amount")
-      .match({
-        user_id: userId,
-        status: "pending",
-        [booked ? "repays_transaction_id" : "repays_pending_id"]: id,
-      }),
+      .eq("user_id", userId)
+      .in("status", booked ? ["pending"] : ["pending", "confirmed"])
+      .or(refs.join(",")),
   );
   const repaid = booked ? ((await repaidAmounts(userId, [id])).get(id) ?? 0) : 0;
   const open = Number(row.amount) - repaid - waiting.reduce((sum, r) => sum + Number(r.amount), 0);
   return {
     id,
     booked: !!booked,
+    pendingId: origin?.id ?? null,
     amount: Number(row.amount),
     description: row.description,
     accountId: row.source_account_id,
@@ -159,11 +175,12 @@ export async function linkExisting(
     else if (currency.get(row.source_account_id) !== currency.get(expense.accountId)) {
       refuse("The expense is in another currency");
     } else if (waiting) {
-      if (
-        waiting.repays_transaction_id === expense.id ||
-        waiting.repays_pending_id === expense.id
-      ) {
-        results.push({ id, linked: "when confirmed" });
+      if (waiting.repays_transaction_id || waiting.repays_pending_id) {
+        const same =
+          waiting.repays_transaction_id === expense.id ||
+          (waiting.repays_pending_id && waiting.repays_pending_id === expense.pendingId);
+        if (same) results.push({ id, linked: "when confirmed" });
+        else refuse("It repays another expense already; the user can remove that link in Pending");
         continue;
       }
       if (open <= 0) {

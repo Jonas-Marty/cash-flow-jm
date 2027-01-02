@@ -53,4 +53,17 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.transaction_reimbursements WHERE settling_transaction_id = v_foreign) THEN
     RAISE EXCEPTION 'linked to another user''s expense';
   END IF;
+
+  -- No link: the expense is settled, the income repays something already, another currency.
+  INSERT INTO public.transactions (user_id, source_account_id, amount, type, occurred_on)
+  VALUES (a, acc, 5, 'income', '2027-01-02') RETURNING id INTO i1;
+  IF public.link_repayment(a, v_exp, i1) <> 0 THEN RAISE EXCEPTION 'linked to a settled expense'; END IF;
+  INSERT INTO public.transactions (user_id, source_account_id, amount, type, occurred_on)
+  VALUES (a, acc, 50, 'expense', '2027-01-02') RETURNING id INTO v_exp;
+  IF public.link_repayment(a, v_exp, v_late) <> 0 THEN RAISE EXCEPTION 'one income linked twice'; END IF;
+  INSERT INTO public.accounts (user_id, name, type, currency_code) VALUES (a, 'Euro', 'asset', 'EUR') RETURNING id INTO acc;
+  INSERT INTO public.transactions (user_id, source_account_id, amount, type, occurred_on)
+  VALUES (a, acc, 5, 'income', '2027-01-02') RETURNING id INTO i2;
+  IF public.link_repayment(a, v_exp, i2) <> 0 THEN RAISE EXCEPTION 'linked across currencies'; END IF;
+  IF public.link_repayment(a, v_exp, i1) <> 5 THEN RAISE EXCEPTION 'a plain link failed'; END IF;
 END $$;

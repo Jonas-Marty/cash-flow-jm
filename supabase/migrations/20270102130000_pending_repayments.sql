@@ -21,6 +21,8 @@ COMMENT ON COLUMN public.pending_transactions.repays_pending_id IS
 -- returns the linked amount. Returns 0 and changes nothing where a link makes no
 -- sense: another user's rows, an income that repays something already, another
 -- currency, or an expense that is settled, written off or cancelled.
+-- Runs as the caller: for a signed-in user row-level security hides other users' rows,
+-- whatever p_user_id says; the server (service_role) passes the token's user.
 CREATE OR REPLACE FUNCTION public.link_repayment(p_user_id uuid, p_original_id uuid, p_settling_id uuid)
 RETURNS numeric
 LANGUAGE plpgsql
