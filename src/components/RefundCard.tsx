@@ -519,7 +519,7 @@ export function RefundCard(props: RefundCardProps) {
           <span className="min-w-[8rem] text-muted-foreground">{tr("refund.amount_label")}</span>
           <AmountField
             value={Number(pick.amount) || 0}
-            onChange={(n) => setPick(t.id, { ...pick, amount: n })}
+            onChange={(n) => setPick(t.id, { ...pick, amount: n, manual: true })}
             label={tr("refund.amount_label")}
           />
           <span className="text-muted-foreground">

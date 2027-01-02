@@ -36,6 +36,8 @@ export interface RefundDecision {
 export interface RefundPick {
   amount: number;
   decision?: RefundDecision;
+  /** The amount was typed in the card: it no longer follows the income. */
+  manual?: boolean;
 }
 
 export type RefundPicks = Record<string, RefundPick>;
@@ -52,6 +54,26 @@ export function defaultDecision(expense: { category_id: string | null }): Refund
     budget: expense.category_id ? "remove" : "none",
     incomeCategoryId: expense.category_id,
   };
+}
+
+/**
+ * While an income repays one newly picked expense, that amount follows the
+ * income: 5 received means 5 repaid, never more than the expense has open.
+ * An amount typed in the card stays, and with several expenses the user
+ * spreads the income. Returns `picks` itself when nothing changes.
+ */
+export function followIncomeAmount(
+  picks: RefundPicks,
+  lineAmount: number,
+  openById: Map<string, number>,
+): RefundPicks {
+  const entries = Object.entries(picks);
+  if (entries.length !== 1 || !(lineAmount > 0)) return picks;
+  const [id, pick] = entries[0];
+  const open = openById.get(id);
+  if (!pick.decision || pick.manual || open == null || open <= 0.005) return picks;
+  const amount = r2(Math.min(lineAmount, open));
+  return Math.abs(amount - pick.amount) < 0.005 ? picks : { [id]: { ...pick, amount } };
 }
 
 /** What is left of an expense after this pick. */
