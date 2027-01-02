@@ -17,6 +17,7 @@ import { Link } from "@tanstack/react-router";
 import { IsoDateInput } from "@/components/DateInput";
 
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,6 +195,10 @@ function withSuggestion(p: PendingTransaction, d: Draft): Draft {
 /**
  * One chip per suggested field, marked by where it came from — the user's
  * own history is a different kind of claim than a model's guess.
+ *
+ * The whole value must be readable before it is taken. Stacked (below `lg`)
+ * there is no hover, so the text wraps; in the table it is cut to the column
+ * and the tooltip carries the rest.
  */
 function SuggestionChip({
   p,
@@ -213,15 +218,24 @@ function SuggestionChip({
       });
   const Icon = fromHistory ? History : Sparkles;
   return (
-    <button
-      type="button"
-      title={why}
-      onClick={onClick}
-      className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full border border-dashed border-primary/40 bg-primary/5 px-2 py-0.5 text-[11px] text-primary hover:bg-primary/10"
-    >
-      <Icon className="h-3 w-3 shrink-0" />
-      <span className="truncate">{label}</span>
-    </button>
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onClick}
+            className="mt-1 inline-flex max-w-full items-center gap-1 rounded-2xl border border-dashed border-primary/40 bg-primary/5 px-2 py-0.5 text-left text-[11px] text-primary hover:bg-primary/10"
+          >
+            <Icon className="h-3 w-3 shrink-0" />
+            <span className="min-w-0 break-words lg:truncate">{label}</span>
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-xs break-words">
+          <p className="font-medium">{label}</p>
+          <p className="opacity-80">{why}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
@@ -615,94 +629,100 @@ export function PendingLineTable({
                     ) : null}
                   </div>
                 )}
-                <div className="mb-1 lg:mb-0">
-                  <Select
-                    value={d.source_account_id}
-                    onValueChange={(v) => patch(p.id, { source_account_id: v })}
-                  >
-                    <SelectTrigger className="h-8 w-full">
-                      <SelectValue placeholder={t("add.account")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {accounts
-                        .filter((a) => !a.archived)
-                        .map((a) => (
-                          <SelectItem key={a.id} value={a.id}>
-                            {a.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="relative mb-1 lg:mb-0">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={d.location ? "secondary" : "outline"}
-                    className="h-8 w-full justify-start truncate lg:w-9 lg:justify-center"
-                    title={placeLabel}
-                    aria-label={placeLabel}
-                    onClick={() => setPlaceFor(p.id)}
-                  >
-                    <MapPin className="mr-1 h-3.5 w-3.5 shrink-0 lg:mr-0" />
-                    <span className="truncate lg:hidden">{placeLabel}</span>
-                  </Button>
-                  {/* Remove the place without opening the picker. */}
-                  {d.location ? (
-                    <button
+                <div className="lg:col-span-4 lg:grid lg:grid-cols-subgrid lg:content-start">
+                  <div className="mb-1 lg:mb-0">
+                    <Select
+                      value={d.source_account_id}
+                      onValueChange={(v) => patch(p.id, { source_account_id: v })}
+                    >
+                      <SelectTrigger className="h-8 w-full">
+                        <SelectValue placeholder={t("add.account")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {accounts
+                          .filter((a) => !a.archived)
+                          .map((a) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="relative mb-1 lg:mb-0">
+                    <Button
                       type="button"
-                      className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-foreground"
-                      onClick={() => patch(p.id, { location: null })}
-                      aria-label={t("loc.clear")}
-                      title={t("loc.clear")}
+                      size="sm"
+                      variant={d.location ? "secondary" : "outline"}
+                      className="h-8 w-full justify-start truncate lg:w-9 lg:justify-center"
+                      title={placeLabel}
+                      aria-label={placeLabel}
+                      onClick={() => setPlaceFor(p.id)}
                     >
-                      <X className="h-3 w-3" />
-                    </button>
-                  ) : null}
+                      <MapPin className="mr-1 h-3.5 w-3.5 shrink-0 lg:mr-0" />
+                      <span className="truncate lg:hidden">{placeLabel}</span>
+                    </Button>
+                    {/* Remove the place without opening the picker. */}
+                    {d.location ? (
+                      <button
+                        type="button"
+                        className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-foreground"
+                        onClick={() => patch(p.id, { location: null })}
+                        aria-label={t("loc.clear")}
+                        title={t("loc.clear")}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    ) : null}
+                  </div>
+                  {/* The place column is one icon wide, so its chip gets a line of
+                      its own under account, place and the two buttons. */}
                   {suggestsPlace(p, d) ? (
-                    <SuggestionChip
-                      p={p}
-                      label={p.suggested_location!.label ?? t("loc.title")}
-                      onClick={() => patch(p.id, { location: p.suggested_location })}
-                    />
+                    <div className="-mt-1 mb-1 min-w-0 lg:col-span-full lg:row-start-2 lg:my-0 lg:text-right">
+                      <SuggestionChip
+                        p={p}
+                        label={p.suggested_location!.label ?? t("loc.title")}
+                        onClick={() => patch(p.id, { location: p.suggested_location })}
+                      />
+                    </div>
                   ) : null}
-                </div>
-                <div className="mb-1 lg:mb-0">
-                  <Button
-                    asChild
-                    size="sm"
-                    variant="outline"
-                    className="h-8 w-full justify-start lg:w-9 lg:justify-center"
-                    title={t("pending.table.edit_hint")}
-                    aria-label={t("pending.table.edit")}
-                  >
-                    <Link
-                      to="/add"
-                      search={pendingEditSearch(p, d) as never}
-                      onClick={() => void flushPendingSaves(p.id)}
+                  <div className="mb-1 lg:mb-0">
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="h-8 w-full justify-start lg:w-9 lg:justify-center"
+                      title={t("pending.table.edit_hint")}
+                      aria-label={t("pending.table.edit")}
                     >
-                      <Pencil className="mr-1 h-3.5 w-3.5 shrink-0 lg:mr-0" />
-                      <span className="truncate lg:hidden">{t("pending.table.edit")}</span>
-                    </Link>
-                  </Button>
-                </div>
-                <div className="mb-1 lg:mb-0">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-8 w-full justify-start lg:w-9 lg:justify-center"
-                    title={t("pending.table.approve_one")}
-                    aria-label={t("pending.table.approve_one")}
-                    disabled={busy}
-                    onClick={() => confirmOne(p)}
-                  >
-                    {confirmingOne === p.id ? (
-                      <Loader2 className="mr-1 h-3.5 w-3.5 shrink-0 animate-spin lg:mr-0" />
-                    ) : (
-                      <Check className="mr-1 h-3.5 w-3.5 shrink-0 lg:mr-0" />
-                    )}
-                    <span className="truncate lg:hidden">{t("pending.action.confirm")}</span>
-                  </Button>
+                      <Link
+                        to="/add"
+                        search={pendingEditSearch(p, d) as never}
+                        onClick={() => void flushPendingSaves(p.id)}
+                      >
+                        <Pencil className="mr-1 h-3.5 w-3.5 shrink-0 lg:mr-0" />
+                        <span className="truncate lg:hidden">{t("pending.table.edit")}</span>
+                      </Link>
+                    </Button>
+                  </div>
+                  <div className="mb-1 lg:mb-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8 w-full justify-start lg:w-9 lg:justify-center"
+                      title={t("pending.table.approve_one")}
+                      aria-label={t("pending.table.approve_one")}
+                      disabled={busy}
+                      onClick={() => confirmOne(p)}
+                    >
+                      {confirmingOne === p.id ? (
+                        <Loader2 className="mr-1 h-3.5 w-3.5 shrink-0 animate-spin lg:mr-0" />
+                      ) : (
+                        <Check className="mr-1 h-3.5 w-3.5 shrink-0 lg:mr-0" />
+                      )}
+                      <span className="truncate lg:hidden">{t("pending.action.confirm")}</span>
+                    </Button>
+                  </div>
                 </div>
                 {d.error ? (
                   <p className="text-xs text-destructive lg:col-span-full">{d.error}</p>

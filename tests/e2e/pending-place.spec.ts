@@ -95,4 +95,30 @@ test.describe("place suggestion on a pending row", () => {
     await openPending(page, pendingRow({ suggested_location: null, suggestion_source: null }));
     await expect(page.getByRole("button", { name: /Coop Bahnhof, Luzern/ })).toHaveCount(0);
   });
+
+  const LONG = "Coop Supermarkt Bahnhof Luzern, Zentralstrasse 1, 6003 Luzern, Schweiz";
+  const longRow = () => pendingRow({ suggested_location: { ...CURATED, label: LONG } });
+
+  test("the table shows a readable place, and all of it on hover", async ({ page }) => {
+    await openPending(page, longRow());
+    const chip = page.getByRole("button", { name: LONG });
+    // The chip used to be confined to the icon-wide place column.
+    const box = (await chip.boundingBox())!;
+    expect(box.width).toBeGreaterThan(150);
+    // Below the row's buttons, not over them.
+    const edit = (await page.getByRole("link", { name: "Edit", exact: true }).boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(edit.y + edit.height);
+    await chip.hover();
+    await expect(page.getByRole("tooltip")).toContainText(LONG);
+    await chip.click();
+    await expect(chip).toHaveAttribute("title", LONG); // now the row's own place
+  });
+
+  test("a phone shows the whole place without hovering", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPending(page, longRow());
+    const text = page.getByRole("button", { name: LONG }).locator("span");
+    await expect(text).toBeVisible();
+    expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
 });
