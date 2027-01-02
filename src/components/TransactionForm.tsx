@@ -224,6 +224,8 @@ export function TransactionForm({
         await linkStatementLineFn({
           data: { line_id: lineId, decision: "link", transaction_id: txId },
         });
+        qc.invalidateQueries({ queryKey: ["statement_import", prefill?.statement_import] });
+        qc.invalidateQueries({ queryKey: ["statement_imports"] });
         toast.success(tr("statements.toast.linked"));
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));

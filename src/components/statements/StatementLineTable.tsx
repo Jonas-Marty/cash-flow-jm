@@ -168,6 +168,7 @@ export function StatementLineTable({
         return next;
       });
       qc.invalidateQueries({ queryKey: ["statement_import", importId] });
+      qc.invalidateQueries({ queryKey: ["statement_imports"] });
       for (const key of ["transactions", "open_expenses", "reimbursables", "reimbursement_links"])
         qc.invalidateQueries({ queryKey: [key] });
       if (ok > 0)

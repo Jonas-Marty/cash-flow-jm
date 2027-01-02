@@ -6,7 +6,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   Loader2,
-  Trash2,
   Upload,
   CheckCircle2,
   AlertTriangle,
@@ -33,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/DatePicker";
 import { StatementDocButton } from "@/components/StatementDocLink";
+import { StatementListItem } from "@/components/statements/StatementListItem";
 import { StatementNameEditor } from "@/components/statements/StatementNameEditor";
 import { RepaymentBadge, RepaymentSuggestion } from "@/components/repayments/RepaymentLink";
 import { StatementLineTable } from "@/components/statements/StatementLineTable";
@@ -50,7 +50,8 @@ import { useI18n } from "@/i18n";
 import { fetchAccounts, fmtMoney } from "@/lib/finance";
 import { importState } from "@/lib/statementImportState";
 import type { OpenExpense } from "@/lib/openExpenses";
-import { STATEMENT_NAME_MAX, statementName } from "@/lib/statementName";
+import { isOpenLine } from "@/lib/statementProgress";
+import { STATEMENT_NAME_MAX } from "@/lib/statementName";
 import {
   deleteStatementImport,
   extractStatement,
@@ -284,12 +285,13 @@ function StatementsPage() {
 
   const [rematching, setRematching] = React.useState(false);
   // "Open" = still needs a decision: missing rows and unconfirmed probable rows.
-  const openCount = groups.missing.length + groups.probable.length;
+  const openCount = (detail?.lines ?? []).filter(isOpenLine).length;
 
   async function decide(lineId: string, decision: "ignore" | "confirm" | "reset") {
     try {
       await resolveFn({ data: { line_id: lineId, decision } });
       qc.invalidateQueries({ queryKey: ["statement_import", activeId] });
+      qc.invalidateQueries({ queryKey: ["statement_imports"] });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -589,45 +591,24 @@ function StatementsPage() {
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">{t("statements.list.title")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-1 px-2">
               {(importsQ.data?.imports ?? []).map((imp) => (
-                <div
+                <StatementListItem
                   key={imp.id}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-sm ${
-                    activeId === imp.id ? "bg-accent" : "hover:bg-muted"
-                  }`}
-                >
-                  <button className="min-w-0 flex-1 text-left" onClick={() => setActiveId(imp.id)}>
-                    <div className="truncate font-medium">{statementName(imp)}</div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {importState(imp) === "ready"
-                        ? `${imp.period_from ?? "?"} – ${imp.period_to ?? "?"}`
-                        : t(`statements.state.${importState(imp)}`)}
-                    </div>
-                  </button>
-                  <StatementDocButton
-                    importId={imp.id}
-                    hasDocument={imp.file_source !== "none"}
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                  />
-                  <button
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={async () => {
-                      await deleteFn({ data: { id: imp.id } });
-                      if (activeId === imp.id) setActiveId(null);
-                      qc.invalidateQueries({ queryKey: ["statement_imports"] });
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                  imp={imp}
+                  active={activeId === imp.id}
+                  onOpen={() => setActiveId(imp.id)}
+                  onDelete={async () => {
+                    await deleteFn({ data: { id: imp.id } });
+                    if (activeId === imp.id) setActiveId(null);
+                    qc.invalidateQueries({ queryKey: ["statement_imports"] });
+                  }}
+                />
               ))}
               {(importsQ.data?.imports ?? []).length === 0 && (
                 <p className="px-2 py-2 text-xs text-muted-foreground">
@@ -771,6 +752,7 @@ function StatementsPage() {
                           await qc.invalidateQueries({
                             queryKey: ["statement_import", detail.import.id],
                           });
+                          qc.invalidateQueries({ queryKey: ["statement_imports"] });
                           toast.success(t("statements.toast.rematched"));
                         } catch (err) {
                           toast.error(err instanceof Error ? err.message : String(err));

@@ -37,6 +37,10 @@ Der Abgleich passiert im Code, nicht in der KI:
 - **Textähnlichkeit** sortiert nur die Kandidaten und entscheidet *exakt* vs. *wahrscheinlich* — sie erzeugt nie allein einen Treffer.
 - Jede Buchung kann **höchstens einmal** zugeordnet werden, gleiche Beträge werden also nie doppelt gematcht.
 
+## Welche Auszüge sind noch offen? [#which-statements-are-done]
+
+Unter **Importe** zeigt ein Ring neben jedem Auszug, wie weit du bist. Er ist ganz grün, sobald jede Zeile zugeordnet oder ignoriert ist. Der rote Teil ist der Anteil der noch offenen Zeilen: fehlende und wahrscheinliche, die du noch nicht bestätigt hast.
+
 ## Was bedeuten die Gruppen im Ergebnis? [#what-do-the-result-groups-mean]
 
 - **Fehlend** — steht im Auszug, fehlt in der App. Mit einem Klick anlegen (Add-Formular ist vorausgefüllt). In der Tabelle schlagen Beschreibung und Tags beim Tippen vor, was du schon verwendet hast.
