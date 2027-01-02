@@ -241,7 +241,7 @@ const de: Dict = {
   "ai.audit.clear_confirm":
     "Inhalte aller KI-Protokoll-Einträge löschen? Die Token-Zahlen für die KI-Nutzung bleiben erhalten.",
   "ai.audit.footer_note":
-    "API-Token werden niemals geloggt. Nachrichten- und Antwort-Vorschauen sind auf 1–2 KB pro Eintrag begrenzt.",
+    "API-Token werden niemals geloggt. Nachrichten- und Antwort-Vorschauen sind auf 1–2 KB pro Eintrag begrenzt. Bei Vorschlägen für offene Buchungen steht die ganze Anfrage im Eintrag.",
   "ai.audit.kind.all": "Alle",
   "ai.audit.kind.chat_request": "Provider-Anfragen",
   "ai.audit.kind.tool_call": "Tool-Aufrufe",
@@ -316,6 +316,7 @@ const de: Dict = {
   "ai.audit.col.tokens": "Tokens",
   "ai.audit.col.status": "Status",
   "ai.audit.col.payload": "Inhalt",
+  "ai.audit.request": "An die KI gesendet",
   "iou.help.full_guide": "Vollständige Anleitung",
   "pending.title": "Offene Buchungen",
   "pending.subtitle": "Vom externen System eingelesen — bitte prüfen und bestätigen.",
@@ -2637,7 +2638,7 @@ const en: Dict = {
   "ai.audit.clear_confirm":
     "Clear the contents of every AI log entry? Token counts stay for AI usage.",
   "ai.audit.footer_note":
-    "API tokens are never logged. Message and response previews are truncated to ~1–2 KB per entry.",
+    "API tokens are never logged. Message and response previews are truncated to ~1–2 KB per entry. For suggestions on pending transactions the entry holds the whole request.",
   "ai.audit.kind.all": "All",
   "ai.audit.kind.chat_request": "Provider requests",
   "ai.audit.kind.tool_call": "Tool calls",
@@ -2711,6 +2712,7 @@ const en: Dict = {
   "ai.audit.col.tokens": "Tokens",
   "ai.audit.col.status": "Status",
   "ai.audit.col.payload": "Payload",
+  "ai.audit.request": "Sent to the AI",
   "iou.help.full_guide": "Full guide",
   "pending.title": "Pending transactions",
   "pending.subtitle": "Imported from an external system — review and confirm.",

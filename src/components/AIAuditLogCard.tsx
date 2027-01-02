@@ -299,15 +299,27 @@ function PayloadDetails({
   payload: Record<string, unknown> | null;
   error: string | null;
 }) {
+  const { t } = useI18n();
   const hasPayload = payload && Object.keys(payload).length > 0;
   if (!hasPayload && !error) return <span className="text-muted-foreground">—</span>;
   const summary = error ? error.slice(0, 60) : Object.keys(payload!).slice(0, 4).join(", ");
+  // What was sent is a long text: shown as one, not as an escaped JSON string.
+  const { request, ...rest } = payload ?? {};
+  const sent = typeof request === "string" ? request : null;
   return (
     <details>
       <summary className="cursor-pointer truncate text-foreground/80">{summary}</summary>
       <pre className="mt-1 max-h-64 overflow-auto rounded bg-muted/40 p-2 text-[10px] leading-snug">
-        {JSON.stringify({ ...(error ? { error } : {}), ...(payload ?? {}) }, null, 2)}
+        {JSON.stringify({ ...(error ? { error } : {}), ...(sent ? rest : payload) }, null, 2)}
       </pre>
+      {sent ? (
+        <>
+          <p className="mt-2 font-medium">{t("ai.audit.request")}</p>
+          <pre className="mt-1 max-h-96 max-w-2xl overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-2 text-[10px] leading-snug">
+            {sent}
+          </pre>
+        </>
+      ) : null}
     </details>
   );
 }

@@ -396,6 +396,9 @@ const RESPONSE_FORMATS: (Record<string, unknown> | null)[] = [
 const FORMAT_CACHE = new Map<string, number>();
 
 /** Audit context so document analysis shows up in the AI activity log. */
+/** Roughly 10k tokens; a request longer than that is cut in the log, not in the call. */
+const LOGGED_REQUEST_CHARS = 40_000;
+
 export interface ExtractAudit {
   userId: string;
   fileName?: string | null;
@@ -407,6 +410,8 @@ export interface ExtractAudit {
     AuditKind,
     "document_extract" | "statement_classify" | "pending_enrich" | "recurring_extract"
   >;
+  /** Keep what was sent, so the AI log can show why an answer came out as it did. */
+  logRequest?: boolean;
 }
 
 /** An object the model answered with: the keys asked for, nothing checked yet. */
@@ -423,6 +428,10 @@ export async function callJsonModel<K extends string = string>(
   audit?: ExtractAudit | null,
 ): Promise<ModelAnswer<K> | null> {
   let lastError = "";
+  const request =
+    audit?.logRequest && typeof user === "string"
+      ? { request: preview(`${system}\n\n---\n\n${user}`, LOGGED_REQUEST_CHARS) }
+      : {};
   const cacheKey = `${providerHost(creds.base_url)}|${creds.model}`;
   const preferred = FORMAT_CACHE.get(cacheKey) ?? 0;
   const order = [...RESPONSE_FORMATS.slice(preferred), ...RESPONSE_FORMATS.slice(0, preferred)];
@@ -470,7 +479,8 @@ export async function callJsonModel<K extends string = string>(
             part: audit.part ?? null,
             response_format: format ? format.type : "none",
             usage: json.usage ?? null,
-            content_preview: preview(content, 1000),
+            content_preview: preview(content, audit.logRequest ? 8000 : 1000),
+            ...request,
           },
         });
       }
@@ -503,6 +513,7 @@ export async function callJsonModel<K extends string = string>(
           response_format: format ? format.type : "none",
           status: resp.status,
           response_body_preview: preview(body, 1000),
+          ...request,
         },
       });
     }
