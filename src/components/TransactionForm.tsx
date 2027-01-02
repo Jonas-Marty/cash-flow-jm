@@ -1388,12 +1388,18 @@ export function TransactionForm({
     const n = Number(received.replace(",", "."));
     return !Number.isFinite(n) || n <= amountNum;
   })();
-  // More assigned to reimbursables than this income brings: saving waits.
-  // (Incomes go through the repayment card; see refundBlocks.)
-  const linkOverAssigned =
-    type !== "income" &&
-    amountNum != null &&
-    Object.values(linkSelections).reduce((sum, v) => sum + (Number(v) || 0), 0) > amountNum + 0.005;
+  // What an expense that pays back money you owe settles, as it is saved. Never
+  // more than it pays: an over-stated link flips the original to "settled" and
+  // the IOU silently disappears. Paying part of several entries fills them in
+  // order, oldest first. (Incomes go through the repayment card; see refundBlocks.)
+  const settledLinks = React.useMemo(
+    () =>
+      clampLinkAmounts(
+        Object.entries(linkSelections).map(([id, v]) => ({ id, amount: Number(v) })),
+        amountNum ?? 0,
+      ),
+    [linkSelections, amountNum],
+  );
   // A refusal the app recognises blocks saving: the database would refuse it
   // too. Any other one is shown in the Auswirkung card but does not block, as
   // the trial run itself may be what is wrong.
@@ -2114,14 +2120,6 @@ export function TransactionForm({
       ...baseColumn,
       ...locationToColumns(location),
     };
-    // Never claim more than this transaction actually pays: an over-stated
-    // link flips the original to "settled" and the IOU silently disappears.
-    const selectedLinks = clampLinkAmounts(
-      Object.entries(linkSelections)
-        .map(([id, amt2]) => ({ id, amount: Number(amt2) }))
-        .filter((x) => x.id && Number.isFinite(x.amount) && x.amount > 0),
-      amountNum ?? 0,
-    );
     if (isEdit && editId) {
       const { error } = await supabase.from("transactions").update(payload).eq("id", editId);
       if (error) {
@@ -2173,8 +2171,8 @@ export function TransactionForm({
     // suggestion (income settling an outgoing reimbursable) or when this
     // transaction was opened via reimburse_for (e.g. expense repayment of
     // an "I owe" income reimbursable).
-    if (newTxId && type !== "transfer" && selectedLinks.length > 0) {
-      for (const sel of selectedLinks) {
+    if (newTxId && type !== "transfer" && settledLinks.length > 0) {
+      for (const sel of settledLinks) {
         try {
           await linkReimbursement(sel.id, newTxId, sel.amount);
         } catch (e) {
@@ -3502,7 +3500,12 @@ export function TransactionForm({
                     const o = refundExpenseById.get(id);
                     return `${o?.description || tr("add.expense")} (${fmtMoney(Number(p.amount), symbol).replace(/^\S+\s/, "")})`;
                   })
-              : []
+              : type === "expense" && !splitMode
+                ? settledLinks.map(({ id, amount }) => {
+                    const o = openReimbQ.data?.find((t) => t.id === id);
+                    return `${o?.description || tr("add.income")} (${fmtMoney(amount, symbol).replace(/^\S+\s/, "")})`;
+                  })
+                : []
           }
           labels={{
             transfer: tr("tx.transfer_label"),
@@ -3608,9 +3611,7 @@ export function TransactionForm({
               </Button>
               <Button
                 className="flex-1"
-                disabled={
-                  saving || receivedTooLow || linkOverAssigned || refundBlocks || refusalBlocks
-                }
+                disabled={saving || receivedTooLow || refundBlocks || refusalBlocks}
                 onClick={() => save(false)}
               >
                 {saving ? tr("common.saving") : tr("edit.save_changes")}
@@ -3621,18 +3622,14 @@ export function TransactionForm({
               <Button
                 variant="outline"
                 className="flex-1"
-                disabled={
-                  saving || receivedTooLow || linkOverAssigned || refundBlocks || refusalBlocks
-                }
+                disabled={saving || receivedTooLow || refundBlocks || refusalBlocks}
                 onClick={() => save(false)}
               >
                 {saving ? tr("common.saving") : tr("common.save")}
               </Button>
               <Button
                 className="flex-1"
-                disabled={
-                  saving || receivedTooLow || linkOverAssigned || refundBlocks || refusalBlocks
-                }
+                disabled={saving || receivedTooLow || refundBlocks || refusalBlocks}
                 onClick={() => save(true)}
               >
                 {tr("add.save_new")}
@@ -3687,7 +3684,7 @@ function TransactionPreview({
   isCrossCurrency: boolean;
   /** Money you get back: who pays it ("" when not named). null when it is not. */
   reimb: { from: string } | null;
-  /** An income: the reimbursables it repays, as "Name (60.00)" each. */
+  /** What this booking repays, as "Name (60.00)" each. */
   settles: string[];
   source: PreviewEntity;
   destination: PreviewEntity;
@@ -3794,7 +3791,7 @@ function TransactionPreview({
               <span>·</span>
               <span>{format(date, dateFmt, { locale })}</span>
             </div>
-            {type === "income" && settles.length > 0 && (
+            {settles.length > 0 && (
               <div className="mt-1.5">
                 <span className="inline-flex items-center rounded bg-success/15 px-1.5 py-0.5 text-[10px] font-medium text-success">
                   {labels.settles(settles.join(", "))}
