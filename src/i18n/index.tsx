@@ -722,6 +722,11 @@ const de: Dict = {
   "iou.writeoff.category": "Kategorie",
   "iou.writeoff.note": "Notiz (optional)",
   "iou.writeoff.submit": "Abschreiben",
+  "iou.writeoff.sum.total": "Ursprünglicher Betrag",
+  "iou.writeoff.sum.repaid": "Bereits zurückgezahlt",
+  "iou.writeoff.sum.result": "Wird abgeschrieben",
+  "iou.writeoff.sum.surplus": "Zu viel zurückgezahlt",
+  "iou.writeoff.submit_amount": "{amount} abschreiben",
   "iou.writeoff.toast": "Abgeschrieben",
   "iou.writeoff.toast.shared_skipped":
     "Abgeschrieben. {n} R\u00fcckzahlung(en) blieben unver\u00e4ndert, weil sie auch andere Auslagen begleichen \u2013 bitte manuell zuweisen.",
@@ -3089,6 +3094,11 @@ const en: Dict = {
   "iou.writeoff.category": "Envelope",
   "iou.writeoff.note": "Note (optional)",
   "iou.writeoff.submit": "Write off",
+  "iou.writeoff.sum.total": "Original amount",
+  "iou.writeoff.sum.repaid": "Already repaid",
+  "iou.writeoff.sum.result": "You write off",
+  "iou.writeoff.sum.surplus": "Repaid too much",
+  "iou.writeoff.submit_amount": "Write off {amount}",
   "iou.writeoff.toast": "Written off",
   "iou.writeoff.toast.shared_skipped":
     "Written off. {n} repayment(s) were left as they are because they also settle other items \u2014 please assign those by hand.",
