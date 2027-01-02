@@ -27,6 +27,7 @@ import {
   fetchOpenReimbursables,
   fetchOverfulfilledReimbursables,
   fetchReimbursementLinks,
+  fetchTransactionsByIds,
   fetchAccounts,
   fetchCategories,
   setReimbursableStatus,
@@ -37,7 +38,7 @@ import {
 } from "@/lib/finance";
 import { useI18n } from "@/i18n";
 import { helpUrl } from "@/lib/helpUrl";
-import { Plus, Ban, Pencil, MinusCircle, HelpCircle } from "lucide-react";
+import { Plus, Ban, ChevronDown, Pencil, MinusCircle, HelpCircle } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { PrivacyValue } from "@/components/DashboardPrivacy";
 
@@ -93,6 +94,35 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
   };
   const remaining = (tx: Transaction) =>
     Math.max(0, Number(tx.amount) - (linkedSumByOrig.get(tx.id) ?? 0));
+
+  // What the write-off dialog is about to do, in numbers. Null while the
+  // repayments load: without them the whole amount would look open.
+  const writeOffSummary = (() => {
+    if (!writeOffTx || !linksQ.data) return null;
+    const sym = accountById.get(writeOffTx.source_account_id)?.currency_symbol ?? symbol;
+    const surplus = surplusItems.find((x) => x.original.id === writeOffTx.id)?.surplus;
+    const links = linksQ.data.filter((l) => l.original_transaction_id === writeOffTx.id);
+    const settlers = new Set(links.map((l) => l.settling_transaction_id));
+    const shared = new Set(
+      linksQ.data
+        .filter(
+          (l) =>
+            l.original_transaction_id !== writeOffTx.id && settlers.has(l.settling_transaction_id),
+        )
+        .map((l) => l.settling_transaction_id),
+    );
+    return {
+      symbol: sym,
+      total: fmtMoney(Number(writeOffTx.amount), sym),
+      links,
+      repaid: fmtMoney(linkedSumByOrig.get(writeOffTx.id) ?? 0, sym),
+      result: fmtMoney(surplus ?? remaining(writeOffTx), sym),
+      // A surplus is not "amount minus links", so it is shown without the sum.
+      isSurplus: surplus !== undefined,
+      showSum: surplus === undefined && links.length > 0,
+      sharedCount: shared.size,
+    };
+  })();
 
   const invalidateReimbursables = async () => {
     await Promise.all([
@@ -458,6 +488,53 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
             <DialogTitle>{tr("iou.writeoff.dialog.title")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
+            {writeOffTx && writeOffSummary && (
+              <div className="rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-sm">
+                <div className="truncate font-medium">
+                  {writeOffTx.description || tr("add.expense")}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {format(parseISO(writeOffTx.occurred_on), dateFmt, { locale })}
+                  {writeOffTx.reimbursable_counterparty &&
+                    ` · ${writeOffTx.reimbursable_counterparty}`}
+                </div>
+                <dl className="mt-2 space-y-1 tabular-nums">
+                  {writeOffSummary.showSum && (
+                    <>
+                      <div className="flex justify-between gap-2 text-muted-foreground">
+                        <dt>{tr("iou.writeoff.sum.total")}</dt>
+                        <dd>{writeOffSummary.total}</dd>
+                      </div>
+                      <WriteOffRepayments
+                        key={writeOffTx.id}
+                        links={writeOffSummary.links}
+                        total={writeOffSummary.repaid}
+                        symbol={writeOffSummary.symbol}
+                      />
+                    </>
+                  )}
+                  <div
+                    className={`flex items-baseline justify-between gap-2 font-semibold ${
+                      writeOffSummary.showSum ? "border-t border-border/60 pt-1.5" : ""
+                    }`}
+                  >
+                    <dt>
+                      {tr(
+                        writeOffSummary.isSurplus
+                          ? "iou.writeoff.sum.surplus"
+                          : "iou.writeoff.sum.result",
+                      )}
+                    </dt>
+                    <dd className="text-base">{writeOffSummary.result}</dd>
+                  </div>
+                </dl>
+                {writeOffSummary.sharedCount > 0 && (
+                  <p className="mt-2 text-xs text-warning">
+                    {tr("iou.writeoff.sum.shared", { n: String(writeOffSummary.sharedCount) })}
+                  </p>
+                )}
+              </div>
+            )}
             <p className="text-sm text-muted-foreground">
               {writeOffTx?.type === "income"
                 ? tr("iou.writeoff.dialog.body.income")
@@ -493,8 +570,13 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
             <Button variant="outline" onClick={() => setWriteOffTx(null)} disabled={writeOffBusy}>
               {tr("common.cancel")}
             </Button>
-            <Button onClick={onWriteOffConfirm} disabled={!writeOffCategoryId || writeOffBusy}>
-              {tr("iou.writeoff.submit")}
+            <Button
+              onClick={onWriteOffConfirm}
+              disabled={!writeOffCategoryId || writeOffBusy || linksQ.isLoading}
+            >
+              {writeOffSummary && !writeOffSummary.isSurplus
+                ? tr("iou.writeoff.submit_amount", { amount: writeOffSummary.result })
+                : tr("iou.writeoff.submit")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -523,6 +605,68 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
       </CardHeader>
       <CardContent className="space-y-4">{body}</CardContent>
     </Card>
+  );
+}
+
+/** The "already repaid" line; opens into the single repayments, newest first. */
+function WriteOffRepayments({
+  links,
+  total,
+  symbol,
+}: {
+  links: ReimbursementLink[];
+  total: string;
+  symbol: string;
+}) {
+  const { t: tr, locale } = useI18n();
+  const dateFmt = useDateFormat();
+  const [open, setOpen] = React.useState(false);
+  const ids = links.map((l) => l.settling_transaction_id).sort();
+  const settlersQ = useQuery({
+    queryKey: ["transactions_by_ids", ids],
+    queryFn: () => fetchTransactionsByIds(ids),
+    enabled: open && ids.length > 0,
+  });
+  const byId = new Map((settlersQ.data ?? []).map((s) => [s.id, s]));
+  const dateOf = (l: ReimbursementLink) => byId.get(l.settling_transaction_id)?.occurred_on ?? "";
+  const rows = [...links].sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+  return (
+    <div className="text-muted-foreground">
+      <dt className="sr-only">{tr("iou.writeoff.sum.repaid")}</dt>
+      <dd>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex w-full items-center justify-between gap-2 rounded-sm text-left hover:text-foreground"
+        >
+          <span className="flex items-center gap-1">
+            {tr("iou.writeoff.sum.repaid")}
+            <span className="text-xs">({links.length})</span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+            />
+          </span>
+          <span>− {total}</span>
+        </button>
+        {open && (
+          <ul className="my-1.5 max-h-[9.4rem] space-y-1 overflow-y-auto border-l-2 border-border pl-2.5 pr-2 text-xs">
+            {rows.map((l) => {
+              const s = byId.get(l.settling_transaction_id);
+              return (
+                <li key={l.id} className="flex items-baseline gap-2">
+                  <span className="shrink-0">
+                    {s ? format(parseISO(s.occurred_on), dateFmt, { locale }) : "…"}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{s?.description}</span>
+                  <span className="shrink-0">{fmtMoney(Number(l.amount), symbol)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </dd>
+    </div>
   );
 }
 

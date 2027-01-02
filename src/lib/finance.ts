@@ -1,3 +1,4 @@
+import { pagedRows } from "@/lib/pagedRows";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { baseAmount, type BaseSource } from "@/lib/baseValues";
@@ -1755,9 +1756,14 @@ export function reimbursableSurplus(
 }
 
 export async function fetchReimbursementLinks(): Promise<ReimbursementLink[]> {
-  const { data, error } = await supabase.from("transaction_reimbursements").select("*");
+  // All of them: a missing link would make a repaid amount look open.
+  const { rows, error } = await pagedRows<ReimbursementLink>(
+    (from, to) =>
+      supabase.from("transaction_reimbursements").select("*").order("id").range(from, to),
+    Infinity,
+  );
   if (error) throw error;
-  return (data ?? []) as ReimbursementLink[];
+  return rows;
 }
 
 /** The latest 500 uses of a name on a reimbursable; rank with rankCounterparties(). */
