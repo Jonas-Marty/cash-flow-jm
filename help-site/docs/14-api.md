@@ -76,18 +76,50 @@ Anders `POST /api/public/transactions`: Das **bucht sofort**. Es braucht ein Tok
 
 ## Den eigenen KI-Agenten verbinden [#agents]
 
-Ein Agent wie Claude Code oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Ändern oder löschen kann er nie etwas.
+Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Ändern oder löschen kann er nie etwas.
 
 Ein Beispiel: „Prüf meinen letzten Visa-Auszug auf fehlende Buchungen und schlag sie vor.“ Der Agent vergleicht die Zeilen mit deinen Buchungen und füllt Beschreibung, Kategorie und Tags aus oder schlägt eine vorhandene Buchung als Treffer vor. Du siehst das unter [Auszüge](/statements) und buchst oder bestätigst es dort. Den Auszug musst du vorher importiert haben.
 
-Claude Code:
+### Bevor du einen verbindest [#agent-safety]
+
+- **Was der Agent liest, geht an den Anbieter seines Modells.** Wähle einen, dem du deine Finanzen anvertraust.
+- **Fang mit *Lesen* an.** Text in einer Buchung kann von einem Geschäft oder einer Bank stammen und versuchen, einen Agenten in die Irre zu führen, vor allem einen, der auch surfen oder Mails schicken kann.
+- **Mit *Lesen und buchen* fragt die App nicht noch einmal nach.** Ein Eintrag mit gleichem Datum, Betrag und Konto wie ein bestehender wird abgelehnt, bis der Agent sagt, dass es ein anderer ist.
+
+### Einrichten [#agent-setup]
+
+Leg zuerst unter *Einstellungen → API-Tokens* ein Token an und richte dann deinen Agenten ein:
+
+#### Claude Code [#agent-claude-code]
 
 ```
 claude mcp add --transport http cash-flow https://cash-flow.wi-wo.ch/mcp \
   --header "Authorization: Bearer cfjm_dein-token"
 ```
 
-OpenCode, in `opencode.json`, mit dem Token in der Umgebungsvariable `CASH_FLOW_TOKEN`:
+#### Hermes Agent [#agent-hermes]
+
+Hermes fragt, ob der Server eine Anmeldung braucht, dann nach dem Token, und zeigt danach die gefundenen Werkzeuge:
+
+```
+hermes mcp add cash-flow --url https://cash-flow.wi-wo.ch/mcp --auth header
+```
+
+Oder von Hand: das Token als `CASH_FLOW_TOKEN=cfjm_dein-token` in `~/.hermes/.env` und das hier in `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  cash-flow:
+    url: "https://cash-flow.wi-wo.ch/mcp"
+    headers:
+      Authorization: "Bearer ${CASH_FLOW_TOKEN}"
+```
+
+`hermes mcp test cash-flow` prüft die Verbindung. In einem laufenden Chat lädt `/reload-mcp` den neuen Server.
+
+#### OpenCode [#agent-opencode]
+
+In `opencode.json`, mit dem Token in der Umgebungsvariable `CASH_FLOW_TOKEN`:
 
 ```json
 {
@@ -104,13 +136,41 @@ OpenCode, in `opencode.json`, mit dem Token in der Umgebungsvariable `CASH_FLOW_
 }
 ```
 
+Die Variable muss es nur für deinen eigenen Benutzer geben. Unter Windows setzt du sie mit `setx CASH_FLOW_TOKEN "cfjm_dein-token"` und öffnest danach ein neues Terminal. Ohne Variable: Leg das Token in eine Datei und schreib `{file:~/.secrets/cash-flow}` statt `{env:CASH_FLOW_TOKEN}`.
+
+#### OpenClaw [#agent-openclaw]
+
+```
+openclaw mcp add cash-flow --url https://cash-flow.wi-wo.ch/mcp \
+  --transport streamable-http --header "Authorization=Bearer cfjm_dein-token"
+```
+
+Lass `--transport` nicht weg: Sonst nimmt OpenClaw eine ältere Verbindungsart, die Cash-Flow nicht anbietet.
+
+#### Codex [#agent-codex]
+
+Das Token steht in der Umgebungsvariable `CASH_FLOW_TOKEN`:
+
+```
+codex mcp add cash-flow --url https://cash-flow.wi-wo.ch/mcp \
+  --bearer-token-env-var CASH_FLOW_TOKEN
+```
+
+#### Gemini CLI [#agent-gemini]
+
+```
+gemini mcp add --scope user --transport http \
+  --header "Authorization: Bearer cfjm_dein-token" \
+  cash-flow https://cash-flow.wi-wo.ch/mcp
+```
+
+Gemini CLI verbindet sich nur in Ordnern, die du als vertrauenswürdig markiert hast.
+
+#### Andere Agenten [#agent-other]
+
+Es geht jeder Agent, der sich über HTTP („Streamable HTTP“) mit einem MCP-Server verbinden und einen eigenen Header mitschicken kann. Er braucht die Adresse oben und den Header `Authorization: Bearer cfjm_dein-token`.
+
 Agenten, die statt eines Tokens eine Anmeldeseite brauchen, etwa die Claude-App und ChatGPT, lassen sich noch nicht verbinden.
-
-Bevor du einen verbindest:
-
-- **Was der Agent liest, geht an den Anbieter seines Modells.** Wähle einen, dem du deine Finanzen anvertraust.
-- **Fang mit *Lesen* an.** Text in einer Buchung kann von einem Geschäft oder einer Bank stammen und versuchen, einen Agenten in die Irre zu führen, vor allem einen, der auch surfen oder Mails schicken kann.
-- **Mit *Lesen und buchen* fragt die App nicht noch einmal nach.** Ein Eintrag mit gleichem Datum, Betrag und Konto wie ein bestehender wird abgelehnt, bis der Agent sagt, dass es ein anderer ist.
 
 ## Drei Endpunkte gehören dem Betrieb [#operator-endpoints]
 
