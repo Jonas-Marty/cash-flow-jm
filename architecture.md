@@ -1168,7 +1168,7 @@ curl -X POST -H "Authorization: Bearer $METRICS_TOKEN" \
 - `ReallocateDialog.tsx` exposes the action from the envelope detail; `category_savings_balance` factors reallocations in.
 - New columns `categories.sweep_target_category_id` and `category_groups.sweep_target_category_id`, plus `settings.default_sweep_category_id`. These are the **(default) sweeping target**: leftover envelope balance at month end is conceptually swept to the configured target. Resolution order at the UI level: per-category target → per-group target → global default.
 - `SavingsAndSweepsCard.tsx` surfaces sweep configuration and reallocation history on the dashboard.
-- Recurring rules gained **descriptions with placeholders** for *manual-post* rules (see existing §3.6). New helper `apply_recurring_rule_backfill(rule_id, mode, today)` lets the user backfill historical occurrences either as posted transactions or as pending entries (variable-amount rules are coerced to pending — no amount known).
+- Recurring rules gained **descriptions with placeholders** for *manual-post* rules (see existing §3.6). New helper `apply_recurring_rule_backfill(rule_id, mode, today)` lets the user backfill historical occurrences either as posted transactions or as pending entries (variable-amount rules are coerced to pending — no amount known). A payment put into Pending also leaves a `skipped` occurrence, so that `process_recurring_rules`, which the editor calls right after, does not create it a second time.
 - Hashtag extraction trigger `sync_transaction_tags` rewritten with a `regexp_matches(... 'g')` loop so the **first character of a tag** is no longer dropped; existing rows backfilled.
 
 ### 2026-12-15 — Public API: transaction search, idempotent file links
