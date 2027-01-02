@@ -474,7 +474,7 @@ export function resolvePromptRefs(json: unknown, prompt: PendingPrompt): unknown
  * Account, card and reference numbers say nothing about what was bought, so
  * they stay here. Amounts, dates and postcodes are shorter and survive.
  */
-function maskNumbers(text: string | null): string | null {
+export function maskNumbers(text: string | null): string | null {
   return (
     text
       ?.replace(/\b[A-Z]{2}\d{2}(?: ?(?=[A-Z]{0,3}\d)[A-Z0-9]{4}){2,7}(?: ?\d{1,3})?\b/g, "[iban]")

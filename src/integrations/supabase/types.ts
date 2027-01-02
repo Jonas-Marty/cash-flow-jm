@@ -817,6 +817,7 @@ export type Database = {
           reimbursable_counterparty: string | null;
           reject_reason: string | null;
           rejected_at: string | null;
+          repays_checked_at: string | null;
           repays_pending_id: string | null;
           repays_transaction_id: string | null;
           source_account_id: string;
@@ -826,6 +827,8 @@ export type Database = {
           suggested_description: string | null;
           suggested_location: Json | null;
           suggested_note: string | null;
+          suggested_repays_id: string | null;
+          suggested_repays_reason: Json | null;
           suggested_tags: string[];
           suggestion_confidence: number | null;
           suggestion_source: string | null;
@@ -858,6 +861,7 @@ export type Database = {
           reimbursable_counterparty?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
+          repays_checked_at?: string | null;
           repays_pending_id?: string | null;
           repays_transaction_id?: string | null;
           source_account_id: string;
@@ -867,6 +871,8 @@ export type Database = {
           suggested_description?: string | null;
           suggested_location?: Json | null;
           suggested_note?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           suggestion_confidence?: number | null;
           suggestion_source?: string | null;
@@ -899,6 +905,7 @@ export type Database = {
           reimbursable_counterparty?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
+          repays_checked_at?: string | null;
           repays_pending_id?: string | null;
           repays_transaction_id?: string | null;
           source_account_id?: string;
@@ -908,6 +915,8 @@ export type Database = {
           suggested_description?: string | null;
           suggested_location?: Json | null;
           suggested_note?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           suggestion_confidence?: number | null;
           suggestion_source?: string | null;
@@ -1249,8 +1258,11 @@ export type Database = {
           match_status: string;
           matched_transaction_id: string | null;
           raw_text: string | null;
+          repays_checked_at: string | null;
           suggested_category_id: string | null;
           suggested_description: string | null;
+          suggested_repays_id: string | null;
+          suggested_repays_reason: Json | null;
           suggested_tags: string[];
           updated_at: string;
           user_id: string;
@@ -1269,8 +1281,11 @@ export type Database = {
           match_status?: string;
           matched_transaction_id?: string | null;
           raw_text?: string | null;
+          repays_checked_at?: string | null;
           suggested_category_id?: string | null;
           suggested_description?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           updated_at?: string;
           user_id: string;
@@ -1289,8 +1304,11 @@ export type Database = {
           match_status?: string;
           matched_transaction_id?: string | null;
           raw_text?: string | null;
+          repays_checked_at?: string | null;
           suggested_category_id?: string | null;
           suggested_description?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           updated_at?: string;
           user_id?: string;

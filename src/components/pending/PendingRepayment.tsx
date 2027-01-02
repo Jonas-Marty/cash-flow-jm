@@ -31,14 +31,19 @@ export function PendingRepayment({ p }: { p: PendingTransaction }) {
   if (!repays && !p.is_reimbursable) return null;
 
   const label = repays
-    ? t("pending.repays", { what: q.data || t("pending.row.untitled") })
+    ? t(p.status === "pending" ? "repay.will" : "pending.repays", {
+        what: q.data || t("pending.row.untitled"),
+      })
     : p.reimbursable_counterparty
       ? t("pending.reimbursable.from", { who: p.reimbursable_counterparty })
       : t("pending.reimbursable");
   const clear = async () => {
     try {
       await clearPendingRepayment(p.id);
-      await qc.invalidateQueries({ queryKey: ["pending_transactions"] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["pending_transactions"] }),
+        qc.invalidateQueries({ queryKey: ["open_expenses"] }),
+      ]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }

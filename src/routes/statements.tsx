@@ -34,14 +34,22 @@ import {
 import { DatePicker } from "@/components/DatePicker";
 import { StatementDocButton } from "@/components/StatementDocLink";
 import { StatementNameEditor } from "@/components/statements/StatementNameEditor";
+import { RepaymentBadge, RepaymentSuggestion } from "@/components/repayments/RepaymentLink";
 import { StatementLineTable } from "@/components/statements/StatementLineTable";
 import { NextcloudFilePicker, type PickedFile } from "@/components/NextcloudFilePicker";
+import {
+  dismissRepayment,
+  linkRepayment,
+  useOpenExpenses,
+  useRepaidBy,
+} from "@/hooks/useOpenExpenses";
 import { useNextcloudNames } from "@/hooks/useNextcloudNames";
 import { getNextcloudStatus } from "@/utils/nextcloud.functions";
 
 import { useI18n } from "@/i18n";
 import { fetchAccounts, fmtMoney } from "@/lib/finance";
 import { importState } from "@/lib/statementImportState";
+import type { OpenExpense } from "@/lib/openExpenses";
 import { STATEMENT_NAME_MAX, statementName } from "@/lib/statementName";
 import {
   deleteStatementImport,
@@ -252,7 +260,17 @@ function StatementsPage() {
       .filter((i) => i.file_source === "nextcloud")
       .map((i) => i.id),
   );
-  const symbol = accounts.find((a) => a.id === detail?.import.account_id)?.currency_symbol ?? "CHF";
+  const account = accountsQ.data?.find((a) => a.id === detail?.import.account_id);
+  const symbol = account?.currency_symbol ?? "CHF";
+
+  const openExpenses = (useOpenExpenses().data ?? []).filter(
+    (e) => e.currency === account?.currency_code,
+  );
+  const repaidBy = useRepaidBy(
+    (detail?.lines ?? []).flatMap((l) =>
+      l.amount > 0 && l.matched_transaction_id ? [l.matched_transaction_id] : [],
+    ),
+  ).data;
 
   const groups = React.useMemo(() => {
     const lines = detail?.lines ?? [];
@@ -277,7 +295,55 @@ function StatementsPage() {
     }
   }
 
-  function addLink(line: StatementLine) {
+  /** The payment is booked already, so the link is made at once. */
+  async function linkNow(incomeId: string, expense: OpenExpense) {
+    try {
+      if (await linkRepayment(expense.id, incomeId)) toast.success(t("repay.toast.linked"));
+      else toast.error(t("repay.toast.failed"));
+      // Budgets, balances owed and the lists all show the link.
+      await qc.invalidateQueries();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function dismiss(lineId: string) {
+    try {
+      await dismissRepayment("statement_import_lines", lineId);
+      await qc.invalidateQueries({ queryKey: ["statement_import", activeId] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** What a booked payment repays, or what it could repay. */
+  function bookedRepayment(l: StatementLine) {
+    const incomeId = l.matched_transaction_id;
+    if (!incomeId || l.amount <= 0 || !repaidBy) return null;
+    if (l.match_status !== "exact" && l.match_status !== "resolved") return null;
+    const what = repaidBy.get(incomeId);
+    const suggested = openExpenses.find((e) => e.id === l.suggested_repays_id);
+    if (what === undefined && !suggested) return null;
+    return (
+      <div className="mt-1.5">
+        {what !== undefined ? (
+          <RepaymentBadge what={what} />
+        ) : (
+          <RepaymentSuggestion
+            suggested={suggested!}
+            reason={l.suggested_repays_reason}
+            expenses={openExpenses}
+            symbol={symbol}
+            booked
+            onLink={(e) => void linkNow(incomeId, e)}
+            onDismiss={() => void dismiss(l.id)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  function addLink(line: StatementLine, repays: OpenExpense | null = null) {
     const tags = (line.suggested_tags ?? []).map((x) => `#${x}`).join(" ");
     const search: Record<string, string> = {
       amount: amountToInput(Math.abs(line.amount)),
@@ -289,6 +355,10 @@ function StatementsPage() {
     };
     if (line.suggested_category_id) search.category = line.suggested_category_id;
     if (tags) search.note = tags;
+    if (repays) {
+      search.reimburse_for = repays.id;
+      if (repays.category_id) search.category = repays.category_id;
+    }
     if (line.booking_date) search.occurred_on = line.booking_date;
     return search;
   }
@@ -342,6 +412,7 @@ function StatementsPage() {
               ↔ {m.occurred_on} · {m.description || "—"} · {fmtMoney(m.amount, symbol)}
             </div>
           )}
+          {bookedRepayment(l)}
         </div>
         <div className="flex items-center gap-2">
           <span
@@ -694,6 +765,7 @@ function StatementsPage() {
                             data: {
                               id: detail.import.id,
                               window_days: detail.import.match_window_days,
+                              recheck: true,
                             },
                           });
                           await qc.invalidateQueries({
@@ -744,10 +816,11 @@ function StatementsPage() {
                         importId={detail.import.id}
                         lines={groups.missing}
                         symbol={symbol}
-                        renderRowActions={(l) => (
+                        openExpenses={openExpenses}
+                        renderRowActions={(l, repays) => (
                           <>
                             <Button asChild size="sm" variant="outline">
-                              <Link to="/add" search={addLink(l) as never}>
+                              <Link to="/add" search={addLink(l, repays) as never}>
                                 {t("statements.action.create")}
                               </Link>
                             </Button>

@@ -15,15 +15,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  RepaymentBadge,
+  RepaymentBanner,
+  RepaymentSuggestion,
+} from "@/components/repayments/RepaymentLink";
 import { StatementPlaceDialog } from "@/components/statements/StatementPlaceDialog";
 import { DescriptionAutocomplete } from "@/components/DescriptionAutocomplete";
 import { TagAutocompleteInput } from "@/components/TagAutocomplete";
+import { dismissRepayment } from "@/hooks/useOpenExpenses";
 import { useRecentLocations } from "@/hooks/useRecentLocations";
 import { useRecentTransactions } from "@/hooks/useRecentTransactions";
 import { formatTags } from "@/lib/tagAutocomplete";
 import { useI18n } from "@/i18n";
 import { fetchCategories, fmtMoney } from "@/lib/finance";
 import type { TxLocation } from "@/lib/location";
+import type { OpenExpense } from "@/lib/openExpenses";
+import { groupByExpense } from "@/lib/repaymentSuggest";
 import { commitStatementLines } from "@/utils/statements.functions";
 import type { StatementLine } from "@/lib/ai/statementTypes";
 import type { SuggestionContext } from "@/lib/usageScoring";
@@ -35,6 +43,10 @@ type Draft = {
   note: string;
   amount: string;
   location: TxLocation | null;
+  /** The expense this payment repays; linked when the row is booked. */
+  repays: OpenExpense | null;
+  /** The user waved the suggested expense away. */
+  repaysDismissed?: boolean;
   checked: boolean;
   error?: string | null;
 };
@@ -49,6 +61,7 @@ function seed(line: StatementLine): Draft {
     note: "",
     amount: amountToInput(Math.abs(line.amount)),
     location: null,
+    repays: null,
     checked: false,
   };
 }
@@ -76,12 +89,15 @@ export function StatementLineTable({
   importId,
   lines,
   symbol,
+  openExpenses,
   renderRowActions,
 }: {
   importId: string;
   lines: StatementLine[];
   symbol: string;
-  renderRowActions?: (line: StatementLine) => React.ReactNode;
+  /** What an incoming line can repay, in this account's currency. */
+  openExpenses: OpenExpense[];
+  renderRowActions?: (line: StatementLine, repays: OpenExpense | null) => React.ReactNode;
 }) {
   const { t } = useI18n();
   const qc = useQueryClient();
@@ -133,6 +149,7 @@ export function StatementLineTable({
           longitude: d.location?.longitude ?? null,
           location_label: d.location?.label ?? null,
           location_source: d.location?.source ?? null,
+          repays_transaction_id: l.amount > 0 ? (d.repays?.id ?? null) : null,
         };
       });
       const bad = rows.find((r) => !Number.isFinite(r.amount) || r.amount <= 0);
@@ -151,18 +168,79 @@ export function StatementLineTable({
         return next;
       });
       qc.invalidateQueries({ queryKey: ["statement_import", importId] });
-      qc.invalidateQueries({ queryKey: ["transactions"] });
+      for (const key of ["transactions", "open_expenses", "reimbursables", "reimbursement_links"])
+        qc.invalidateQueries({ queryKey: [key] });
       if (ok > 0)
         toast.success(
           t("statements.toast.committed", { ok: String(ok), total: String(res.results.length) }),
         );
       const failed = res.results.length - ok;
+      const unlinked = res.results.filter((r) => r.unlinked).length;
+      if (unlinked > 0) toast.warning(t("repay.toast.unlinked", { n: String(unlinked) }));
       if (failed > 0) toast.error(t("statements.table.err.partial", { n: String(failed) }));
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
   });
 
   if (lines.length === 0) return null;
+
+  const draftAmount = (l: StatementLine) =>
+    Number(String(drafts[l.id]?.amount ?? "").replace(",", ".")) || 0;
+  /** What is left of an expense after the rows linked to it here, apart from `except`. */
+  const openLeft = (expenseId: string, except?: string) => {
+    const open = openExpenses.find((e) => e.id === expenseId)?.open ?? 0;
+    const here = lines
+      .filter((l) => l.id !== except && drafts[l.id]?.repays?.id === expenseId)
+      .reduce((sum, l) => sum + draftAmount(l), 0);
+    return Math.max(0, Math.round((open - here) * 100) / 100);
+  };
+  const suggestedFor = (l: StatementLine): OpenExpense | null => {
+    const d = drafts[l.id];
+    if (!d || d.repays || d.repaysDismissed || l.amount <= 0) return null;
+    const e = openExpenses.find((x) => x.id === l.suggested_repays_id);
+    const open = e ? openLeft(e.id) : 0;
+    return e && open > 0 ? { ...e, open } : null;
+  };
+  /** Also takes the expense's budget, unless the user picked one, and ticks the row. */
+  const link = (l: StatementLine, e: OpenExpense) =>
+    setDrafts((prev) => {
+      const d = prev[l.id] ?? seed(l);
+      const untouched = d.category_id === (l.suggested_category_id || "");
+      const own = categories.some((c) => c.id === e.category_id) ? e.category_id! : d.category_id;
+      return {
+        ...prev,
+        [l.id]: { ...d, repays: e, checked: true, category_id: untouched ? own : d.category_id },
+      };
+    });
+  const dismiss = (l: StatementLine) => {
+    patch(l.id, { repaysDismissed: true });
+    dismissRepayment("statement_import_lines", l.id).catch((e: unknown) =>
+      toast.error(e instanceof Error ? e.message : String(e)),
+    );
+  };
+  const groups = groupByExpense(
+    lines.flatMap((line) => {
+      const e = suggestedFor(line);
+      return e ? [{ line, expense: e, expense_id: e.id, amount: draftAmount(line) }] : [];
+    }),
+    (id) => openLeft(id),
+  );
+
+  const repayment = (l: StatementLine, d: Draft) =>
+    d.repays ? (
+      <RepaymentBadge what={d.repays.description} onRemove={() => patch(l.id, { repays: null })} />
+    ) : (
+      <RepaymentSuggestion
+        suggested={suggestedFor(l)}
+        reason={l.suggested_repays_reason}
+        expenses={openExpenses
+          .map((e) => ({ ...e, open: openLeft(e.id) }))
+          .filter((e) => e.open > 0)}
+        symbol={symbol}
+        onLink={(e) => link(l, e)}
+        onDismiss={() => dismiss(l)}
+      />
+    );
 
   const catSelect = (l: StatementLine) => (
     <Select
@@ -227,6 +305,19 @@ export function StatementLineTable({
         </Button>
       </div>
 
+      {groups.map((g) => (
+        <RepaymentBanner
+          key={g.expense_id}
+          n={g.rows.length}
+          more={lines.some((l) => drafts[l.id]?.repays?.id === g.expense_id)}
+          what={g.rows[0].expense.description}
+          open={g.open}
+          after={g.after}
+          symbol={symbol}
+          onLinkAll={() => g.rows.forEach((r) => link(r.line, r.expense))}
+        />
+      ))}
+
       {/* Desktop header */}
       <div className="hidden gap-2 px-3 text-[11px] uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[28px_88px_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,0.9fr)_110px_auto]">
         <span />
@@ -275,6 +366,13 @@ export function StatementLineTable({
                   {l.description}
                 </div>
               </div>
+              {/* Under the bank text on a phone, a line of its own in the table.
+                  Nothing open and nothing linked: no button that leads nowhere. */}
+              {l.amount > 0 && (openExpenses.length > 0 || d.repays) && (
+                <div className="my-2 min-w-0 lg:order-last lg:col-start-3 lg:col-end-[-1] lg:my-0">
+                  {repayment(l, d)}
+                </div>
+              )}
               <div className="mb-1 lg:mb-0">{catSelect(l)}</div>
               <div className="mb-1 lg:mb-0">
                 <TagAutocompleteInput
@@ -309,8 +407,12 @@ export function StatementLineTable({
                   onBlur={() => patch(l.id, { amount: formatAmountInput(d.amount) })}
                 />
               </div>
-              <div className="flex items-center justify-end gap-1">{renderRowActions?.(l)}</div>
-              {d.error && <p className="col-span-full text-xs text-destructive">{d.error}</p>}
+              <div className="flex items-center justify-end gap-1">
+                {renderRowActions?.(l, d.repays)}
+              </div>
+              {d.error && (
+                <p className="col-span-full text-xs lg:order-last text-destructive">{d.error}</p>
+              )}
             </li>
           );
         })}

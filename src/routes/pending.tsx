@@ -23,6 +23,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { LocationSection, type RecentLocation } from "@/components/LocationSection";
 import { PendingLineTable } from "@/components/pending/PendingLineTable";
+import { PendingRepaySuggestion } from "@/components/pending/PendingRepaySuggestion";
 import { PendingRepayment } from "@/components/pending/PendingRepayment";
 import { PendingOriginalPopover } from "@/components/pending/PendingOriginalPopover";
 import {
@@ -32,6 +33,7 @@ import {
   usePendingSaveError,
   type PendingValues,
 } from "@/lib/pendingEdits";
+import { usePendingRepay } from "@/hooks/usePendingRepay";
 import { useRecentLocations } from "@/hooks/useRecentLocations";
 import { useRecentTransactions } from "@/hooks/useRecentTransactions";
 import { DescriptionAutocomplete } from "@/components/DescriptionAutocomplete";
@@ -121,9 +123,10 @@ function PendingRoute() {
   const suggestMut = useMutation({
     mutationFn: () => enrichPendingTransactions({ data: { force: true } }),
     onSuccess: (s) => {
-      if (s.rows > 0) qc.invalidateQueries({ queryKey: ["pending_transactions"] });
-      if (s.rows === 0 || s.history + s.ai === 0) toast.info(t("pending.suggest.toast.none"));
-      else
+      if (s.rows > 0 || s.repayments > 0)
+        qc.invalidateQueries({ queryKey: ["pending_transactions"] });
+      if (s.repayments > 0) toast.success(t("repay.toast.found", { n: String(s.repayments) }));
+      if (s.rows > 0 && s.history + s.ai > 0)
         toast.success(
           t("pending.suggest.toast", {
             rows: String(s.rows),
@@ -131,6 +134,7 @@ function PendingRoute() {
             ai: String(s.ai),
           }),
         );
+      else if (s.repayments === 0) toast.info(t("pending.suggest.toast.none"));
       if (s.ai_status === "unavailable") toast.warning(t("pending.suggest.ai_unavailable"));
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
@@ -143,7 +147,7 @@ function PendingRoute() {
     let cancelled = false;
     enrichPendingTransactions({ data: {} })
       .then((s) => {
-        if (!cancelled && s.history + s.ai > 0)
+        if (!cancelled && s.history + s.ai + s.repayments > 0)
           qc.invalidateQueries({ queryKey: ["pending_transactions"] });
       })
       .catch(() => {
@@ -302,6 +306,7 @@ function PendingRow({
     [recentQ.data, description, location],
   );
 
+  const repay = usePendingRepay(accounts);
   const acc = accounts.find((a) => a.id === pending.source_account_id);
   const sym = acc?.currency_symbol ?? "CHF";
 
@@ -482,6 +487,22 @@ function PendingRow({
       {(pending.is_reimbursable || pending.repays_transaction_id || pending.repays_pending_id) && (
         <div className="px-6 pb-3">
           <PendingRepayment p={pending} />
+        </div>
+      )}
+      {/* A closed card shows a suggestion, not the bare button to pick an expense. */}
+      {(open || repay.suggestedFor(pending, type, sourceId)) && (
+        <div className="px-6 pb-3 empty:hidden">
+          <PendingRepaySuggestion
+            p={pending}
+            type={type}
+            accountId={sourceId}
+            symbol={sym}
+            repay={repay}
+            onLinked={(e) => {
+              if (!categoryId && categories.some((c) => c.id === e.category_id && !c.archived))
+                edit({ category_id: e.category_id! });
+            }}
+          />
         </div>
       )}
       {open && (

@@ -18,6 +18,9 @@ export interface StatementLine {
   suggested_description?: string | null;
   suggested_category_id?: string | null;
   suggested_tags?: string[] | null;
+  /** An open expense this incoming line may pay back, and why (readReason). */
+  suggested_repays_id?: string | null;
+  suggested_repays_reason?: import("@/lib/repaymentSuggest").RepayReason | null;
 }
 
 export interface StatementImport {

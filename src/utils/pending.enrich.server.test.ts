@@ -33,6 +33,7 @@ const resolveEndpoint = vi.hoisted(() => vi.fn());
 const callJsonModel = vi.hoisted(() => vi.fn());
 vi.mock("./ai.server", () => ({ resolveEndpoint }));
 vi.mock("./statements.server", () => ({ callJsonModel }));
+vi.mock("./repaymentSuggest.server", () => ({ suggestPendingRepayments: async () => 0 }));
 
 import { enrichPending } from "./pending.enrich.server";
 
