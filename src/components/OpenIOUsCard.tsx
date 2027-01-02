@@ -33,6 +33,7 @@ import {
   setReimbursableStatus,
   writeOffReimbursable,
   fmtMoney,
+  type Category,
   type Transaction,
   type ReimbursementLink,
 } from "@/lib/finance";
@@ -124,6 +125,14 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
     };
   })();
 
+  // A closed scope keeps its result, so nothing is written off to it. The entry's
+  // own category is preselected, unless it is one of those.
+  const writeOffCategories = (categoriesQ.data ?? []).filter((c) => !c.archived && !c.closed_at);
+  const writeOffCategory = writeOffCategories.find((c) => c.id === writeOffCategoryId);
+  const closedScope = (categoriesQ.data ?? []).find(
+    (c) => c.id === writeOffTx?.category_id && c.is_scope && c.closed_at,
+  );
+
   const invalidateReimbursables = async () => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["reimbursables"] }),
@@ -145,11 +154,11 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
     }
   };
   const onWriteOffConfirm = async () => {
-    if (!writeOffTx || !writeOffCategoryId) return;
+    if (!writeOffTx || !writeOffCategory) return;
     setWriteOffBusy(true);
     try {
       const { skippedSettlingIds } = await writeOffReimbursable(writeOffTx.id, {
-        categoryId: writeOffCategoryId,
+        categoryId: writeOffCategory.id,
         note: writeOffNote.trim() || null,
       });
       if (skippedSettlingIds.length > 0) {
@@ -159,7 +168,15 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
       } else {
         toast.success(tr("iou.writeoff.toast"));
       }
+      const closedBefore = (categoriesQ.data ?? []).filter((c) => c.is_scope && c.closed_at);
       await invalidateReimbursables();
+      // Moving a booking out of a closed scope reopens it in the database.
+      const now = qc.getQueryData<Category[]>(["categories"]) ?? [];
+      for (const scope of closedBefore) {
+        if (now.some((c) => c.id === scope.id && !c.closed_at)) {
+          toast.info(tr("toast.scope_reopened", { name: scope.name }));
+        }
+      }
       setWriteOffTx(null);
       setWriteOffCategoryId("");
       setWriteOffNote("");
@@ -542,20 +559,26 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
             </p>
             <div className="space-y-1">
               <Label>{tr("iou.writeoff.category")}</Label>
-              <Select value={writeOffCategoryId} onValueChange={setWriteOffCategoryId}>
+              <Select value={writeOffCategory?.id ?? ""} onValueChange={setWriteOffCategoryId}>
                 <SelectTrigger>
                   <SelectValue placeholder="…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(categoriesQ.data ?? [])
-                    .filter((c) => !c.archived)
-                    .map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
+                  {writeOffCategories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
+              {closedScope && (
+                <p className="text-xs text-warning">
+                  {tr("iou.writeoff.closed_scope", { name: closedScope.name })}{" "}
+                  <Link to="/scopes" className="underline underline-offset-2">
+                    {tr("iou.writeoff.closed_scope.link")}
+                  </Link>
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label>{tr("iou.writeoff.note")}</Label>
@@ -572,7 +595,7 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
             </Button>
             <Button
               onClick={onWriteOffConfirm}
-              disabled={!writeOffCategoryId || writeOffBusy || linksQ.isLoading}
+              disabled={!writeOffCategory || writeOffBusy || linksQ.isLoading}
             >
               {writeOffSummary && !writeOffSummary.isSurplus
                 ? tr("iou.writeoff.submit_amount", { amount: writeOffSummary.result })
