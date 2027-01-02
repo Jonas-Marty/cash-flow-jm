@@ -157,6 +157,7 @@ export async function bookTransaction(
   payload: ReturnType<typeof normalizeTransactionInput> & {
     is_reimbursable?: boolean;
     reimbursable_counterparty?: string | null;
+    id?: string;
   },
 ) {
   // Verify referenced accounts/category belong to this user — RLS would

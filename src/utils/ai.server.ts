@@ -2,6 +2,7 @@
 // Loads BYO provider credentials, runs the tool-call loop, executes tools
 // against the user-scoped Supabase client (RLS applies).
 
+import { addAction } from "@/lib/ai/chatActions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { redactSecrets } from "@/lib/redactSecrets";
 import { cachedTokens } from "@/lib/aiUsage";
@@ -870,24 +871,6 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: "list_open_ious",
-    description: "List open IOUs (reimbursable expenses that have not been fully repaid yet).",
-    parameters: { type: "object", properties: {}, additionalProperties: false },
-    exec: async (_a, sb) => {
-      const { data, error } = await sb
-        .from("transactions")
-        .select(
-          "id, occurred_on, amount, description, reimbursable_counterparty, reimbursable_status",
-        )
-        .eq("is_reimbursable", true)
-        .eq("reimbursable_status", "open")
-        .order("occurred_on", { ascending: false })
-        .limit(100);
-      if (error) return { ok: false, error: error.message };
-      return { ok: true, data };
-    },
-  },
-  {
     name: "search_help",
     description:
       "Search the user guide by keyword. Use this to answer 'how do I…' or privacy/GDPR questions. Returns whole pages from the published guide, German and English, each with its URL — cite that URL when you use one.",
@@ -1324,7 +1307,9 @@ export async function runChat(
   ];
   if (opts.caps.vision === false) stripImages(messages);
 
-  const toolSpecs = TOOLS.map((t) => ({
+  const { chatTools } = await import("./chatTools.server");
+  const tools = [...TOOLS, ...chatTools()];
+  const toolSpecs = tools.map((t) => ({
     type: "function" as const,
     function: { name: t.name, description: t.description, parameters: t.parameters },
   }));
@@ -1350,7 +1335,7 @@ export async function runChat(
   let correctionsLeft = 1;
   let toolsConfirmed = opts.caps.tools === true;
 
-  for (let step = 0; step < 8; step++) {
+  for (let step = 0; step < 12; step++) {
     const reqStarted = Date.now();
     const resp = await fetch(`${creds.base_url}/chat/completions`, {
       method: "POST",
@@ -1449,7 +1434,7 @@ export async function runChat(
         !toolsConfirmed &&
         looksLikeTextToolCall(
           replyText,
-          TOOLS.map((t) => t.name),
+          tools.map((t) => t.name),
         )
       ) {
         retriesLeft--;
@@ -1486,7 +1471,7 @@ export async function runChat(
 
     // Execute tool calls in order.
     for (const call of msg.tool_calls) {
-      const tool = TOOLS.find((t) => t.name === call.function.name);
+      const tool = tools.find((t) => t.name === call.function.name);
       let result: ToolResult;
       const toolStarted = Date.now();
       let parsedArgs: Record<string, unknown> = {};
@@ -1504,7 +1489,12 @@ export async function runChat(
           result = { ok: false, error: e instanceof Error ? e.message : String(e) };
         }
       }
-      if (result.ok && result.action) lastAction = result.action;
+      let shown = false;
+      if (result.ok && result.action) {
+        const r = addAction(lastAction, result.action);
+        lastAction = r.action;
+        shown = r.added;
+      }
       await writeAudit({
         user_id: userId,
         kind: "tool_call",
@@ -1528,9 +1518,7 @@ export async function runChat(
         },
       });
       // The action (with its draft) goes to the client, not back to the model.
-      const forModel = result.ok
-        ? { ok: true, data: result.data, button_shown: !!result.action }
-        : result;
+      const forModel = result.ok ? { ok: true, data: result.data, button_shown: shown } : result;
       messages.push({
         role: "tool",
         tool_call_id: call.id,
