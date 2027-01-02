@@ -26,18 +26,18 @@ Authorization: Bearer cfjm_dein-token
 
 ## Was ein Token darf [#no-scopes]
 
-Das wählst du beim Erstellen, zusammen mit der Gültigkeitsdauer. Jede Stufe enthält die darüber:
+Das wählst du beim Erstellen, zusammen mit der Gültigkeitsdauer, und kannst es später in der Liste der Tokens ändern. Jede Stufe enthält die darüber:
 
 | Stufe | Darf |
 | --- | --- |
 | **Lesen** | alles in deinem Account nachschauen |
 | **Lesen und vorschlagen** | auch offene Buchungen einliefern und Beträge für wiederkehrende Rechnungen |
-| **Lesen und buchen** | auch direkt buchen |
+| **Lesen und buchen** | auch direkt buchen und über einen Agenten wiederkehrende Regeln anlegen |
 | **Alles** | auch offene Buchungen löschen, Dateien anhängen, Auszüge erfassen und importieren |
 
 Einen Aufruf, den die Stufe nicht abdeckt, lehnt die API mit Status **403** ab. Tokens aus der Zeit vor den Stufen dürfen alles und laufen nicht ab.
 
-Ein Token sieht immer deinen ganzen Account, auf ein einzelnes Konto lässt es sich nicht beschränken. Leg pro Client ein eigenes an, dann kannst du eines widerrufen, ohne die anderen zu treffen. Widerrufen wirkt beim nächsten Aufruf.
+Ein Token sieht immer deinen ganzen Account, auf ein einzelnes Konto lässt es sich nicht beschränken. Leg pro Client ein eigenes an, dann kannst du eines widerrufen, ohne die anderen zu treffen. Widerrufen und Ändern der Stufe wirken beim nächsten Aufruf. Ein Agent muss sich eventuell neu verbinden, damit er Neues sieht. Erlaubst du mehr, gilt das überall, wo du dieses Token eingetragen hast; ist es vielleicht in falsche Hände geraten, leg lieber ein neues an.
 
 ## 300 Aufrufe pro Minute [#no-rate-limiting]
 
@@ -76,11 +76,13 @@ Anders `POST /api/public/transactions`: Das **bucht sofort**. Es braucht ein Tok
 
 ## Den eigenen KI-Agenten verbinden [#agents]
 
-Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen, aber nie Beträge ändern oder etwas löschen.
+Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen und mit *Lesen und buchen* wiederkehrende Regeln anlegen. Beträge ändern oder etwas löschen kann er nie.
 
 Ein Beispiel: „Prüf meinen letzten Visa-Auszug auf fehlende Buchungen und schlag sie vor.“ Der Agent vergleicht die Zeilen mit deinen Buchungen und füllt Beschreibung, Kategorie und Tags aus oder schlägt eine vorhandene Buchung als Treffer vor. Du siehst das unter [Auszüge](/statements) und buchst oder bestätigst es dort. Den Auszug musst du vorher importiert haben.
 
 Ein zweites: „Ich habe im Pfadilager für 150 eingekauft, und 12 Leute haben mir je 12 zurückbezahlt. Erfass alles.“ Der Agent schlägt die Ausgabe als rückzahlbar vor und pro Person eine Einnahme. Unter [Offen](/pending) steht bei jeder Einnahme, was sie zurückzahlt. Bestätige sie in beliebiger Reihenfolge, die App verknüpft sie. Was noch fehlt, bleibt bei deinen offenen IOUs. Mit einem Token, das buchen darf, kann der Agent auch Einträge verknüpfen, die du schon früher gebucht hast.
+
+Oder: „Richte mein Handyabo ein, 39 im Monat, immer am 25.“ Das braucht *Lesen und buchen*, weil die Regel später von selbst bucht. Der Agent sagt dir, ob jede Zahlung automatisch gebucht wird oder auf deine Bestätigung wartet, und eine Regel beginnt nie in der Vergangenheit. Ändern oder löschen kannst du sie in den Einstellungen unter *Wiederkehrende Buchungen*.
 
 ### Bevor du einen verbindest [#agent-safety]
 

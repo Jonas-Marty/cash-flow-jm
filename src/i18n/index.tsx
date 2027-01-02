@@ -1460,9 +1460,13 @@ const de: Dict = {
   "apitokens.access_hint.propose":
     "Kann auch Buchungen vorschlagen. Sie warten unter Offen, bis du sie bestätigst.",
   "apitokens.access_hint.book":
-    "Kann auch direkt buchen, ohne dass du in der App bestätigst. Ändern und löschen kann es nicht.",
+    "Kann auch direkt buchen und wiederkehrende Regeln anlegen, ohne dass du in der App bestätigst. Ändern und löschen kann es nicht.",
   "apitokens.access_hint.full":
     "Alles, was die API kann, auch löschen, Anhänge und Auszüge. Nur für Programme, die das brauchen.",
+  "apitokens.access_of": "Was {name} darf",
+  "apitokens.access_changed": "Gespeichert. Verbinde deinen Agenten neu, damit er es bemerkt.",
+  "apitokens.confirm_more":
+    "Mehr erlauben für „{name}“? Das gilt überall, wo dieses Token eingetragen ist.",
   "apitokens.lifetime": "Gültig",
   "apitokens.days": "{n} Tage",
   "apitokens.never": "Unbegrenzt",
@@ -3830,9 +3834,12 @@ const en: Dict = {
   "apitokens.access_hint.propose":
     "Can also propose transactions. They wait under Pending until you confirm them.",
   "apitokens.access_hint.book":
-    "Can also book directly, without you confirming in the app. It cannot change or delete.",
+    "Can also book directly and create recurring rules, without you confirming in the app. It cannot change or delete.",
   "apitokens.access_hint.full":
     "Everything the API can do, including deleting, attachments and statements. Only for programs that need it.",
+  "apitokens.access_of": "What {name} may do",
+  "apitokens.access_changed": "Saved. Reconnect your agent so that it notices.",
+  "apitokens.confirm_more": "Allow more for “{name}”? This applies everywhere this token is used.",
   "apitokens.lifetime": "Valid for",
   "apitokens.days": "{n} days",
   "apitokens.never": "No end date",
