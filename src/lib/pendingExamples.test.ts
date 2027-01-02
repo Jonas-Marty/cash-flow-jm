@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrivalText,
   buildPendingPrompt,
+  inOwnSpelling,
   resolvePromptRefs,
   similarBookings,
   suggestFromArrivals,
@@ -165,6 +166,30 @@ describe("similarBookings", () => {
     ];
     const found = similarBookings([row("bezahlt", { amount: 4, ...here })], books2).get("row-1")!;
     expect(found.map((s) => s.booking.description)).toEqual(["Parkhaus"]);
+  });
+});
+
+describe("inOwnSpelling", () => {
+  const books = [
+    past("Bäckerei Hug"),
+    past("Coop-Pronto"),
+    past("coop pronto"),
+    past("SBB Ticket"),
+  ];
+
+  it("puts back capitals, umlauts and punctuation", () => {
+    expect(inOwnSpelling("bäckerei hug", books)).toBe("Bäckerei Hug");
+    expect(inOwnSpelling("BAECKEREI HUG", books)).toBe("Bäckerei Hug");
+    expect(inOwnSpelling("sbb-ticket", books)).toBe("SBB Ticket");
+  });
+
+  it("takes the latest of several spellings, unless the title is one of them", () => {
+    expect(inOwnSpelling("COOP PRONTO", books)).toBe("Coop-Pronto");
+    expect(inOwnSpelling("coop pronto", books)).toBe("coop pronto");
+  });
+
+  it("leaves a new title alone", () => {
+    expect(inOwnSpelling("Bäckerei Schmid", books)).toBe("Bäckerei Schmid");
   });
 });
 

@@ -14,6 +14,7 @@ import {
   PENDING_SYSTEM,
   arrivalText,
   buildPendingPrompt,
+  inOwnSpelling,
   resolvePromptRefs,
   similarBookings,
   suggestFromArrivals,
@@ -389,7 +390,7 @@ async function enrich(userId: string, force: boolean): Promise<EnrichSummary> {
           .update(
             s
               ? {
-                  suggested_description: s.description,
+                  suggested_description: s.description && inOwnSpelling(s.description, history),
                   suggested_category_id: s.category_id,
                   suggested_note: s.note,
                   suggested_location: chosen ?? hint?.location ?? place?.location ?? null,

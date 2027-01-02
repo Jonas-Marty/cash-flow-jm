@@ -85,6 +85,11 @@ function noteText(note: string | null | undefined): string {
     .trim();
 }
 
+/** BAECKEREI and Bäckerei end up the same; the input is already normalised. */
+function foldUmlauts(s: string): string {
+  return s.replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
+}
+
 /**
  * Words worth comparing. Banks write BAECKEREI for Bäckerei, and amounts,
  * dates, card and terminal numbers differ on every payment, so umlauts are
@@ -94,7 +99,7 @@ function words(text: string | null | undefined): string[] {
   return normalizeDescription(text)
     .split(" ")
     .filter((w) => w.length >= 3 && (w.match(/\d/g)?.length ?? 0) < 2)
-    .map((w) => w.replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u"));
+    .map(foldUmlauts);
 }
 
 /** The text with everything that changes from payment to payment left out, each word once. */
@@ -284,6 +289,8 @@ export function similarBookings(
 const NOTIFICATION_CHARS = 400;
 const EXAMPLE_TEXT_CHARS = 160;
 const NOTE_CHARS = 80;
+/** As long as a suggested title may be, so a copied one is never cut short. */
+const TITLE_CHARS = 120;
 const TAG_LIMIT = 40;
 
 export const PENDING_SYSTEM = `You fill in payments that arrived from phone notifications or a bank, in a personal finance app, the way this user would have done it.
@@ -373,7 +380,7 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
       .slice(0, input.titleLimit)
       .forEach((list) =>
         out.push(
-          `${oneLine(list[0].description, 80)} | ${list.length} | ${category(
+          `${oneLine(list[0].description, TITLE_CHARS)} | ${list.length} | ${category(
             mostCommon(list.map((b) => b.category_id))?.[0] ?? null,
           )}`,
         ),
@@ -408,7 +415,7 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
       ].filter(Boolean);
       out.push(
         `- ${[
-          oneLine(b.description, 80),
+          oneLine(b.description, TITLE_CHARS),
           times,
           category(b.category_id),
           b.amount.toFixed(2),
@@ -419,6 +426,27 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
     }
   });
   return { text: out.join("\n"), rowIds, categoryIds };
+}
+
+/**
+ * A title the user already has, in the user's own spelling. Models are told to
+ * copy titles exactly and mostly do; when one changes the capitals, umlauts or
+ * punctuation, this puts them back. A title the user has never used is kept as
+ * the model wrote it. `past` is newest first, so the latest spelling wins.
+ */
+export function inOwnSpelling(title: string, past: PastBooking[]): string {
+  const key = normalizeDescription(title);
+  if (!key) return title;
+  let same: string | null = null;
+  let alike: string | null = null;
+  for (const b of past) {
+    const own = (b.description ?? "").trim();
+    if (own === title) return title;
+    const ownKey = normalizeDescription(own);
+    if (!same && ownKey === key) same = own;
+    if (!alike && ownKey && foldUmlauts(ownKey) === foldUmlauts(key)) alike = own;
+  }
+  return same ?? alike ?? title;
 }
 
 /** The model's answer with its refs turned back into ids; unknown refs stay out. */

@@ -103,7 +103,7 @@ describe("enrichPending", () => {
     db.tables.transactions = [booked("t1", "Znüni")];
     db.tables.pending_transactions = [pending(), arrived("a1", "t1")];
     callJsonModel.mockResolvedValue({
-      suggestions: [{ pending_id: "r1", description: "Znüni", category: "c1", confidence: 0.9 }],
+      suggestions: [{ pending_id: "r1", description: "ZNUENI", category: "c1", confidence: 0.9 }],
     });
     const s = await enrichPending("u");
     expect(callJsonModel.mock.calls[0][2]).toContain("- Znüni | 1 | c1 Auswärts");
