@@ -22,6 +22,13 @@ import {
   suggestForLines,
   type LineSuggestion,
 } from "./mcpStatements.server";
+import {
+  findRepaidExpense,
+  linkBooked,
+  linkExisting,
+  repaidAmounts,
+  repaysColumns,
+} from "./mcpRepayments.server";
 import { enrichPending } from "./pending.enrich.server";
 import { bookTransaction, searchTransactions } from "./transactions.server";
 
@@ -120,6 +127,20 @@ const ENTRY_PROPERTIES = {
     description: "Short, worded like the user's earlier entries.",
   },
   note: { type: "string", maxLength: 2000 },
+  reimbursable: {
+    type: "boolean",
+    description: "Expenses only: others will pay some or all of it back to the user.",
+  },
+  person: {
+    type: "string",
+    maxLength: 200,
+    description: "With reimbursable: who will pay it back.",
+  },
+  repays: {
+    ...UUID,
+    description:
+      "Incomes only: id of the expense this money pays back, booked or still in Pending. Links the two. One income per person who paid, with the name in the description. Leave category out to use the expense's own, so that its budget carries only the user's share.",
+  },
   allow_duplicate: {
     type: "boolean",
     description: "Set only after the user confirmed that a matching entry is a different one.",
@@ -143,13 +164,27 @@ async function prepareEntry(a: Args, userId: string) {
       `${from.name} is in ${from.currency_code} and ${to.name} in ${to.currency_code}: give received_amount in ${to.currency_code}`,
     );
   }
+  const reimbursable = a.reimbursable === true;
+  if (reimbursable && a.type !== "expense") throw new ToolError("reimbursable is for expenses");
+  if (text(a.person) && !reimbursable) throw new ToolError("person goes with reimbursable");
+  if (a.repays != null && a.type !== "income") throw new ToolError("repays is for incomes");
+  const repays = a.repays != null ? await findRepaidExpense(userId, String(a.repays)) : null;
+  if (typeof repays === "string") throw new ToolError(`repays: ${repays}`);
+  if (repays) {
+    if (!text(a.description)) throw new ToolError("repays needs a description: who paid");
+    if (repays.open <= 0) throw new ToolError("repays: nothing is left open on this expense");
+    const paid = accounts.find((r) => r.id === repays.accountId);
+    if (paid?.currency_code !== from.currency_code) {
+      throw new ToolError(`repays: the expense is in ${paid?.currency_code}, not in this currency`);
+    }
+  }
   const category = text(a.category)
     ? pick(
         categories.filter((c) => !c.archived && !c.closed_at),
         text(a.category)!,
         "open category",
       )
-    : null;
+    : (categories.find((c) => c.id === repays?.categoryId && !c.archived && !c.closed_at) ?? null);
 
   const parsed = transactionInputSchema.safeParse({
     type: a.type,
@@ -173,6 +208,8 @@ async function prepareEntry(a: Args, userId: string) {
       amount: entry.amount,
       type: entry.type,
       source_account_id: entry.source_account_id,
+      // Several people often pay back the same amount on the same day.
+      ...(repays && { description: entry.description }),
     };
     const [booked, pending] = await Promise.all([
       supabaseAdmin.from("transactions").select("description").match(same).limit(3),
@@ -194,6 +231,11 @@ async function prepareEntry(a: Args, userId: string) {
   }
   return {
     entry,
+    repays,
+    reimbursable: {
+      is_reimbursable: reimbursable,
+      reimbursable_counterparty: reimbursable ? (text(a.person) ?? null) : null,
+    },
     summary: {
       type: entry.type,
       amount: entry.amount,
@@ -203,6 +245,12 @@ async function prepareEntry(a: Args, userId: string) {
       to_account: to?.name ?? null,
       category: category?.name ?? null,
       description: entry.description,
+      ...(reimbursable && { reimbursable: true, person: text(a.person) ?? null }),
+      ...(repays && {
+        repays: repays.description,
+        covers: Math.min(entry.amount, repays.open),
+        expense_open_after: Math.max(0, Math.round((repays.open - entry.amount) * 100) / 100),
+      }),
     },
   };
 }
@@ -322,7 +370,7 @@ export const MCP_TOOLS: McpTool[] = [
         category: t.category_name,
         description: t.description,
         note: t.note,
-        split_parts: t.split_parts.map(({ id: _id, ...part }) => part),
+        split_parts: t.split_parts,
       }));
     },
   },
@@ -365,11 +413,11 @@ export const MCP_TOOLS: McpTool[] = [
     name: "list_open_ious",
     title: "Open IOUs",
     description:
-      "Expenses someone still has to pay back to the user, newest first, at most 100. The amount is the whole expense; part of it may already be repaid.",
+      "Booked expenses someone still has to pay back to the user, newest first, at most 100. open is what is left of amount after the repayments so far.",
     needs: "read",
     properties: {},
-    run: async (_a, { userId }) =>
-      must(
+    run: async (_a, { userId }) => {
+      const rows = must(
         await supabaseAdmin
           .from("transactions")
           .select("id, occurred_on, amount, description, reimbursable_counterparty")
@@ -378,13 +426,20 @@ export const MCP_TOOLS: McpTool[] = [
           .eq("reimbursable_status", "open")
           .order("occurred_on", { ascending: false })
           .limit(100),
-      ).map((r) => ({
+      );
+      const repaid = await repaidAmounts(
+        userId,
+        rows.map((r) => r.id),
+      );
+      return rows.map((r) => ({
         id: r.id,
         date: r.occurred_on,
         amount: Number(r.amount),
+        open: Math.round((Number(r.amount) - (repaid.get(r.id) ?? 0)) * 100) / 100,
         description: r.description,
         person: r.reimbursable_counterparty,
-      })),
+      }));
+    },
   },
   {
     name: "list_recurring_rules",
@@ -433,7 +488,7 @@ export const MCP_TOOLS: McpTool[] = [
         supabaseAdmin
           .from("pending_transactions")
           .select(
-            "id, occurred_on, type, amount, source_account_id, destination_account_id, category_id, description, note, external_source",
+            "id, occurred_on, type, amount, source_account_id, destination_account_id, category_id, description, note, external_source, is_reimbursable, reimbursable_counterparty, repays_transaction_id, repays_pending_id",
           )
           .eq("user_id", userId)
           .eq("status", "pending")
@@ -452,6 +507,10 @@ export const MCP_TOOLS: McpTool[] = [
         description: r.description,
         note: r.note,
         sent_by: r.external_source,
+        ...(r.is_reimbursable && { reimbursable: true, person: r.reimbursable_counterparty }),
+        ...((r.repays_transaction_id ?? r.repays_pending_id) && {
+          repays: r.repays_transaction_id ?? r.repays_pending_id,
+        }),
       }));
     },
   },
@@ -511,11 +570,17 @@ export const MCP_TOOLS: McpTool[] = [
     properties: ENTRY_PROPERTIES,
     required: ENTRY_REQUIRED,
     run: async (a, caller) => {
-      const { entry, summary } = await prepareEntry(a, caller.userId);
+      const { entry, reimbursable, repays, summary } = await prepareEntry(a, caller.userId);
       const row = must(
         await supabaseAdmin
           .from("pending_transactions")
-          .insert({ ...entry, user_id: caller.userId, external_source: caller.tokenName })
+          .insert({
+            ...entry,
+            ...reimbursable,
+            ...(repays && repaysColumns(repays)),
+            user_id: caller.userId,
+            external_source: caller.tokenName,
+          })
           .select("id")
           .single(),
       );
@@ -526,6 +591,33 @@ export const MCP_TOOLS: McpTool[] = [
         );
       }
       return { status: "waiting for the user in Pending", id: row.id, ...summary };
+    },
+  },
+  {
+    name: "link_repayments",
+    title: "Link repayments to an expense",
+    description:
+      "Say which incomes that already exist pay back an expense. For entries still in Pending the link is made when the user confirms them. Booked incomes are linked at once, which needs a token that may book. Amounts stay as they are. For new entries use repays in propose_transaction instead.",
+    needs: "propose",
+    properties: {
+      expense_id: { ...UUID, description: "The expense, booked or in Pending." },
+      income_ids: { type: "array", minItems: 1, maxItems: 100, items: UUID },
+    },
+    required: ["expense_id", "income_ids"],
+    run: async (a, caller) => {
+      const expense = await findRepaidExpense(caller.userId, String(a.expense_id));
+      if (typeof expense === "string") throw new ToolError(expense);
+      const results = await linkExisting(
+        caller.userId,
+        expense,
+        a.income_ids as string[],
+        allowsAccess(caller.access, "book"),
+      );
+      if (results.some((r) => !r.error)) {
+        const table = expense.booked ? "transactions" : "pending_transactions";
+        await recordWrite(caller, "link_repayments", table, expense.id);
+      }
+      return { expense: expense.description, results };
     },
   },
   {
@@ -598,15 +690,35 @@ export const MCP_TOOLS: McpTool[] = [
     name: "book_transaction",
     title: "Book a transaction",
     description:
-      "Book an entry directly. It counts at once and the user is not asked again in the app, so only use it when the user told you to book this entry. This server cannot change or delete entries.",
+      "Book an entry directly. It counts at once and the user is not asked again in the app, so only use it when the user told you to book this entry. Amounts cannot be changed and entries cannot be deleted here.",
     needs: "book",
     properties: ENTRY_PROPERTIES,
     required: ENTRY_REQUIRED,
     run: async (a, caller) => {
-      const { entry, summary } = await prepareEntry(a, caller.userId);
-      const booked = await bookTransaction(caller.userId, entry);
+      const { entry, reimbursable, repays, summary } = await prepareEntry(a, caller.userId);
+      if (repays && !repays.booked) {
+        throw new ToolError(
+          "repays: this expense still waits in Pending. Propose the repayment too, or ask the user to confirm the expense first.",
+        );
+      }
+      const booked = await bookTransaction(caller.userId, { ...entry, ...reimbursable });
       if (!booked.ok) throw new Error(booked.error);
       await recordWrite(caller, "book_transaction", "transactions", booked.data.id);
+      // The entry is booked by now: an error here must not read as "try again".
+      const linked = repays
+        ? await linkBooked(caller.userId, repays.id, booked.data.id).catch((e: unknown) => {
+            log.error({ event: "mcp.link_failed", userId: caller.userId, err: e });
+            return 0;
+          })
+        : null;
+      if (linked === 0) {
+        return {
+          status:
+            "booked, but not linked to the expense. Do not book it again; try link_repayments with this id.",
+          id: booked.data.id,
+          ...summary,
+        };
+      }
       return { status: "booked", id: booked.data.id, ...summary };
     },
   },

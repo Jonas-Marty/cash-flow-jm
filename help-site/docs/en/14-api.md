@@ -77,9 +77,11 @@ A transaction sent to `/api/public/pending-transactions` lands under **Pending**
 
 ## Connecting your own AI agent [#agents]
 
-An agent such as Claude Code, Hermes or OpenCode can use Cash-Flow through MCP, a common standard for this. The address is `https://cash-flow.wi-wo.ch/mcp`, and it signs in with a token as above. The agent can look up accounts, budgets, transactions, totals, IOUs, recurring rules, pending entries and imported statements. Depending on the token it can also propose or book transactions. It can never change or delete anything.
+An agent such as Claude Code, Hermes or OpenCode can use Cash-Flow through MCP, a common standard for this. The address is `https://cash-flow.wi-wo.ch/mcp`, and it signs in with a token as above. The agent can look up accounts, budgets, transactions, totals, IOUs, recurring rules, pending entries and imported statements. Depending on the token it can also propose or book transactions. It can link repayments to an expense, but it can never change amounts or delete anything.
 
 An example: "Check my latest Visa statement for missing transactions and propose them." The agent compares the lines with your transactions and fills in description, category and tags, or suggests an existing transaction as the match. You see this under [Statements](/statements) and book or confirm it there. The statement has to be imported first.
+
+Another one: "I paid 150 for groceries at the scout camp, and 12 people each paid me back 12. Enter all of it." The agent proposes the expense as reimbursable and one income per person. Under [Pending](/pending) each income says what it repays. Confirm them in any order, and the app links them. What is still open stays under your open IOUs. With a token that may book, the agent can also link entries you booked earlier.
 
 ### Before you connect one [#agent-safety]
 

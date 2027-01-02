@@ -805,6 +805,7 @@ export type Database = {
           external_ref: string | null;
           external_source: string | null;
           id: string;
+          is_reimbursable: boolean;
           latitude: number | null;
           location_accuracy_m: number | null;
           location_label: string | null;
@@ -813,8 +814,11 @@ export type Database = {
           note: string | null;
           occurred_on: string;
           original: Json | null;
+          reimbursable_counterparty: string | null;
           reject_reason: string | null;
           rejected_at: string | null;
+          repays_pending_id: string | null;
+          repays_transaction_id: string | null;
           source_account_id: string;
           status: Database["public"]["Enums"]["pending_transaction_status"];
           suggested_at: string | null;
@@ -842,6 +846,7 @@ export type Database = {
           external_ref?: string | null;
           external_source?: string | null;
           id?: string;
+          is_reimbursable?: boolean;
           latitude?: number | null;
           location_accuracy_m?: number | null;
           location_label?: string | null;
@@ -850,8 +855,11 @@ export type Database = {
           note?: string | null;
           occurred_on?: string;
           original?: Json | null;
+          reimbursable_counterparty?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
+          repays_pending_id?: string | null;
+          repays_transaction_id?: string | null;
           source_account_id: string;
           status?: Database["public"]["Enums"]["pending_transaction_status"];
           suggested_at?: string | null;
@@ -879,6 +887,7 @@ export type Database = {
           external_ref?: string | null;
           external_source?: string | null;
           id?: string;
+          is_reimbursable?: boolean;
           latitude?: number | null;
           location_accuracy_m?: number | null;
           location_label?: string | null;
@@ -887,8 +896,11 @@ export type Database = {
           note?: string | null;
           occurred_on?: string;
           original?: Json | null;
+          reimbursable_counterparty?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
+          repays_pending_id?: string | null;
+          repays_transaction_id?: string | null;
           source_account_id?: string;
           status?: Database["public"]["Enums"]["pending_transaction_status"];
           suggested_at?: string | null;
@@ -2049,6 +2061,10 @@ export type Database = {
           spent_or_received: number;
           variance: number;
         }[];
+      };
+      link_repayment: {
+        Args: { p_original_id: string; p_settling_id: string; p_user_id: string };
+        Returns: number;
       };
       category_month_spending_for_user: {
         Args: { p_month: string; p_user_id: string };

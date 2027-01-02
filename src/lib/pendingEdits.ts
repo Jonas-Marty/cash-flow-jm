@@ -196,7 +196,8 @@ export function valuesToColumns(v: Partial<PendingValues>): Record<string, unkno
  * transfer target and place.
  */
 export function pendingEditSearch(
-  p: Pick<PendingTransaction, "id">,
+  p: Pick<PendingTransaction, "id"> &
+    Partial<Pick<PendingTransaction, "is_reimbursable" | "reimbursable_counterparty">>,
   v: PendingValues,
 ): Record<string, string> {
   const search: Record<string, string> = {
@@ -213,6 +214,10 @@ export function pendingEditSearch(
     }
   } else if (v.category_id) {
     search.category = v.category_id;
+  }
+  if (v.type === "expense" && p.is_reimbursable) {
+    search.reimbursable = "1";
+    if (p.reimbursable_counterparty) search.counterparty = p.reimbursable_counterparty;
   }
   if (v.description.trim()) search.description = v.description.trim();
   if (v.note.trim()) search.note = v.note.trim();

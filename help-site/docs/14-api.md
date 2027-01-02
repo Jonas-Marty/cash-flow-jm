@@ -76,9 +76,11 @@ Anders `POST /api/public/transactions`: Das **bucht sofort**. Es braucht ein Tok
 
 ## Den eigenen KI-Agenten verbinden [#agents]
 
-Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Ändern oder löschen kann er nie etwas.
+Ein Agent wie Claude Code, Hermes oder OpenCode kann Cash-Flow über MCP benutzen, einen verbreiteten Standard dafür. Die Adresse ist `https://cash-flow.wi-wo.ch/mcp`, angemeldet wird mit einem Token wie oben. Der Agent kann Konten, Budgets, Buchungen, Summen, IOUs, wiederkehrende Regeln, offene Buchungen und importierte Auszüge nachschauen. Je nach Token kann er auch Buchungen vorschlagen oder buchen. Er kann Rückzahlungen mit einer Ausgabe verknüpfen, aber nie Beträge ändern oder etwas löschen.
 
 Ein Beispiel: „Prüf meinen letzten Visa-Auszug auf fehlende Buchungen und schlag sie vor.“ Der Agent vergleicht die Zeilen mit deinen Buchungen und füllt Beschreibung, Kategorie und Tags aus oder schlägt eine vorhandene Buchung als Treffer vor. Du siehst das unter [Auszüge](/statements) und buchst oder bestätigst es dort. Den Auszug musst du vorher importiert haben.
+
+Ein zweites: „Ich habe im Pfadilager für 150 eingekauft, und 12 Leute haben mir je 12 zurückbezahlt. Erfass alles.“ Der Agent schlägt die Ausgabe als rückzahlbar vor und pro Person eine Einnahme. Unter [Offen](/pending) steht bei jeder Einnahme, was sie zurückzahlt. Bestätige sie in beliebiger Reihenfolge, die App verknüpft sie. Was noch fehlt, bleibt bei deinen offenen IOUs. Mit einem Token, das buchen darf, kann der Agent auch Einträge verknüpfen, die du schon früher gebucht hast.
 
 ### Bevor du einen verbindest [#agent-safety]
 

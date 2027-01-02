@@ -246,6 +246,12 @@ export interface PendingTransaction {
    * /pending are saved onto the row itself; see @/lib/pendingEdits.
    */
   original: import("@/lib/pendingEdits").PendingOriginal | null;
+  /** An expense others will pay back, and who. */
+  is_reimbursable: boolean;
+  reimbursable_counterparty: string | null;
+  /** The expense this income repays, booked or still pending. Linked on confirm. */
+  repays_transaction_id: string | null;
+  repays_pending_id: string | null;
   confirmed_transaction_id: string | null;
   confirmed_at: string | null;
   rejected_at: string | null;
@@ -291,16 +297,22 @@ export async function confirmPendingTransaction(
   if (!userId) throw new Error("Not authenticated");
 
   // Carried here rather than at the call site so a caller cannot silently lose
-  // the location the phone captured.
-  let location = overrides.location ?? null;
-  if (overrides.location === undefined) {
-    const { data: pending } = await supabase
-      .from("pending_transactions")
-      .select("latitude, longitude, location_accuracy_m, location_label, location_source")
-      .eq("id", pendingId)
-      .maybeSingle();
-    location = pending ? locationFromRow(pending) : null;
-  }
+  // the location the phone captured, or that an expense will be paid back.
+  const { data: pending, error: pendingErr } = await supabase
+    .from("pending_transactions")
+    .select(
+      "latitude, longitude, location_accuracy_m, location_label, location_source, is_reimbursable, reimbursable_counterparty",
+    )
+    .eq("id", pendingId)
+    .maybeSingle();
+  if (pendingErr) throw pendingErr;
+  const location =
+    overrides.location === undefined
+      ? pending
+        ? locationFromRow(pending)
+        : null
+      : overrides.location;
+  const reimbursable = overrides.type === "expense" && !!pending?.is_reimbursable;
 
   const insertPayload = {
     user_id: userId,
@@ -315,6 +327,8 @@ export async function confirmPendingTransaction(
     category_id: overrides.type === "transfer" ? null : (overrides.category_id ?? null),
     description: overrides.description ?? null,
     note: overrides.note ?? null,
+    is_reimbursable: reimbursable,
+    reimbursable_counterparty: reimbursable ? (pending?.reimbursable_counterparty ?? null) : null,
     ...locationToColumns(location),
   };
   const { data: tx, error: txErr } = await supabase
@@ -347,6 +361,44 @@ export async function markPendingConfirmed(
     })
     .eq("id", pendingId);
   if (error) throw error;
+}
+
+/** Description of the expense a pending income repays. */
+export async function fetchRepaidDescription(
+  p: Pick<PendingTransaction, "repays_transaction_id" | "repays_pending_id">,
+): Promise<string | null> {
+  const { data, error } = p.repays_transaction_id
+    ? await supabase
+        .from("transactions")
+        .select("description")
+        .eq("id", p.repays_transaction_id)
+        .maybeSingle()
+    : await supabase
+        .from("pending_transactions")
+        .select("description")
+        .eq("id", p.repays_pending_id!)
+        .maybeSingle();
+  if (error) throw error;
+  return data?.description ?? null;
+}
+
+/** Makes it an ordinary entry again: nothing to pay back, nothing repaid. */
+export async function clearPendingRepayment(pendingId: string): Promise<void> {
+  const { error } = await supabase
+    .from("pending_transactions")
+    .update({ repays_pending_id: null })
+    .eq("repays_pending_id", pendingId);
+  if (error) throw error;
+  const { error: ownErr } = await supabase
+    .from("pending_transactions")
+    .update({
+      is_reimbursable: false,
+      reimbursable_counterparty: null,
+      repays_transaction_id: null,
+      repays_pending_id: null,
+    })
+    .eq("id", pendingId);
+  if (ownErr) throw ownErr;
 }
 
 export async function rejectPendingTransaction(

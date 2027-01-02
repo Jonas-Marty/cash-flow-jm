@@ -28,6 +28,8 @@ function AddTransactionRoute() {
       description: sp.get("description") ?? undefined,
       note: sp.get("note") ?? undefined,
       occurred_on: sp.get("occurred_on") ?? undefined,
+      // The router may quote it: reimbursable="1".
+      reimbursable: numberParam(sp.get("reimbursable")) === 1,
       iou_with: sp.get("iou_with") ?? undefined,
       iou_amount: cleanAmountParam(sp.get("iou_amount")),
       statement_line: sp.get("statement_line") ?? undefined,
