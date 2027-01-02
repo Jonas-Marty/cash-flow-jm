@@ -41,7 +41,7 @@ CREATE FUNCTION pg_temp.held(p_acc text, OUT units numeric, OUT value numeric) L
   SELECT s.units, s.value FROM public.accounts a, public.account_base_state(a.id, 'infinity') s WHERE a.name = p_acc $$;
 CREATE FUNCTION pg_temp.cat(p_name text) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.categories WHERE name = p_name $$;
 CREATE FUNCTION pg_temp.saving() RETURNS numeric LANGUAGE sql AS $$
-  SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Sparen' $$;
+  SELECT cumulative_balance FROM public.category_savings_balance(GREATEST(CURRENT_DATE, '2026-12-31')) WHERE name = 'Sparen' $$;
 
 INSERT INTO public.settings (user_id, currency_code, currency_symbol) VALUES (auth.uid(), 'CHF', 'CHF')
   ON CONFLICT (user_id) DO UPDATE SET currency_code = 'CHF';
@@ -263,9 +263,9 @@ BEGIN
   v_saving := pg_temp.saving();
   -- Typed on the review page: dearer than it was closed at, then cheaper.
   PERFORM public.apply_base_values(jsonb_build_object(v_t, 42));
-  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Other fund'), 458, 'the funding category pays the difference');
+  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance(GREATEST(CURRENT_DATE, '2026-12-31')) WHERE name = 'Other fund'), 458, 'the funding category pays the difference');
   PERFORM public.apply_base_values(jsonb_build_object(v_t, 30));
-  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance('2026-12-31') WHERE name = 'Other fund'), 470, 'and gets it back');
+  PERFORM pg_temp.is((SELECT cumulative_balance FROM public.category_savings_balance(GREATEST(CURRENT_DATE, '2026-12-31')) WHERE name = 'Other fund'), 470, 'and gets it back');
   PERFORM pg_temp.is(public.scope_balance(pg_temp.cat('Weekend')), 0, 'the scope holds 0');
   PERFORM pg_temp.is((SELECT (closed_at IS NOT NULL)::text FROM public.categories WHERE name = 'Weekend'), 'true', 'still closed');
   PERFORM pg_temp.is(pg_temp.saving(), v_saving, 'no other category is touched');
