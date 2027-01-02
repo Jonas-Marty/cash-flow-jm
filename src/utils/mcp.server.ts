@@ -10,6 +10,7 @@ import { getHelpSections, rankHelpSections } from "@/lib/helpSearch";
 import { HELP_BASE } from "@/lib/helpUrl";
 import { log } from "@/lib/logger";
 import { pagedRows } from "@/lib/pagedRows";
+import { ruleSchedule, unknownPlaceholders } from "@/lib/mcpRule";
 import { sumSpending, type SpendingGroup, type SpendingRow } from "@/lib/mcpSpending";
 import { parseSearchParams } from "@/lib/publicTransactionSearch";
 import { allowsAccess, type TokenAccess } from "@/lib/tokenAccess";
@@ -720,6 +721,181 @@ export const MCP_TOOLS: McpTool[] = [
         };
       }
       return { status: "booked", id: booked.data.id, ...summary };
+    },
+  },
+  {
+    name: "create_recurring_rule",
+    title: "Create a recurring rule",
+    description:
+      "Set up a standing order, subscription, regular bill or salary that the app books again and again. Only use it when the user told you to create this rule. Call list_recurring_rules first to avoid a second rule for the same payment and to reuse the user's wording. Rules cannot be changed or deleted here; the user does that in Settings.",
+    needs: "book",
+    properties: {
+      name: {
+        type: "string",
+        minLength: 1,
+        maxLength: 200,
+        description: "Short name of the rule.",
+      },
+      type: ENTRY_PROPERTIES.type,
+      amount: {
+        type: "number",
+        exclusiveMinimum: 0,
+        description: "Per payment, in the account's currency. An estimate if amount_varies.",
+      },
+      amount_varies: {
+        type: "boolean",
+        description: "The amount differs each time. The user then confirms every payment.",
+      },
+      account: ENTRY_PROPERTIES.account,
+      to_account: {
+        ...ENTRY_PROPERTIES.to_account,
+        description: "Transfers only: name or id of the receiving account, in the same currency.",
+      },
+      category: ENTRY_PROPERTIES.category,
+      description: {
+        type: "string",
+        maxLength: 500,
+        description:
+          "Text of each booking; the rule's name if left out. ${date:MMMM yyyy} becomes the month of the payment.",
+      },
+      note: ENTRY_PROPERTIES.note,
+      every_months: {
+        type: "integer",
+        minimum: 1,
+        maximum: 12,
+        description: "1 monthly (default), 3 quarterly, 12 yearly.",
+      },
+      day_of_month: {
+        anyOf: [{ type: "integer", minimum: 1, maximum: 31 }, { const: "last" }],
+        description: 'Day of the payment, or "last" for the last day of the month.',
+      },
+      on_weekend: {
+        type: "string",
+        enum: ["keep", "before", "after"],
+        description:
+          "Payment day on a weekend: keep it (default), or move it to the working day before or after.",
+      },
+      starts_on: {
+        ...DATE,
+        description:
+          "YYYY-MM-DD, today or later. The first payment is the first day_of_month from here; with every_months above 1 this month sets the rhythm.",
+      },
+      ends_on: { ...DATE, description: "YYYY-MM-DD. Leave out if it has no end." },
+      book_automatically: {
+        type: "boolean",
+        description:
+          "true: each payment is booked on its day without asking. false: the user confirms each one. Ask the user if unclear.",
+      },
+      allow_duplicate: {
+        type: "boolean",
+        description: "Set only after the user confirmed that a rule with the same name is another.",
+      },
+    },
+    required: [
+      "name",
+      "type",
+      "amount",
+      "account",
+      "day_of_month",
+      "starts_on",
+      "book_automatically",
+    ],
+    run: async (a, caller) => {
+      const { userId } = caller;
+      const name = text(a.name);
+      if (!name) throw new ToolError("The rule needs a name");
+      const amount = Math.round(Number(a.amount) * 100) / 100;
+      if (!(amount > 0)) throw new ToolError("amount must be at least 0.01");
+      const varies = a.amount_varies === true;
+      if (varies && a.book_automatically === true) {
+        throw new ToolError(
+          "With amount_varies the user confirms each payment: book_automatically must be false",
+        );
+      }
+      const bad = unknownPlaceholders(name, text(a.description), text(a.note));
+      if (bad.length) throw new ToolError(`Unknown placeholder: ${bad.join(", ")}`);
+      const schedule = ruleSchedule(a, new Date().toISOString().slice(0, 10));
+      if (typeof schedule === "string") throw new ToolError(schedule);
+
+      const [accounts, categories, rules] = await Promise.all([
+        ownAccounts(userId),
+        ownCategories(userId),
+        supabaseAdmin
+          .from("recurring_rules")
+          .select("id, name")
+          .eq("user_id", userId)
+          .eq("archived", false)
+          .then(must),
+      ]);
+      const open = accounts.filter((r) => !r.archived);
+      const from = pick(open, text(a.account) ?? "", "open account");
+      const transfer = a.type === "transfer";
+      if (!transfer && a.to_account != null)
+        throw new ToolError("to_account is for transfers only");
+      if (transfer && a.category != null) throw new ToolError("A transfer has no category");
+      const to = transfer ? pick(open, text(a.to_account) ?? "", "open account") : null;
+      if (to?.id === from.id) throw new ToolError("The two accounts must differ");
+      if (to && to.currency_code !== from.currency_code) {
+        throw new ToolError("Both accounts of a recurring transfer must have the same currency");
+      }
+      const category = text(a.category)
+        ? pick(
+            categories.filter((c) => !c.archived && !c.closed_at),
+            text(a.category)!,
+            "open category",
+          )
+        : null;
+      // An agent may repeat a call it got no answer to.
+      const same = rules.find((r) => r.name.trim().toLowerCase() === name.toLowerCase());
+      if (same && a.allow_duplicate !== true) {
+        throw new ToolError(
+          `Nothing was created. A rule called "${same.name}" exists. Ask the user whether this is a different one; if so, repeat with allow_duplicate.`,
+        );
+      }
+
+      const rule = must(
+        await supabaseAdmin
+          .from("recurring_rules")
+          .insert({
+            user_id: userId,
+            name,
+            type: a.type as "expense" | "income" | "transfer",
+            amount: varies ? null : amount,
+            is_variable_amount: varies,
+            estimated_amount: varies ? amount : null,
+            source_account_id: from.id,
+            destination_account_id: to?.id ?? null,
+            category_id: category?.id ?? null,
+            description: text(a.description) ?? name,
+            note: text(a.note) ?? null,
+            auto_post: a.book_automatically === true,
+            ...schedule.columns,
+          })
+          .select("id")
+          .single(),
+      );
+      await recordWrite(caller, "create_recurring_rule", "recurring_rules", rule.id);
+      // The daily run may be over for today; this has the app plan the payments when it is next opened.
+      const { error } = await supabaseAdmin
+        .from("settings")
+        .update({ last_recurring_sweep_on: null })
+        .eq("user_id", userId);
+      if (error) log.warn({ event: "mcp.rule_sweep_failed", userId, err: error.message });
+      return {
+        status: "created",
+        id: rule.id,
+        name,
+        amount,
+        amount_varies: varies,
+        currency: from.currency_code,
+        account: from.name,
+        to_account: to?.name ?? null,
+        category: category?.name ?? null,
+        next_payments: schedule.next,
+        ends_on: schedule.columns.ends_on,
+        each_payment:
+          a.book_automatically === true ? "booked automatically" : "confirmed by the user",
+      };
     },
   },
 ];

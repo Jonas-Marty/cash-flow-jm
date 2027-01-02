@@ -38,10 +38,12 @@ test("creates a token with the chosen access and lifetime", async ({ page }) => 
   });
   await page.goto("/settings#api-tokens", { waitUntil: "networkidle" });
 
-  await expect(page.getByText(/^Everything · last used/)).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "What FinReader may do" })).toHaveText(
+    "Everything",
+  );
   await expect(page.getByText("expired", { exact: true })).toBeVisible();
 
-  const access = page.getByRole("combobox", { name: "May" });
+  const access = page.getByRole("combobox", { name: "May", exact: true });
   await expect(access).toHaveText("Read");
   await page.locator("#token-name").fill("OpenCode");
   await access.click();
@@ -58,4 +60,44 @@ test("creates a token with the chosen access and lifetime", async ({ page }) => 
     await page.locator("#token-name").scrollIntoViewIfNeeded();
     await page.screenshot({ path: process.env.SHOT });
   }
+});
+
+test("changes what an existing token may do, and asks before allowing more", async ({ page }) => {
+  const sent: string[] = [];
+  const tokens = [{ ...TOKENS[1], access: "propose", expires_at: null }, TOKENS[1]];
+  await stubSupabase(page, DEFAULT_FIXTURES);
+  await stubServerFns(page, {
+    listApiTokens: () => ({ tokens: [tokens[0], { ...tokens[1], id: "t9", name: "Old" }] }),
+    setApiTokenAccess: (body) => {
+      sent.push(body);
+      tokens[0].access = body.includes('"book"') ? "book" : "read";
+      return { ok: true };
+    },
+  });
+  await page.goto("/settings#api-tokens", { waitUntil: "networkidle" });
+  const access = page.getByRole("combobox", { name: "What Claude Code may do" });
+  await expect(access).toHaveText("Read and propose");
+  // An expired token has nothing left to change.
+  await expect(page.getByRole("combobox", { name: "What Old may do" })).toHaveCount(0);
+
+  const answers = [false, true];
+  const asked: string[] = [];
+  page.on("dialog", (d) => {
+    asked.push(d.message());
+    return answers.shift() ? d.accept() : d.dismiss();
+  });
+  const choose = async (name: string) => {
+    await access.click();
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  await choose("Read and book");
+  expect(sent).toHaveLength(0);
+  await choose("Read and book");
+  await expect(access).toHaveText("Read and book");
+  expect(asked[1]).toContain("create recurring rules");
+
+  await choose("Read");
+  await expect(access).toHaveText("Read");
+  expect(asked).toHaveLength(2);
+  expect(sent).toHaveLength(2);
 });

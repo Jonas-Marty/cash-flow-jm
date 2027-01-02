@@ -46,6 +46,25 @@ export const createApiToken = createServerFn({ method: "POST" })
     return { id: row.id, name: row.name, raw_token: raw };
   });
 
+/** Changes what a token may do, from its next call on. Needs a signed-in user: no token can do it. */
+export const setApiTokenAccess = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((d: { id: string; access: TokenAccess }) =>
+    z.object({ id: z.string().uuid(), access: z.enum(TOKEN_ACCESS) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("api_tokens")
+      .update({ access: data.access })
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .is("revoked_at", null)
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (!rows?.length) throw new Error("This token can no longer be changed");
+    return { ok: true };
+  });
+
 export const revokeApiToken = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((d: { id: string }) => z.object({ id: z.string().uuid() }).parse(d))

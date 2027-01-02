@@ -23,8 +23,12 @@ import {
   listApiTokens,
   createApiToken,
   revokeApiToken,
+  setApiTokenAccess,
   deleteApiToken,
 } from "@/utils/api-tokens.functions";
+
+const isActive = (tok: { revoked_at: string | null; expires_at: string | null }) =>
+  !tok.revoked_at && !isExpired(tok.expires_at);
 
 export function ApiTokensCard() {
   const { t, lang } = useI18n();
@@ -34,6 +38,7 @@ export function ApiTokensCard() {
   const list = useServerFn(listApiTokens);
   const create = useServerFn(createApiToken);
   const revoke = useServerFn(revokeApiToken);
+  const changeAccess = useServerFn(setApiTokenAccess);
   const del = useServerFn(deleteApiToken);
 
   const q = useQuery({ queryKey: ["api_tokens"], queryFn: () => list() });
@@ -52,6 +57,19 @@ export function ApiTokensCard() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  const onAccess = async (tok: { id: string; name: string; access: string }, next: TokenAccess) => {
+    const more = TOKEN_ACCESS.indexOf(next) > TOKEN_ACCESS.indexOf(tok.access as TokenAccess);
+    const question = `${t("apitokens.confirm_more", { name: tok.name })}\n\n${t(`apitokens.access_hint.${next}`)}`;
+    if (more && !confirm(question)) return;
+    try {
+      await changeAccess({ data: { id: tok.id, access: next } });
+      toast.success(t("apitokens.access_changed"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+    qc.invalidateQueries({ queryKey: ["api_tokens"] });
   };
 
   return (
@@ -143,12 +161,12 @@ export function ApiTokensCard() {
             <li className="px-3 py-2 text-xs text-muted-foreground">{t("apitokens.empty")}</li>
           )}
           {(q.data?.tokens ?? []).map((tok) => (
-            <li key={tok.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-              <span className="min-w-0 flex-1">
+            <li key={tok.id} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+              <span className="min-w-0 flex-1 basis-40">
                 <span className="block truncate">{tok.name}</span>
                 <span className="block text-xs text-muted-foreground">
                   {[
-                    t(`apitokens.access.${tok.access as TokenAccess}`),
+                    !isActive(tok) && t(`apitokens.access.${tok.access as TokenAccess}`),
                     tok.expires_at && t("apitokens.expires", { date: fmt(tok.expires_at) }),
                     tok.last_used_at
                       ? t("apitokens.last_used", { date: fmt(tok.last_used_at) })
@@ -158,6 +176,26 @@ export function ApiTokensCard() {
                     .join(" · ")}
                 </span>
               </span>
+              {isActive(tok) && (
+                <Select
+                  value={tok.access}
+                  onValueChange={(v) => void onAccess(tok, v as TokenAccess)}
+                >
+                  <SelectTrigger
+                    className="h-8 w-44 text-xs"
+                    aria-label={t("apitokens.access_of", { name: tok.name })}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TOKEN_ACCESS.map((a) => (
+                      <SelectItem key={a} value={a}>
+                        {t(`apitokens.access.${a}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               {!tok.revoked_at && isExpired(tok.expires_at) && (
                 <span className="text-[10px] uppercase text-destructive">
                   {t("apitokens.expired")}
