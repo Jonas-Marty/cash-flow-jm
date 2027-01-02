@@ -728,6 +728,9 @@ const de: Dict = {
   "iou.writeoff.sum.surplus": "Zu viel zurückgezahlt",
   "iou.writeoff.sum.shared":
     "{n} Rückzahlung(en) begleichen auch andere Auslagen und behalten ihre Kategorie. Bis du sie von Hand zuweist, kann die gewählte Kategorie mit mehr als diesem Betrag belastet sein.",
+  "iou.writeoff.closed_scope":
+    "Scope «{name}» ist abgeschlossen. Öffne ihn wieder, um dort abzuschreiben. Mit einer anderen Kategorie verlässt die Buchung den Scope, und er wird dadurch ebenfalls wieder geöffnet.",
+  "iou.writeoff.closed_scope.link": "Zu den Scopes",
   "iou.writeoff.submit_amount": "{amount} abschreiben",
   "iou.writeoff.toast": "Abgeschrieben",
   "iou.writeoff.toast.shared_skipped":
@@ -3102,6 +3105,9 @@ const en: Dict = {
   "iou.writeoff.sum.surplus": "Repaid too much",
   "iou.writeoff.sum.shared":
     "{n} repayment(s) also settle other items and keep their envelope. Until you assign those by hand, the chosen envelope may be charged more than this amount.",
+  "iou.writeoff.closed_scope":
+    "Scope “{name}” is closed. Reopen it to write off there. With another envelope, the entry leaves the scope, which reopens it too.",
+  "iou.writeoff.closed_scope.link": "Go to scopes",
   "iou.writeoff.submit_amount": "Write off {amount}",
   "iou.writeoff.toast": "Written off",
   "iou.writeoff.toast.shared_skipped":

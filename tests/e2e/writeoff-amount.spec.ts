@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { stubSupabase, USER_ID } from "./support/stub";
-import { DEFAULT_FIXTURES, month } from "./support/fixtures";
+import { CATEGORIES, DEFAULT_FIXTURES, month } from "./support/fixtures";
 
 /** The write-off dialog names the amount that is still open, not the whole one. */
 
@@ -50,6 +50,7 @@ const OPEN = [
   tx("cabin", "Advance for the cabin", 120, { type: "income" }),
   tx("hotel", "Hotel", 200),
   tx("bus", "Bus", 30),
+  tx("italy", "Dinner in Rome", 60, { category_id: "s-italy" }),
 ];
 const SETTLED = [tx("lent", "Lent in the shop", 19.5, { reimbursable_status: "settled" })];
 const REPAYMENTS = [
@@ -68,13 +69,28 @@ const LINKS = [
   link("lent", "r5", 19.5),
 ];
 
+const scope = (id: string, name: string, closed_at: string | null) => ({
+  ...CATEGORIES[2],
+  id,
+  name,
+  group_id: null,
+  is_scope: true,
+  closed_at,
+});
+
 async function openDialog(page: Page, entry: string, button = "Write off") {
-  await stubSupabase(page, {
+  const categories = [
+    ...CATEGORIES,
+    scope("s-italy", "Italy", "2026-10-01T10:00:00Z"),
+    scope("s-ski", "Ski week", null),
+  ];
+  const calls = await stubSupabase(page, {
     rpc: DEFAULT_FIXTURES.rpc,
     tables: {
       ...DEFAULT_FIXTURES.tables,
       accounts: [account],
       account_balances: [account],
+      categories,
       transactions: OPEN,
       transaction_reimbursements: LINKS,
     },
@@ -98,11 +114,11 @@ async function openDialog(page: Page, entry: string, button = "Write off") {
     .getByRole("button", { name: button })
     .first()
     .click();
-  return page.getByRole("dialog");
+  return { dialog: page.getByRole("dialog"), categories, calls };
 }
 
 test("partly repaid: shows the sum, the rest and the single repayments", async ({ page }) => {
-  const dialog = await openDialog(page, "Concert ticket");
+  const { dialog } = await openDialog(page, "Concert ticket");
   await expect(dialog).toContainText("CHF 80.00");
   await expect(dialog).toContainText("− CHF 50.00");
   await expect(dialog.getByRole("button", { name: "Write off CHF 30.00" })).toBeEnabled();
@@ -115,26 +131,61 @@ test("partly repaid: shows the sum, the rest and the single repayments", async (
 });
 
 test("nothing repaid: shows only the whole amount", async ({ page }) => {
-  const dialog = await openDialog(page, "Pizza evening");
+  const { dialog } = await openDialog(page, "Pizza evening");
   await expect(dialog.getByRole("button", { name: "Write off CHF 24.50" })).toBeVisible();
   await expect(dialog).not.toContainText("Already repaid");
 });
 
 test("money I owe: shows what I have not paid back", async ({ page }) => {
-  const dialog = await openDialog(page, "Advance for the cabin");
+  const { dialog } = await openDialog(page, "Advance for the cabin");
   await expect(dialog).toContainText("− CHF 70.00");
   await expect(dialog.getByRole("button", { name: "Write off CHF 50.00" })).toBeVisible();
 });
 
 test("a repayment that also covers another entry is announced", async ({ page }) => {
-  const dialog = await openDialog(page, "Hotel");
+  const { dialog } = await openDialog(page, "Hotel");
   await expect(dialog.getByRole("button", { name: "Write off CHF 100.00" })).toBeVisible();
   await expect(dialog).toContainText("1 repayment(s) also settle other items");
 });
 
 test("repaid too much: shows the surplus", async ({ page }) => {
-  const dialog = await openDialog(page, "Lent in the shop", "Assign");
+  const { dialog } = await openDialog(page, "Lent in the shop", "Assign");
   await expect(dialog).toContainText("Repaid too much");
   await expect(dialog).toContainText("CHF 0.50");
   await expect(dialog).not.toContainText("Original amount");
+});
+
+test("closed scopes are not offered, open ones are", async ({ page }) => {
+  const { dialog } = await openDialog(page, "Pizza evening");
+  await expect(dialog).not.toContainText("is closed");
+  await dialog.getByRole("combobox").click();
+  await expect(page.getByRole("option", { name: "Ski week" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Italy" })).toHaveCount(0);
+});
+
+test("an entry of a closed scope: says so and asks for another envelope", async ({ page }) => {
+  const { dialog, categories, calls } = await openDialog(page, "Dinner in Rome");
+  await expect(dialog).toContainText("Scope “Italy” is closed");
+  const submit = dialog.getByRole("button", { name: "Write off CHF 60.00" });
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole("combobox").click();
+  await page.getByRole("option", { name: "Lebensmittel" }).click();
+  // The database reopens the scope that the entry leaves.
+  categories.find((c) => c.id === "s-italy")!.closed_at = null;
+  // The write-off reads the entry first; the stub would return the first row.
+  await page.route(/transactions\?.*id=eq\.italy/, (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({
+          json: OPEN.find((t) => t.id === "italy"),
+          headers: { "access-control-allow-origin": "*" },
+        })
+      : route.fallback(),
+  );
+  await submit.click();
+  await expect(page.getByText("Italy was reopened")).toBeVisible();
+  const write = calls.writes.find((w) => w.table === "transactions");
+  expect(write?.body).toMatchObject({
+    category_id: "c-food",
+    reimbursable_status: "written_off",
+  });
 });
