@@ -17,6 +17,8 @@ Schuldet dir eine Person mehrere Posten, erfasst **Alles zurückgezahlt** bei ih
 
 Wenn du das Geld **nicht mehr erwartest** — oder wenn du **mehr zurückbekommen hast** als ausgelegt. Die Auslage und alle erfassten Rückzahlungen werden einer Kategorie zugewiesen, sodass das Budget mit dem tatsächlichen Rest belastet wird (Auslage minus Rückzahlungen). Es entsteht **keine** Buchung und es bewegt sich kein echtes Geld.
 
+Der Dialog zeigt vorher, welchen Betrag du abschreibst: den ursprünglichen Betrag, was schon zurückgezahlt wurde und den Rest. Ein Klick auf *Bereits zurückgezahlt* listet die einzelnen Rückzahlungen auf.
+
 ## Verwerfen [#cancel]
 
 Wenn die IOU **gar nicht hätte entstehen sollen** (falsch markiert, Duplikat). Entfernt das IOU-Flag komplett; die Buchung bleibt eine normale Buchung.

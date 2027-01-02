@@ -95,20 +95,32 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
   const remaining = (tx: Transaction) =>
     Math.max(0, Number(tx.amount) - (linkedSumByOrig.get(tx.id) ?? 0));
 
-  // What the write-off dialog is about to do, in numbers. A surplus is listed
-  // separately: links never add up to more than the original.
+  // What the write-off dialog is about to do, in numbers. Null while the
+  // repayments load: without them the whole amount would look open.
   const writeOffSummary = (() => {
-    if (!writeOffTx) return null;
+    if (!writeOffTx || !linksQ.data) return null;
     const sym = accountById.get(writeOffTx.source_account_id)?.currency_symbol ?? symbol;
-    const surplus = surplusItems.find((x) => x.original.id === writeOffTx.id)?.surplus ?? 0;
-    const total = Number(writeOffTx.amount);
-    const repaid = (linkedSumByOrig.get(writeOffTx.id) ?? 0) + surplus;
+    const surplus = surplusItems.find((x) => x.original.id === writeOffTx.id)?.surplus;
+    const links = linksQ.data.filter((l) => l.original_transaction_id === writeOffTx.id);
+    const settlers = new Set(links.map((l) => l.settling_transaction_id));
+    const shared = new Set(
+      linksQ.data
+        .filter(
+          (l) =>
+            l.original_transaction_id !== writeOffTx.id && settlers.has(l.settling_transaction_id),
+        )
+        .map((l) => l.settling_transaction_id),
+    );
     return {
       symbol: sym,
-      total: fmtMoney(total, sym),
-      repaid: repaid > 0 ? fmtMoney(repaid, sym) : null,
-      result: fmtMoney(surplus > 0 ? surplus : remaining(writeOffTx), sym),
-      surplus: surplus > 0,
+      total: fmtMoney(Number(writeOffTx.amount), sym),
+      links,
+      repaid: fmtMoney(linkedSumByOrig.get(writeOffTx.id) ?? 0, sym),
+      result: fmtMoney(surplus ?? remaining(writeOffTx), sym),
+      // A surplus is not "amount minus links", so it is shown without the sum.
+      isSurplus: surplus !== undefined,
+      showSum: surplus === undefined && links.length > 0,
+      sharedCount: shared.size,
     };
   })();
 
@@ -487,7 +499,7 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
                     ` · ${writeOffTx.reimbursable_counterparty}`}
                 </div>
                 <dl className="mt-2 space-y-1 tabular-nums">
-                  {writeOffSummary.repaid && (
+                  {writeOffSummary.showSum && (
                     <>
                       <div className="flex justify-between gap-2 text-muted-foreground">
                         <dt>{tr("iou.writeoff.sum.total")}</dt>
@@ -495,9 +507,7 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
                       </div>
                       <WriteOffRepayments
                         key={writeOffTx.id}
-                        links={(linksQ.data ?? []).filter(
-                          (l) => l.original_transaction_id === writeOffTx.id,
-                        )}
+                        links={writeOffSummary.links}
                         total={writeOffSummary.repaid}
                         symbol={writeOffSummary.symbol}
                       />
@@ -505,12 +515,12 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
                   )}
                   <div
                     className={`flex items-baseline justify-between gap-2 font-semibold ${
-                      writeOffSummary.repaid ? "border-t border-border/60 pt-1.5" : ""
+                      writeOffSummary.showSum ? "border-t border-border/60 pt-1.5" : ""
                     }`}
                   >
                     <dt>
                       {tr(
-                        writeOffSummary.surplus
+                        writeOffSummary.isSurplus
                           ? "iou.writeoff.sum.surplus"
                           : "iou.writeoff.sum.result",
                       )}
@@ -518,6 +528,11 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
                     <dd className="text-base">{writeOffSummary.result}</dd>
                   </div>
                 </dl>
+                {writeOffSummary.sharedCount > 0 && (
+                  <p className="mt-2 text-xs text-warning">
+                    {tr("iou.writeoff.sum.shared", { n: String(writeOffSummary.sharedCount) })}
+                  </p>
+                )}
               </div>
             )}
             <p className="text-sm text-muted-foreground">
@@ -555,8 +570,11 @@ export function OpenIOUsCard({ symbol, headless = false }: { symbol: string; hea
             <Button variant="outline" onClick={() => setWriteOffTx(null)} disabled={writeOffBusy}>
               {tr("common.cancel")}
             </Button>
-            <Button onClick={onWriteOffConfirm} disabled={!writeOffCategoryId || writeOffBusy}>
-              {writeOffSummary && !writeOffSummary.surplus
+            <Button
+              onClick={onWriteOffConfirm}
+              disabled={!writeOffCategoryId || writeOffBusy || linksQ.isLoading}
+            >
+              {writeOffSummary && !writeOffSummary.isSurplus
                 ? tr("iou.writeoff.submit_amount", { amount: writeOffSummary.result })
                 : tr("iou.writeoff.submit")}
             </Button>
