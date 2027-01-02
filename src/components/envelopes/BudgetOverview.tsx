@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StackedBudgetBar } from "@/components/StackedBudgetBar";
 import { PrivacyValue } from "@/components/DashboardPrivacy";
 import { hasIncome } from "@/lib/budgetSummary";
+import { ProgressRing } from "@/components/ProgressRing";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { fmtMoney } from "@/lib/finance";
@@ -439,28 +440,18 @@ function Ring({
   status: RowStatus;
   className?: string;
 }) {
-  const c = 2 * Math.PI * 8;
-  const p = status === "over" ? 1 : Math.max(0, Math.min(1, value));
   return (
-    <svg viewBox="0 0 22 22" aria-hidden className={cn("h-[22px] w-[22px] shrink-0", className)}>
-      <circle cx="11" cy="11" r="8" fill="none" strokeWidth="4" className="stroke-muted" />
-      <circle
-        cx="11"
-        cy="11"
-        r="8"
-        fill="none"
-        strokeWidth="4"
-        strokeDasharray={`${p * c} ${c}`}
-        transform="rotate(-90 11 11)"
-        className={
-          status === "over"
-            ? "stroke-destructive"
-            : status === "done"
-              ? "stroke-muted-foreground"
-              : "stroke-success"
-        }
-      />
-    </svg>
+    <ProgressRing
+      value={status === "over" ? 1 : value}
+      barClassName={
+        status === "over"
+          ? "stroke-destructive"
+          : status === "done"
+            ? "stroke-muted-foreground"
+            : "stroke-success"
+      }
+      className={className}
+    />
   );
 }
 

@@ -5,23 +5,31 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type {
   StatementImport,
   StatementImportDetail,
+  StatementImportListItem,
   StatementLine,
   StatementRef,
 } from "@/lib/ai/statementTypes";
 import { STATEMENT_NAME_MAX, normalizeStatementName } from "@/lib/statementName";
+import { isOpenLine } from "@/lib/statementProgress";
 
 export const listStatementImports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ imports: StatementImport[] }> => {
+  .handler(async ({ context }): Promise<{ imports: StatementImportListItem[] }> => {
     const { data, error } = await context.supabase
       .from("statement_imports")
       .select(
-        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, error_message, updated_at, model, match_window_days, created_at",
+        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, error_message, updated_at, model, match_window_days, created_at, lines:statement_import_lines(match_status)",
       )
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
-    return { imports: (data || []) as StatementImport[] };
+    return {
+      imports: (data || []).map(({ lines, ...imp }) => ({
+        ...(imp as StatementImport),
+        line_count: lines.length,
+        open_count: lines.filter(isOpenLine).length,
+      })),
+    };
   });
 
 export const getStatementImport = createServerFn({ method: "POST" })

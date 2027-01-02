@@ -48,6 +48,13 @@ export interface StatementImport {
   created_at: string;
 }
 
+/** An import as the list shows it, with how far its lines are worked through. */
+export interface StatementImportListItem extends StatementImport {
+  line_count: number;
+  /** Lines still waiting for a decision (see isOpenLine). */
+  open_count: number;
+}
+
 /** A transaction (or summed split group) in the app that the statement did not cover. */
 export interface UnmatchedAppTransaction {
   key: string;

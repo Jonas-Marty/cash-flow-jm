@@ -36,6 +36,10 @@ Matching is done in code, not by the AI:
 - **Description similarity** only ranks candidates and decides *exact* vs *probable* — it never creates a match on its own.
 - Each app transaction can be consumed by **at most one** statement line, so repeated identical amounts are never double-matched.
 
+## Which statements still need work? [#which-statements-are-done]
+
+Under **Imports**, a ring next to each statement shows how far you are. It is all green once every row is matched or ignored. The red part is the share of rows still open: missing ones, and probable matches you have not confirmed.
+
 ## What do the result groups mean? [#what-do-the-result-groups-mean]
 
 - **Missing** — on the statement, but not in the app. Create the transaction with one click (the Add form is prefilled). In the table, description and tags suggest what you have used before as you type.
