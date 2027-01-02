@@ -154,7 +154,10 @@ export async function searchTransactions(
 
 export async function bookTransaction(
   userId: string,
-  payload: ReturnType<typeof normalizeTransactionInput>,
+  payload: ReturnType<typeof normalizeTransactionInput> & {
+    is_reimbursable?: boolean;
+    reimbursable_counterparty?: string | null;
+  },
 ) {
   // Verify referenced accounts/category belong to this user — RLS would
   // catch cross-tenant access, but supabaseAdmin bypasses RLS, so we

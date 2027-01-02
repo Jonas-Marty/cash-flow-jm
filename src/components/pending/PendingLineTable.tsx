@@ -64,6 +64,7 @@ import {
   type PendingValues,
 } from "@/lib/pendingEdits";
 import { PendingOriginalPopover } from "@/components/pending/PendingOriginalPopover";
+import { PendingRepayment } from "@/components/pending/PendingRepayment";
 import { PendingTypeMenu } from "@/components/pending/PendingTypeMenu";
 import { TYPE_TEXT } from "@/lib/txTypeStyle";
 import { rankLocationCandidates } from "@/lib/locationSuggest";
@@ -533,10 +534,14 @@ export function PendingLineTable({
                       onClick={() => patch(p.id, { description: p.suggested_description! })}
                     />
                   ) : p.external_source ? (
-                    <Badge variant="outline" className="mt-1 hidden text-[10px] lg:inline-flex">
+                    <Badge
+                      variant="outline"
+                      className="mr-1 mt-1 hidden text-[10px] lg:inline-flex"
+                    >
                       {p.external_source}
                     </Badge>
                   ) : null}
+                  <PendingRepayment p={p} />
                 </div>
                 <div className="mb-1 lg:mb-0">
                   {/* Tags live in the note as #tag, as in the Add form. */}

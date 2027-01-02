@@ -142,6 +142,16 @@ describe("pendingEditSearch", () => {
     expect(s.category).toBeUndefined();
   });
 
+  it("carries that an expense will be paid back, and by whom", () => {
+    const p = row({ is_reimbursable: true, reimbursable_counterparty: "Scouts" });
+    const v = valuesFromRow(p);
+    expect(pendingEditSearch(p, { ...v, type: "expense" })).toMatchObject({
+      reimbursable: "1",
+      counterparty: "Scouts",
+    });
+    expect(pendingEditSearch(p, { ...v, type: "income" }).reimbursable).toBeUndefined();
+  });
+
   it("carries account and place to /add", () => {
     const p = row();
     const s = pendingEditSearch(p, valuesFromRow(p));

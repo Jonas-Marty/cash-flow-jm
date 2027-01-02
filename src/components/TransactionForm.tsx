@@ -127,6 +127,8 @@ export interface AddPrefill {
   description?: string;
   note?: string;
   occurred_on?: string;
+  /** The expense will be paid back (`counterparty` says by whom). */
+  reimbursable?: boolean;
   iou_with?: string;
   iou_amount?: string;
   /** Assistant draft explicitly chose its own category instead of the active scope. */
@@ -712,6 +714,7 @@ export function TransactionForm({
       mark("sourceId");
     }
     if (prefill.counterparty) setReimbCounterparty(prefill.counterparty);
+    if (prefill.reimbursable) setIsReimbursable(true);
     if (!prefill.source && prefill.account_name) {
       const needle = prefill.account_name.toLowerCase();
       const match =

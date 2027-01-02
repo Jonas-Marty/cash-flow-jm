@@ -23,6 +23,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { LocationSection, type RecentLocation } from "@/components/LocationSection";
 import { PendingLineTable } from "@/components/pending/PendingLineTable";
+import { PendingRepayment } from "@/components/pending/PendingRepayment";
 import { PendingOriginalPopover } from "@/components/pending/PendingOriginalPopover";
 import {
   flushPendingSaves,
@@ -478,6 +479,11 @@ function PendingRow({
           )}
         </div>
       </CardHeader>
+      {(pending.is_reimbursable || pending.repays_transaction_id || pending.repays_pending_id) && (
+        <div className="px-6 pb-3">
+          <PendingRepayment p={pending} />
+        </div>
+      )}
       {open && (
         <CardContent className="space-y-3" onBlur={() => void flushPendingSaves(pending.id)}>
           {(pending.external_info || pending.external_ref || pending.external_source) && (
