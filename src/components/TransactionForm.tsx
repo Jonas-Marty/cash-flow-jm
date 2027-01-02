@@ -56,11 +56,10 @@ import { applyRefundLinks, fetchRefundCandidates } from "@/lib/finance";
 import { RefundCard } from "@/components/RefundCard";
 import {
   defaultDecision,
+  followIncomeAmount,
   pickIssue,
   planIncomeParts,
   refundLinksPayload,
-  refundPreviewOps,
-  type PreviewExpense,
   type RefundPicks,
 } from "@/lib/refundPlan";
 import { ReimbursementPayments } from "@/components/ReimbursementPayments";
@@ -126,6 +125,8 @@ export interface AddPrefill {
   description?: string;
   note?: string;
   occurred_on?: string;
+  /** The expense will be paid back (`counterparty` says by whom). */
+  reimbursable?: boolean;
   iou_with?: string;
   iou_amount?: string;
   /** Assistant draft explicitly chose its own category instead of the active scope. */
@@ -223,6 +224,8 @@ export function TransactionForm({
         await linkStatementLineFn({
           data: { line_id: lineId, decision: "link", transaction_id: txId },
         });
+        qc.invalidateQueries({ queryKey: ["statement_import", prefill?.statement_import] });
+        qc.invalidateQueries({ queryKey: ["statement_imports"] });
         toast.success(tr("statements.toast.linked"));
       } catch (e) {
         toast.error(e instanceof Error ? e.message : String(e));
@@ -711,6 +714,7 @@ export function TransactionForm({
       mark("sourceId");
     }
     if (prefill.counterparty) setReimbCounterparty(prefill.counterparty);
+    if (prefill.reimbursable) setIsReimbursable(true);
     if (!prefill.source && prefill.account_name) {
       const needle = prefill.account_name.toLowerCase();
       const match =
@@ -776,6 +780,10 @@ export function TransactionForm({
     }
     if (best) setSourceId(best);
   }, [accounts, recentQ.data, sourceId, isEdit]);
+
+  // The same switch means the opposite on an income: you owe the money.
+  const reimbText = (key: "section" | "toggle" | "toggle.hint" | "counterparty") =>
+    tr(type === "income" ? `add.owe.${key}` : `add.reimb.${key}`);
 
   const amountNum = React.useMemo(() => {
     const n = Number(amount.replace(",", "."));
@@ -1103,6 +1111,20 @@ export function TransactionForm({
     setSlices((cur) => cur.map((x) => (x.id === sliceId ? { ...x, refunds: next } : x)));
   };
 
+  // The repaid amount follows the income's, so a smaller repayment is typed once.
+  // One line per pass: two lines can share an expense, and what one takes
+  // changes what is open for the other.
+  React.useEffect(() => {
+    for (const line of refundLines) {
+      const next = followIncomeAmount(line.picks, line.amount, refundOpenFor(line.key));
+      if (next === line.picks) continue;
+      if (splitMode)
+        setSlices((cur) => cur.map((x) => (x.id === line.key ? { ...x, refunds: next } : x)));
+      else setRefundPicks(next);
+      return;
+    }
+  }, [refundLines, refundOpenFor, splitMode]);
+
   // The value a foreign booking gets, shown before saving. Editing keeps the
   // rate the booking has unless its account, type or (for a day rate) date changes.
   const mainCode = settingsQ.data?.currency_code ?? "CHF";
@@ -1185,6 +1207,19 @@ export function TransactionForm({
     setBaseTyped(null);
   }, [sourceId, type]);
 
+  // What an expense that pays back money you owe settles, as it is saved. Never
+  // more than it pays: an over-stated link flips the original to "settled" and
+  // the IOU silently disappears. Paying part of several entries fills them in
+  // order, oldest first. (Incomes go through the repayment card; see refundBlocks.)
+  const settledLinks = React.useMemo(
+    () =>
+      clampLinkAmounts(
+        Object.entries(linkSelections).map(([id, v]) => ({ id, amount: Number(v) })),
+        amountNum ?? 0,
+      ),
+    [linkSelections, amountNum],
+  );
+
   // The change as the database would get it on save, for the exact preview:
   // inserts for a new booking, an update (plus fee changes) for an edit, and
   // for a split what save_split_group does: kept slices updated, new ones
@@ -1229,8 +1264,9 @@ export function TransactionForm({
         : null;
     const ops: PreviewOp[] = [];
     const og = editQ.data;
-    // An income repaying expenses: its rows per category, and what the picks
-    // change on the expenses (the links themselves are not part of it).
+    // An income repaying expenses: its rows per category, each with the links
+    // saving gives it. The database applies them in the trial run, with what
+    // they change on the expenses. Picks that cannot be saved yet stay out.
     if (type === "income" && refundTouched) {
       const kept = new Set<string>();
       const bases = splitMode
@@ -1238,25 +1274,38 @@ export function TransactionForm({
         : [];
       let n = 0;
       for (const { line, parts } of refundPlan) {
+        const sl = splitMode ? slices.find((x) => x.id === line.key) : undefined;
+        const reimb = sl
+          ? {
+              is_reimbursable: sl.isReimbursable,
+              reimbursable_counterparty: sl.isReimbursable
+                ? sl.reimbCounterparty.trim() || null
+                : null,
+            }
+          : {};
         parts.forEach((part, i) => {
-          const row = { ...base, ...bases[n++], amount: part.amount, category_id: part.categoryId };
+          const row = {
+            ...base,
+            ...reimb,
+            ...bases[n++],
+            amount: part.amount,
+            category_id: part.categoryId,
+          };
           const id = i === 0 ? line.rowId : null;
+          const links =
+            refundIssue == null && (part.links.length > 0 || (id && existingLinksByRow.has(id)))
+              ? {
+                  links: refundLinksPayload(part.links),
+                  counterparty: refundCounterparty.trim() || null,
+                }
+              : {};
           if (id) {
             kept.add(id);
-            ops.push({ op: "update", id, row });
-          } else ops.push({ op: "insert", row });
+            ops.push({ op: "update", id, row, ...links });
+          } else ops.push({ op: "insert", row, ...links });
         });
       }
       for (const id of entryRowIds) if (!kept.has(id)) ops.push({ op: "delete", id });
-      for (const { line } of refundPlan) {
-        ops.push(
-          ...refundPreviewOps(
-            line.picks,
-            refundExpenseById as Map<string, PreviewExpense>,
-            refundOpenFor(line.key),
-          ),
-        );
-      }
       return ops.length > 0 ? ops : null;
     }
     if (splitMode && type !== "transfer") {
@@ -1288,12 +1337,30 @@ export function TransactionForm({
       return ops;
     }
     if (isEdit && editId) {
-      ops.push({ op: "update", id: editId, row: base });
+      // A single link follows the amount, as saving does it.
+      const only = editAsSettlerLinks.length === 1 ? editAsSettlerLinks[0] : null;
+      const follow = only && Math.abs(Number(only.amount) - amountNum) > 0.005;
+      ops.push({
+        op: "update",
+        id: editId,
+        row: base,
+        ...(follow
+          ? { links: [{ original_id: only.original_transaction_id, amount: amountNum }] }
+          : {}),
+      });
       if (existingFeeTxId && feeRow) ops.push({ op: "update", id: existingFeeTxId, row: feeRow });
       else if (existingFeeTxId) ops.push({ op: "delete", id: existingFeeTxId });
       else if (feeRow) ops.push({ op: "insert", row: feeRow });
     } else {
-      ops.push({ op: "insert", row: base });
+      // An expense that pays back what you owe.
+      const repaid = type === "transfer" ? [] : settledLinks;
+      ops.push({
+        op: "insert",
+        row: base,
+        ...(repaid.length > 0
+          ? { links: repaid.map((l) => ({ original_id: l.id, amount: l.amount })) }
+          : {}),
+      });
       if (feeRow) ops.push({ op: "insert", row: feeRow });
     }
     return ops;
@@ -1322,9 +1389,12 @@ export function TransactionForm({
     existingFeeTxId,
     refundTouched,
     refundPlan,
+    refundIssue,
+    refundCounterparty,
+    existingLinksByRow,
+    editAsSettlerLinks,
+    settledLinks,
     entryRowIds,
-    refundExpenseById,
-    refundOpenFor,
     baseColumn,
     sliceBaseColumns,
   ]);
@@ -1373,12 +1443,6 @@ export function TransactionForm({
     const n = Number(received.replace(",", "."));
     return !Number.isFinite(n) || n <= amountNum;
   })();
-  // More assigned to reimbursables than this income brings: saving waits.
-  // (Incomes go through the repayment card; see refundBlocks.)
-  const linkOverAssigned =
-    type !== "income" &&
-    amountNum != null &&
-    Object.values(linkSelections).reduce((sum, v) => sum + (Number(v) || 0), 0) > amountNum + 0.005;
   // A refusal the app recognises blocks saving: the database would refuse it
   // too. Any other one is shown in the Auswirkung card but does not block, as
   // the trial run itself may be what is wrong.
@@ -2099,14 +2163,6 @@ export function TransactionForm({
       ...baseColumn,
       ...locationToColumns(location),
     };
-    // Never claim more than this transaction actually pays: an over-stated
-    // link flips the original to "settled" and the IOU silently disappears.
-    const selectedLinks = clampLinkAmounts(
-      Object.entries(linkSelections)
-        .map(([id, amt2]) => ({ id, amount: Number(amt2) }))
-        .filter((x) => x.id && Number.isFinite(x.amount) && x.amount > 0),
-      amountNum ?? 0,
-    );
     if (isEdit && editId) {
       const { error } = await supabase.from("transactions").update(payload).eq("id", editId);
       if (error) {
@@ -2158,8 +2214,8 @@ export function TransactionForm({
     // suggestion (income settling an outgoing reimbursable) or when this
     // transaction was opened via reimburse_for (e.g. expense repayment of
     // an "I owe" income reimbursable).
-    if (newTxId && type !== "transfer" && selectedLinks.length > 0) {
-      for (const sel of selectedLinks) {
+    if (newTxId && type !== "transfer" && settledLinks.length > 0) {
+      for (const sel of settledLinks) {
         try {
           await linkReimbursement(sel.id, newTxId, sel.amount);
         } catch (e) {
@@ -2925,9 +2981,49 @@ export function TransactionForm({
                         </Button>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 gap-2 md:grid-cols-[120px_1fr]">
+                    <div className="grid grid-cols-1 gap-2 md:grid-cols-[180px_1fr]">
                       <div>
-                        <Label className="mb-1 block text-xs">{tr("add.split.amount")}</Label>
+                        {/* What is left of the charge, where the amount is typed: the
+                            totals are at the very bottom, off screen on a phone. */}
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <Label className="text-xs">{tr("add.split.amount")}</Label>
+                          {targetTotal > 0 &&
+                            (splitDiff > 0.005 ? (
+                              <button
+                                type="button"
+                                className="-mt-2 h-6 whitespace-nowrap rounded-md bg-warning/25 px-2 text-xs font-medium tabular-nums hover:bg-warning/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                aria-label={tr("add.split.rest_take", {
+                                  amount: splitDiff.toFixed(2),
+                                  n: idx + 1,
+                                })}
+                                onClick={() => {
+                                  setEvenSplit(false);
+                                  setSlices((cur) =>
+                                    cur.map((x, i) =>
+                                      i === idx
+                                        ? {
+                                            ...x,
+                                            amount: (
+                                              (Number(x.amount.replace(",", ".")) || 0) + splitDiff
+                                            ).toFixed(2),
+                                          }
+                                        : x,
+                                    ),
+                                  );
+                                }}
+                              >
+                                {tr("add.split.rest", { amount: splitDiff.toFixed(2) })}
+                              </button>
+                            ) : splitDiff < -0.005 ? (
+                              <span className="whitespace-nowrap text-xs font-medium tabular-nums text-destructive">
+                                {tr("add.split.rest_over", { amount: (-splitDiff).toFixed(2) })}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                {tr("add.split.rest_none")}
+                              </span>
+                            ))}
+                        </div>
                         <Input
                           inputMode="decimal"
                           placeholder="0.00"
@@ -3099,9 +3195,9 @@ export function TransactionForm({
                     <div className="mt-3 rounded-md border border-dashed border-border/60 p-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <Label className="text-xs font-medium">{tr("add.reimb.section")}</Label>
+                          <Label className="text-xs font-medium">{reimbText("section")}</Label>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            {tr("add.reimb.toggle.hint")}
+                            {reimbText("toggle.hint")}
                           </p>
                         </div>
                         <Switch
@@ -3111,14 +3207,14 @@ export function TransactionForm({
                               cur.map((x, i) => (i === idx ? { ...x, isReimbursable: !!v } : x)),
                             )
                           }
-                          aria-label={tr("add.reimb.toggle")}
+                          aria-label={reimbText("toggle")}
                         />
                       </div>
                       {s.isReimbursable && (
                         <div className="mt-2 space-y-2">
                           <div>
                             <Label className="mb-1 block text-xs">
-                              {tr("add.reimb.counterparty")}
+                              {reimbText("counterparty")}
                             </Label>
                             <StringAutocomplete
                               value={s.reimbCounterparty}
@@ -3327,22 +3423,20 @@ export function TransactionForm({
             <CardContent className="space-y-3 py-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <Label className="text-sm font-medium">{tr("add.reimb.section")}</Label>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {tr("add.reimb.toggle.hint")}
-                  </p>
+                  <Label className="text-sm font-medium">{reimbText("section")}</Label>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{reimbText("toggle.hint")}</p>
                 </div>
                 <Switch
                   checked={isReimbursable}
                   onCheckedChange={(v) => setIsReimbursable(!!v)}
-                  aria-label={tr("add.reimb.toggle")}
+                  aria-label={reimbText("toggle")}
                 />
               </div>
               {isReimbursable && (
                 <div className="space-y-2">
                   <div>
                     <Label htmlFor="reimb-cp" className="mb-1 block text-xs">
-                      {tr("add.reimb.counterparty")}
+                      {reimbText("counterparty")}
                     </Label>
                     <StringAutocomplete
                       id="reimb-cp"
@@ -3447,7 +3541,12 @@ export function TransactionForm({
                     const o = refundExpenseById.get(id);
                     return `${o?.description || tr("add.expense")} (${fmtMoney(Number(p.amount), symbol).replace(/^\S+\s/, "")})`;
                   })
-              : []
+              : type === "expense" && !splitMode
+                ? settledLinks.map(({ id, amount }) => {
+                    const o = openReimbQ.data?.find((t) => t.id === id);
+                    return `${o?.description || tr("add.income")} (${fmtMoney(amount, symbol).replace(/^\S+\s/, "")})`;
+                  })
+                : []
           }
           labels={{
             transfer: tr("tx.transfer_label"),
@@ -3456,7 +3555,13 @@ export function TransactionForm({
             preview: tr("add.preview.title"),
             split: tr("add.split.title"),
             reimb: (from) =>
-              from ? tr("add.preview.reimb_from", { name: from }) : tr("add.preview.reimb"),
+              type === "income"
+                ? from
+                  ? tr("add.preview.owe_to", { name: from })
+                  : tr("add.preview.owe")
+                : from
+                  ? tr("add.preview.reimb_from", { name: from })
+                  : tr("add.preview.reimb"),
             settles: (list) => tr("add.preview.settles", { list }),
           }}
         />
@@ -3553,9 +3658,7 @@ export function TransactionForm({
               </Button>
               <Button
                 className="flex-1"
-                disabled={
-                  saving || receivedTooLow || linkOverAssigned || refundBlocks || refusalBlocks
-                }
+                disabled={saving || receivedTooLow || refundBlocks || refusalBlocks}
                 onClick={() => save(false)}
               >
                 {saving ? tr("common.saving") : tr("edit.save_changes")}
@@ -3566,18 +3669,14 @@ export function TransactionForm({
               <Button
                 variant="outline"
                 className="flex-1"
-                disabled={
-                  saving || receivedTooLow || linkOverAssigned || refundBlocks || refusalBlocks
-                }
+                disabled={saving || receivedTooLow || refundBlocks || refusalBlocks}
                 onClick={() => save(false)}
               >
                 {saving ? tr("common.saving") : tr("common.save")}
               </Button>
               <Button
                 className="flex-1"
-                disabled={
-                  saving || receivedTooLow || linkOverAssigned || refundBlocks || refusalBlocks
-                }
+                disabled={saving || receivedTooLow || refundBlocks || refusalBlocks}
                 onClick={() => save(true)}
               >
                 {tr("add.save_new")}
@@ -3632,7 +3731,7 @@ function TransactionPreview({
   isCrossCurrency: boolean;
   /** Money you get back: who pays it ("" when not named). null when it is not. */
   reimb: { from: string } | null;
-  /** An income: the reimbursables it repays, as "Name (60.00)" each. */
+  /** What this booking repays, as "Name (60.00)" each. */
   settles: string[];
   source: PreviewEntity;
   destination: PreviewEntity;
@@ -3739,7 +3838,7 @@ function TransactionPreview({
               <span>·</span>
               <span>{format(date, dateFmt, { locale })}</span>
             </div>
-            {type === "income" && settles.length > 0 && (
+            {settles.length > 0 && (
               <div className="mt-1.5">
                 <span className="inline-flex items-center rounded bg-success/15 px-1.5 py-0.5 text-[10px] font-medium text-success">
                   {labels.settles(settles.join(", "))}
@@ -4272,6 +4371,8 @@ type ImpactLine = {
   sym: string;
   /** The rise is bad news (you owe more). */
   invert?: boolean;
+  /** A fall is neither good nor bad (what someone owed you is settled). */
+  neutralFall?: boolean;
   of?: number | null;
 };
 
@@ -4372,6 +4473,7 @@ function ImpactBlocks({
         to: r.after,
         sym: mainSymbol,
         invert: !!r.income,
+        neutralFall: !r.income,
       });
     }
 
@@ -4461,7 +4563,15 @@ function ImpactBlocks({
           {l.what && <>{l.what}: </>}
           {fmtMoney(l.from, l.sym)} →{" "}
           <span className="font-medium text-foreground">{fmtMoney(l.to, l.sym)}</span>{" "}
-          <span className={good ? "text-success" : "text-destructive"}>
+          <span
+            className={
+              l.neutralFall && delta < 0
+                ? "text-muted-foreground"
+                : good
+                  ? "text-success"
+                  : "text-destructive"
+            }
+          >
             ({delta >= 0 ? "+" : "−"}
             {fmtMoney(Math.abs(delta), l.sym)})
           </span>

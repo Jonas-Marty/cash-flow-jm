@@ -423,7 +423,9 @@ export type Database = {
       };
       api_tokens: {
         Row: {
+          access: string;
           created_at: string;
+          expires_at: string | null;
           id: string;
           last_used_at: string | null;
           name: string;
@@ -432,7 +434,9 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          access?: string;
           created_at?: string;
+          expires_at?: string | null;
           id?: string;
           last_used_at?: string | null;
           name: string;
@@ -441,7 +445,9 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          access?: string;
           created_at?: string;
+          expires_at?: string | null;
           id?: string;
           last_used_at?: string | null;
           name?: string;
@@ -799,6 +805,7 @@ export type Database = {
           external_ref: string | null;
           external_source: string | null;
           id: string;
+          is_reimbursable: boolean;
           latitude: number | null;
           location_accuracy_m: number | null;
           location_label: string | null;
@@ -807,8 +814,12 @@ export type Database = {
           note: string | null;
           occurred_on: string;
           original: Json | null;
+          reimbursable_counterparty: string | null;
           reject_reason: string | null;
           rejected_at: string | null;
+          repays_checked_at: string | null;
+          repays_pending_id: string | null;
+          repays_transaction_id: string | null;
           source_account_id: string;
           status: Database["public"]["Enums"]["pending_transaction_status"];
           suggested_at: string | null;
@@ -816,6 +827,8 @@ export type Database = {
           suggested_description: string | null;
           suggested_location: Json | null;
           suggested_note: string | null;
+          suggested_repays_id: string | null;
+          suggested_repays_reason: Json | null;
           suggested_tags: string[];
           suggestion_confidence: number | null;
           suggestion_source: string | null;
@@ -836,6 +849,7 @@ export type Database = {
           external_ref?: string | null;
           external_source?: string | null;
           id?: string;
+          is_reimbursable?: boolean;
           latitude?: number | null;
           location_accuracy_m?: number | null;
           location_label?: string | null;
@@ -844,8 +858,12 @@ export type Database = {
           note?: string | null;
           occurred_on?: string;
           original?: Json | null;
+          reimbursable_counterparty?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
+          repays_checked_at?: string | null;
+          repays_pending_id?: string | null;
+          repays_transaction_id?: string | null;
           source_account_id: string;
           status?: Database["public"]["Enums"]["pending_transaction_status"];
           suggested_at?: string | null;
@@ -853,6 +871,8 @@ export type Database = {
           suggested_description?: string | null;
           suggested_location?: Json | null;
           suggested_note?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           suggestion_confidence?: number | null;
           suggestion_source?: string | null;
@@ -873,6 +893,7 @@ export type Database = {
           external_ref?: string | null;
           external_source?: string | null;
           id?: string;
+          is_reimbursable?: boolean;
           latitude?: number | null;
           location_accuracy_m?: number | null;
           location_label?: string | null;
@@ -881,8 +902,12 @@ export type Database = {
           note?: string | null;
           occurred_on?: string;
           original?: Json | null;
+          reimbursable_counterparty?: string | null;
           reject_reason?: string | null;
           rejected_at?: string | null;
+          repays_checked_at?: string | null;
+          repays_pending_id?: string | null;
+          repays_transaction_id?: string | null;
           source_account_id?: string;
           status?: Database["public"]["Enums"]["pending_transaction_status"];
           suggested_at?: string | null;
@@ -890,6 +915,8 @@ export type Database = {
           suggested_description?: string | null;
           suggested_location?: Json | null;
           suggested_note?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           suggestion_confidence?: number | null;
           suggestion_source?: string | null;
@@ -1231,8 +1258,11 @@ export type Database = {
           match_status: string;
           matched_transaction_id: string | null;
           raw_text: string | null;
+          repays_checked_at: string | null;
           suggested_category_id: string | null;
           suggested_description: string | null;
+          suggested_repays_id: string | null;
+          suggested_repays_reason: Json | null;
           suggested_tags: string[];
           updated_at: string;
           user_id: string;
@@ -1251,8 +1281,11 @@ export type Database = {
           match_status?: string;
           matched_transaction_id?: string | null;
           raw_text?: string | null;
+          repays_checked_at?: string | null;
           suggested_category_id?: string | null;
           suggested_description?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           updated_at?: string;
           user_id: string;
@@ -1271,8 +1304,11 @@ export type Database = {
           match_status?: string;
           matched_transaction_id?: string | null;
           raw_text?: string | null;
+          repays_checked_at?: string | null;
           suggested_category_id?: string | null;
           suggested_description?: string | null;
+          suggested_repays_id?: string | null;
+          suggested_repays_reason?: Json | null;
           suggested_tags?: string[];
           updated_at?: string;
           user_id?: string;
@@ -1937,6 +1973,33 @@ export type Database = {
         Returns: undefined;
       };
       account_balance: { Args: { p_account_id: string }; Returns: number };
+      account_balances_as_of_for_user: {
+        Args: { p_date: string; p_user_id: string };
+        Returns: { balance: number; id: string }[];
+      };
+      archive_account_for_user: {
+        Args: {
+          p_account_id: string;
+          p_category_id: string | null;
+          p_counter_account_id: string | null;
+          p_description: string | null;
+          p_on: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      archive_savings_envelope_for_user: {
+        Args: { p_id: string; p_move_remaining_to: string | null; p_user_id: string };
+        Returns: undefined;
+      };
+      close_scope_for_user: {
+        Args: { p_note: string | null; p_scope_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      reopen_scope_for_user: {
+        Args: { p_scope_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       archive_account: {
         Args: {
           p_account_id: string;
@@ -2029,6 +2092,27 @@ export type Database = {
       };
       category_month_spending: {
         Args: { p_month: string };
+        Returns: {
+          allocated: number;
+          category_id: string;
+          group_id: string;
+          group_name: string;
+          group_sort_order: number;
+          is_scope: boolean;
+          rolls_over: boolean;
+          kind: Database["public"]["Enums"]["category_group_kind"];
+          name: string;
+          sort_order: number;
+          spent_or_received: number;
+          variance: number;
+        }[];
+      };
+      link_repayment: {
+        Args: { p_original_id: string; p_settling_id: string; p_user_id: string };
+        Returns: number;
+      };
+      category_month_spending_for_user: {
+        Args: { p_month: string; p_user_id: string };
         Returns: {
           allocated: number;
           category_id: string;
@@ -2199,6 +2283,22 @@ export type Database = {
           p_type: string;
         };
         Returns: string[];
+      };
+      save_split_group_for_user: {
+        Args: {
+          p_group_id: string;
+          p_location?: Json;
+          p_occurred_on: string;
+          p_slices: Json;
+          p_source_account_id: string;
+          p_type: string;
+          p_user_id: string;
+        };
+        Returns: string[];
+      };
+      set_month_budgets_for_user: {
+        Args: { p_amounts: Json; p_month: string; p_scope: string; p_user_id: string };
+        Returns: undefined;
       };
       set_category_budgets_bulk: {
         Args: { p_edits: Json };

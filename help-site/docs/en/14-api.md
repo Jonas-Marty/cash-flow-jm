@@ -25,15 +25,24 @@ Send it along as a bearer token:
 Authorization: Bearer cfjm_your-token
 ```
 
-## One token can do everything [#no-scopes]
+## What a token may do [#no-scopes]
 
-There are **no scopes**. A valid token may do everything the API can do, on all the data in your account: create transactions, read and delete pending transactions, list accounts and categories. You cannot issue a token that may only write or may only see one account.
+You choose this when you create a token, along with how long it is valid, and can change it later in the list of tokens. Each level includes the ones above it:
 
-In practice that means: only hand a token to something you would trust with your whole account, and create a separate one per client — then you can revoke one without affecting the others. Revoking takes effect immediately, on the next call.
+| Level | May |
+| --- | --- |
+| **Read** | look up everything in your account |
+| **Read and propose** | also submit pending transactions, and amounts for recurring bills; an agent can also change and reject pending ones |
+| **Read and book** | also book directly; through an agent also book pending entries, due payments and statement lines, link repayments and create recurring rules |
+| **Everything** | through an agent also change and delete booked transactions, rules, budgets, accounts, categories and scopes; through the API also delete pending transactions, attach files, and record and import statements |
 
-## There is no rate limit [#no-rate-limiting]
+A call the level does not cover gets status **403**. Tokens from before there were levels can do everything and have no end date.
 
-The API throttles nothing. A script in an endless loop slows down your own instance, and nothing stops it. Build the pauses into your client.
+A token always sees your whole account; you cannot limit it to one bank account. Create a separate one per client, so you can revoke one without affecting the others. Revoking and changing the level take effect on the next call. An agent may have to reconnect before it sees what is new. If you allow more, that applies everywhere you entered this token; if it may have fallen into the wrong hands, create a new one instead.
+
+## 300 calls per minute [#no-rate-limiting]
+
+Each token may make 300 calls per minute. After that the API answers with status **429**, and `Retry-After` says how many seconds to wait.
 
 ## Sending twice is safe [#idempotency]
 
@@ -60,9 +69,114 @@ Deletion works through the same combination. A line that has already been **conf
 
 `POST /api/public/account-matches` tells which accounts the numbers on a statement fit. With `account_numbers` on the import, the app remembers the numbers for the chosen account.
 
-## Nothing is booked without asking [#nothing-is-booked]
+## What gets booked [#nothing-is-booked]
 
-Anything coming in through the API lands under **Pending** and waits. Category, description and note can be suggested — from your own history or by the AI assistant — but nothing is booked until you confirm. See [Pending transactions](/screens#pending-pending).
+A transaction sent to `/api/public/pending-transactions` lands under **Pending** and waits. Category, description and note can be suggested, from your own history or by the AI assistant, but nothing is booked until you confirm. See [Pending transactions](/screens#pending-pending).
+
+`POST /api/public/transactions` is different: it **books at once**. It needs a token that may book.
+
+## Connecting your own AI agent [#agents]
+
+An agent such as Claude Code, Hermes or OpenCode can use Cash-Flow through MCP, a common standard for this. The address is `https://cash-flow.wi-wo.ch/mcp`, and it signs in with a token as above. The agent can look up accounts, budgets, transactions, totals, IOUs, recurring rules, pending entries and imported statements. Depending on the token it can also propose or book transactions. It can link repayments to an expense and, with *Read and book*, create recurring rules. With *Everything* it can also change, split and delete booked transactions, remove repayment links, change or stop rules, set budgets, move savings, write off IOUs, delete imported statements, and add, change, archive or delete accounts, categories, groups and scopes. It can never change tokens, AI connections, webhooks or how you sign in.
+
+An example: "Check my latest Visa statement for missing transactions and propose them." The agent compares the lines with your transactions and fills in description, category and tags, or suggests an existing transaction as the match. You see this under [Statements](/statements) and book or confirm it there. The statement has to be imported first.
+
+Another one: "I paid 150 for groceries at the scout camp, and 12 people each paid me back 12. Enter all of it." The agent proposes the expense as reimbursable and one income per person. Under [Pending](/pending) each income says what it repays. Confirm them in any order, and the app links them. What is still open stays under your open IOUs. With a token that may book, the agent can also link entries you booked earlier.
+
+Or: "Set up my phone bill, 39 a month on the 25th." This needs *Read and book*, because the rule books by itself later. The agent says whether each payment is booked automatically or waits for your confirmation, and a rule never starts in the past. You change or stop it in Settings under *Recurring transactions*, or you tell an agent whose token allows *Everything*.
+
+### Before you connect one [#agent-safety]
+
+- **What the agent reads goes to the provider of its model.** Choose one you trust with your finances.
+- **Start with *Read*.** Text in a transaction can come from a shop or a bank and could try to mislead an agent, above all one that can also browse or send mail.
+- **With *Read and book*, the app does not ask you again.** An entry with the same date, amount and account as an existing one is refused until the agent says it is a different one.
+- **With *Everything* it can also delete, and that cannot be undone.** Risky tools are marked as such for the agent, and it is told to say what it will change and to wait for your yes. Whether it does depends on the model, so keep your agent's own prompt before such tools switched on. *Settings → Audit log* shows what it changed, with the old values.
+
+### Setting it up [#agent-setup]
+
+First create a token under *Settings → API tokens*, then set up your agent:
+
+#### Claude Code [#agent-claude-code]
+
+```
+claude mcp add --transport http cash-flow https://cash-flow.wi-wo.ch/mcp \
+  --header "Authorization: Bearer cfjm_your-token"
+```
+
+#### Hermes Agent [#agent-hermes]
+
+Hermes asks whether the server needs authentication, then for the token, and then shows the tools it found:
+
+```
+hermes mcp add cash-flow --url https://cash-flow.wi-wo.ch/mcp --auth header
+```
+
+Or by hand: put the token in `~/.hermes/.env` as `CASH_FLOW_TOKEN=cfjm_your-token`, and this in `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  cash-flow:
+    url: "https://cash-flow.wi-wo.ch/mcp"
+    headers:
+      Authorization: "Bearer ${CASH_FLOW_TOKEN}"
+```
+
+`hermes mcp test cash-flow` checks the connection. In a running chat, `/reload-mcp` loads the new server.
+
+#### OpenCode [#agent-opencode]
+
+In `opencode.json`, with the token in the environment variable `CASH_FLOW_TOKEN`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "cash-flow": {
+        "type": "remote",
+        "url": "https://cash-flow.wi-wo.ch/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:CASH_FLOW_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
+The variable only has to exist for your own user. On Windows, set it with `setx CASH_FLOW_TOKEN "cfjm_your-token"` and then open a new terminal. Without a variable: put the token in a file and write `{file:~/.secrets/cash-flow}` instead of `{env:CASH_FLOW_TOKEN}`.
+
+#### OpenClaw [#agent-openclaw]
+
+```
+openclaw mcp add cash-flow --url https://cash-flow.wi-wo.ch/mcp \
+  --transport streamable-http --header "Authorization=Bearer cfjm_your-token"
+```
+
+Do not leave out `--transport`: without it, OpenClaw uses an older connection type that Cash-Flow does not offer.
+
+#### Codex [#agent-codex]
+
+The token is in the environment variable `CASH_FLOW_TOKEN`:
+
+```
+codex mcp add cash-flow --url https://cash-flow.wi-wo.ch/mcp \
+  --bearer-token-env-var CASH_FLOW_TOKEN
+```
+
+#### Gemini CLI [#agent-gemini]
+
+```
+gemini mcp add --scope user --transport http \
+  --header "Authorization: Bearer cfjm_your-token" \
+  cash-flow https://cash-flow.wi-wo.ch/mcp
+```
+
+Gemini CLI connects only in folders that you marked as trusted.
+
+#### Other agents [#agent-other]
+
+Any agent works that can connect to an MCP server over HTTP ("Streamable HTTP") and send its own header. It needs the address above and the header `Authorization: Bearer cfjm_your-token`.
+
+Agents that need a sign-in page instead of a token, such as the Claude app and ChatGPT, cannot connect yet.
 
 ## Three endpoints belong to operations [#operator-endpoints]
 

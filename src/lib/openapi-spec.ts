@@ -16,6 +16,14 @@ info:
     created in the app under Settings → API tokens, and passed as
     \`Authorization: Bearer <token>\`.
 
+    A token has an access level: \`read\` (all GET calls and account-matches),
+    \`propose\` (also POST pending-transactions and recurring-proposals),
+    \`book\` (also POST transactions) or \`full\` (everything). A call above the
+    token's level gets 403. More than 300 calls a minute with one token get 429
+    with \`Retry-After\`.
+
+    AI agents connect through MCP at \`/mcp\` with the same tokens.
+
     Ops endpoints (\`/process-recurring\`, \`/prune-audit\`, \`/metrics\`) use the
     server-side \`METRICS_TOKEN\` env var instead and are intended for cron jobs.
 servers:

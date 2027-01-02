@@ -36,6 +36,10 @@ Matching is done in code, not by the AI:
 - **Description similarity** only ranks candidates and decides *exact* vs *probable* — it never creates a match on its own.
 - Each app transaction can be consumed by **at most one** statement line, so repeated identical amounts are never double-matched.
 
+## Which statements still need work? [#which-statements-are-done]
+
+Under **Imports**, a ring next to each statement shows how far you are. It is all green once every row is matched or ignored. The red part is the share of rows still open: missing ones, and probable matches you have not confirmed.
+
 ## What do the result groups mean? [#what-do-the-result-groups-mean]
 
 - **Missing** — on the statement, but not in the app. Create the transaction with one click (the Add form is prefilled). In the table, description and tags suggest what you have used before as you type.
@@ -46,11 +50,24 @@ Matching is done in code, not by the AI:
 
 Clicking an underlined title opens the transaction behind it to view or edit; saving and cancelling both return to the same statement. Missing and ignored rows have no transaction.
 
+## Who paid me back? [#repayments]
+
+You paid for the group and the others send you their share. If the expense is marked as _reimbursable_ and still open, the app suggests which incoming payments belong to it, and says why: the name of who owes you, the same amount as others who already paid, or what the AI read in the text.
+
+- **Link** ticks the row and shows **Will repay: …**. Nothing is booked yet; the link is made together with the booking, by **Book selected** or **Create**. The row takes the expense's category unless you picked another.
+- **Link all** appears when two or more payments fit the same expense, and shows what stays open afterwards.
+- **Choose another expense** and **Link to an expense** list all your open expenses in the account's currency.
+- **Link now** is for payments that are booked already; the link is made at once.
+- **×** drops a suggestion. **Re-analyze** looks again.
+
+At most the amount still open is linked. Nothing is linked without your tap.
+
 ## What is sent to my AI provider? [#what-is-sent-to-my-ai-provider]
 
 It depends on the file type. **CSV and TSV are read entirely locally — nothing reaches a provider at all.** For a PDF, the embedded text layer is extracted and sent in chunks; for an image, the picture itself.
 
 A second pass then runs automatically to categorise lines that matching could not tie to a transaction. That pass also sends a **snapshot of your ledger** — accounts, categories and your recent transactions — because without that context it cannot guess where a line belongs. Matching itself runs on the server with no AI call.
 
-Choose connections under **Settings → AI Assistant**, separately for *Statement extraction* and *Line classification*; the usual fallback to the next enabled connection applies.
+If you have open reimbursable expenses, the incoming payments that your own bookings could not explain are sent along with those expenses, **including the names of who owes you**, to find repayments. Account numbers in the texts are masked first. This also applies to CSV files.
 
+Choose connections under **Settings → AI Assistant**, separately for *Statement extraction* and *Line classification*; the usual fallback to the next enabled connection applies.

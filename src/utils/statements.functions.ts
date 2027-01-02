@@ -5,23 +5,31 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type {
   StatementImport,
   StatementImportDetail,
+  StatementImportListItem,
   StatementLine,
   StatementRef,
 } from "@/lib/ai/statementTypes";
 import { STATEMENT_NAME_MAX, normalizeStatementName } from "@/lib/statementName";
+import { isOpenLine } from "@/lib/statementProgress";
 
 export const listStatementImports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ imports: StatementImport[] }> => {
+  .handler(async ({ context }): Promise<{ imports: StatementImportListItem[] }> => {
     const { data, error } = await context.supabase
       .from("statement_imports")
       .select(
-        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, error_message, updated_at, model, match_window_days, created_at",
+        "id, account_id, name, file_name, file_source, storage_path, external_url, file_type, period_from, period_to, closing_balance, currency_code, status, error_message, updated_at, model, match_window_days, created_at, lines:statement_import_lines(match_status)",
       )
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
-    return { imports: (data || []) as StatementImport[] };
+    return {
+      imports: (data || []).map(({ lines, ...imp }) => ({
+        ...(imp as StatementImport),
+        line_count: lines.length,
+        open_count: lines.filter(isOpenLine).length,
+      })),
+    };
   });
 
 export const getStatementImport = createServerFn({ method: "POST" })
@@ -63,6 +71,12 @@ async function classifyBestEffort(sb: SupabaseClient, userId: string, importId: 
     await classifyOpenStatementLines(sb, userId, importId);
   } catch {
     // Field guessing is best effort; the import itself already succeeded.
+  }
+  try {
+    const { suggestStatementRepayments } = await import("./repaymentSuggest.server");
+    await suggestStatementRepayments(sb, userId, importId);
+  } catch {
+    // As above.
   }
 }
 
@@ -128,6 +142,8 @@ export const rematchStatementImport = createServerFn({ method: "POST" })
       .object({
         id: z.string().uuid(),
         window_days: z.number().int().min(0).max(30),
+        /** The button, not a changed date: look again at payments checked before. */
+        recheck: z.boolean().optional(),
         period_from: z
           .string()
           .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -147,21 +163,28 @@ export const rematchStatementImport = createServerFn({ method: "POST" })
       from: data.period_from,
       to: data.period_to,
     });
+    let changed = 0;
     try {
       const { classifyOpenStatementLines } = await import("./statements.classify.server");
-      const { classified } = await classifyOpenStatementLines(
-        context.supabase,
-        context.userId,
-        data.id,
-      );
-      if (classified > 0) {
-        const { buildImportDetail } = await import("./statements.detail.server");
-        return buildImportDetail(context.supabase, data.id);
-      }
+      changed += (await classifyOpenStatementLines(context.supabase, context.userId, data.id))
+        .classified;
     } catch {
       // ignore: re-analysis of matches already happened
     }
-    return detail;
+    try {
+      const { suggestStatementRepayments } = await import("./repaymentSuggest.server");
+      changed += await suggestStatementRepayments(
+        context.supabase,
+        context.userId,
+        data.id,
+        data.recheck,
+      );
+    } catch {
+      // ignore, as above
+    }
+    if (changed === 0) return detail;
+    const { buildImportDetail } = await import("./statements.detail.server");
+    return buildImportDetail(context.supabase, data.id);
   });
 
 export const resolveStatementLine = createServerFn({ method: "POST" })
@@ -250,6 +273,8 @@ export const commitStatementLines = createServerFn({ method: "POST" })
               longitude: z.number().min(-180).max(180).nullable().optional(),
               location_label: z.string().max(500).nullable().optional(),
               location_source: z.string().max(20).nullable().optional(),
+              /** Incomes only: the expense this pays back. */
+              repays_transaction_id: z.string().uuid().nullable().optional(),
             }),
           )
           .min(1)

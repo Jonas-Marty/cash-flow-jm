@@ -1,4 +1,6 @@
+import { pagedRows } from "@/lib/pagedRows";
 import { supabase } from "@/integrations/supabase/client";
+import { writeOffReimbursable as writeOff } from "@/lib/writeOff";
 import type { Json } from "@/integrations/supabase/types";
 import { baseAmount, type BaseSource } from "@/lib/baseValues";
 import { locationFromRow, locationToColumns, type TxLocation } from "@/lib/location";
@@ -245,6 +247,15 @@ export interface PendingTransaction {
    * /pending are saved onto the row itself; see @/lib/pendingEdits.
    */
   original: import("@/lib/pendingEdits").PendingOriginal | null;
+  /** An expense others will pay back, and who. */
+  is_reimbursable: boolean;
+  reimbursable_counterparty: string | null;
+  /** The expense this income repays, booked or still pending. Linked on confirm. */
+  repays_transaction_id: string | null;
+  repays_pending_id: string | null;
+  /** An open expense this income looks like repaying, and why; see lib/repaymentSuggest. */
+  suggested_repays_id: string | null;
+  suggested_repays_reason: unknown;
   confirmed_transaction_id: string | null;
   confirmed_at: string | null;
   rejected_at: string | null;
@@ -290,16 +301,22 @@ export async function confirmPendingTransaction(
   if (!userId) throw new Error("Not authenticated");
 
   // Carried here rather than at the call site so a caller cannot silently lose
-  // the location the phone captured.
-  let location = overrides.location ?? null;
-  if (overrides.location === undefined) {
-    const { data: pending } = await supabase
-      .from("pending_transactions")
-      .select("latitude, longitude, location_accuracy_m, location_label, location_source")
-      .eq("id", pendingId)
-      .maybeSingle();
-    location = pending ? locationFromRow(pending) : null;
-  }
+  // the location the phone captured, or that an expense will be paid back.
+  const { data: pending, error: pendingErr } = await supabase
+    .from("pending_transactions")
+    .select(
+      "latitude, longitude, location_accuracy_m, location_label, location_source, is_reimbursable, reimbursable_counterparty",
+    )
+    .eq("id", pendingId)
+    .maybeSingle();
+  if (pendingErr) throw pendingErr;
+  const location =
+    overrides.location === undefined
+      ? pending
+        ? locationFromRow(pending)
+        : null
+      : overrides.location;
+  const reimbursable = overrides.type === "expense" && !!pending?.is_reimbursable;
 
   const insertPayload = {
     user_id: userId,
@@ -314,6 +331,8 @@ export async function confirmPendingTransaction(
     category_id: overrides.type === "transfer" ? null : (overrides.category_id ?? null),
     description: overrides.description ?? null,
     note: overrides.note ?? null,
+    is_reimbursable: reimbursable,
+    reimbursable_counterparty: reimbursable ? (pending?.reimbursable_counterparty ?? null) : null,
     ...locationToColumns(location),
   };
   const { data: tx, error: txErr } = await supabase
@@ -346,6 +365,44 @@ export async function markPendingConfirmed(
     })
     .eq("id", pendingId);
   if (error) throw error;
+}
+
+/** Description of the expense a pending income repays. */
+export async function fetchRepaidDescription(
+  p: Pick<PendingTransaction, "repays_transaction_id" | "repays_pending_id">,
+): Promise<string | null> {
+  const { data, error } = p.repays_transaction_id
+    ? await supabase
+        .from("transactions")
+        .select("description")
+        .eq("id", p.repays_transaction_id)
+        .maybeSingle()
+    : await supabase
+        .from("pending_transactions")
+        .select("description")
+        .eq("id", p.repays_pending_id!)
+        .maybeSingle();
+  if (error) throw error;
+  return data?.description ?? null;
+}
+
+/** Makes it an ordinary entry again: nothing to pay back, nothing repaid. */
+export async function clearPendingRepayment(pendingId: string): Promise<void> {
+  const { error } = await supabase
+    .from("pending_transactions")
+    .update({ repays_pending_id: null })
+    .eq("repays_pending_id", pendingId);
+  if (error) throw error;
+  const { error: ownErr } = await supabase
+    .from("pending_transactions")
+    .update({
+      is_reimbursable: false,
+      reimbursable_counterparty: null,
+      repays_transaction_id: null,
+      repays_pending_id: null,
+    })
+    .eq("id", pendingId);
+  if (ownErr) throw ownErr;
 }
 
 export async function rejectPendingTransaction(
@@ -1437,11 +1494,17 @@ export async function fetchCategoryLedgerMonth(month: string): Promise<Map<strin
   return out;
 }
 
-/** One operation of a change the form would save, for preview_transaction_change. */
+/** One operation of a change the form would save, for preview_transaction_impact. */
 export type PreviewOp =
-  | { op: "insert"; row: Record<string, unknown> }
-  | { op: "update"; id: string; row: Record<string, unknown> }
+  | ({ op: "insert"; row: Record<string, unknown> } & PreviewLinks)
+  | ({ op: "update"; id: string; row: Record<string, unknown> } & PreviewLinks)
   | { op: "delete"; id: string };
+
+/** What the row repays, as applyRefundLinks() gets it on save. Left out: unchanged. */
+export interface PreviewLinks {
+  links?: Array<Record<string, unknown>>;
+  counterparty?: string | null;
+}
 
 /** One figure the change moves, as the database computes it, in three states. */
 export interface PreviewImpactRow {
@@ -1755,9 +1818,14 @@ export function reimbursableSurplus(
 }
 
 export async function fetchReimbursementLinks(): Promise<ReimbursementLink[]> {
-  const { data, error } = await supabase.from("transaction_reimbursements").select("*");
+  // All of them: a missing link would make a repaid amount look open.
+  const { rows, error } = await pagedRows<ReimbursementLink>(
+    (from, to) =>
+      supabase.from("transaction_reimbursements").select("*").order("id").range(from, to),
+    Infinity,
+  );
   if (error) throw error;
-  return (data ?? []) as ReimbursementLink[];
+  return rows;
 }
 
 /** The latest 500 uses of a name on a reimbursable; rank with rankCounterparties(). */
@@ -1918,98 +1986,11 @@ export async function setReimbursableStatus(
   }
 }
 
-/**
- * Write off a reimbursable: attribute whatever you are not getting back (or the
- * surplus you were overpaid) to an envelope.
- *
- * The cash already moved when the original was booked, so this creates **no
- * transaction** — it re-categorises the original and the transactions that
- * settled it, which is what the dialog has always promised. Charging the
- * envelope with `original − refunds` is the same reimbursement rule used for
- * shared costs (architecture §3.7), so it lands the true net cost and works in
- * both directions: 132.60 spent with 17.40 refunded charges 115.20, while 19.50
- * lent and 20.00 returned credits 0.50.
- *
- * Returns the ids of settling transactions that were left alone because they
- * also settle other reimbursables, where a single category would be a guess.
- */
-export async function writeOffReimbursable(
+/** See src/lib/writeOff.ts. */
+export const writeOffReimbursable = (
   originalTxId: string,
   opts: { categoryId: string; note?: string | null },
-): Promise<{ skippedSettlingIds: string[] }> {
-  const { data: orig, error: loadErr } = await supabase
-    .from("transactions")
-    .select("*")
-    .eq("id", originalTxId)
-    .single();
-  if (loadErr) throw loadErr;
-  if (!orig) throw new Error("Original transaction not found");
-  const o = orig as Transaction;
-  if (!o.is_reimbursable) throw new Error("Transaction is not reimbursable");
-  if (o.type === "transfer") throw new Error("Transfers cannot be written off");
-
-  const { data: myLinks, error: linksErr } = await supabase
-    .from("transaction_reimbursements")
-    .select("settling_transaction_id")
-    .eq("original_transaction_id", originalTxId);
-  if (linksErr) throw linksErr;
-  const settlingIds = [
-    ...new Set(
-      (myLinks ?? []).map(
-        (l) => (l as { settling_transaction_id: string }).settling_transaction_id,
-      ),
-    ),
-  ];
-
-  // A refund that also settles someone else's reimbursable cannot be moved to
-  // this envelope without guessing on their behalf; leave it and say so.
-  const skippedSettlingIds: string[] = [];
-  const movableSettlingIds: string[] = [];
-  if (settlingIds.length > 0) {
-    const { data: shared, error: sharedErr } = await supabase
-      .from("transaction_reimbursements")
-      .select("settling_transaction_id, original_transaction_id")
-      .in("settling_transaction_id", settlingIds);
-    if (sharedErr) throw sharedErr;
-    const originalsBySettling = new Map<string, Set<string>>();
-    for (const r of (shared ?? []) as Array<{
-      settling_transaction_id: string;
-      original_transaction_id: string;
-    }>) {
-      const set = originalsBySettling.get(r.settling_transaction_id) ?? new Set<string>();
-      set.add(r.original_transaction_id);
-      originalsBySettling.set(r.settling_transaction_id, set);
-    }
-    for (const id of settlingIds) {
-      if ((originalsBySettling.get(id)?.size ?? 1) > 1) skippedSettlingIds.push(id);
-      else movableSettlingIds.push(id);
-    }
-  }
-
-  const baseNote = (opts.note ?? "").trim();
-  const noteParts = [o.note?.trim(), "#writeoff", baseNote].filter(Boolean);
-
-  const { error: updErr } = await supabase
-    .from("transactions")
-    .update({
-      category_id: opts.categoryId,
-      reimbursable_status: "written_off",
-      reimbursable_writeoff_category_id: opts.categoryId,
-      note: noteParts.join(" ") || null,
-    })
-    .eq("id", originalTxId);
-  if (updErr) throw updErr;
-
-  if (movableSettlingIds.length > 0) {
-    const { error: settErr } = await supabase
-      .from("transactions")
-      .update({ category_id: opts.categoryId })
-      .in("id", movableSettlingIds);
-    if (settErr) throw settErr;
-  }
-
-  return { skippedSettlingIds };
-}
+) => writeOff(supabase, originalTxId, opts);
 
 // =====================================================================
 // Account reconciliation: statement balances + optional compensation tx

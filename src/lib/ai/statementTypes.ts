@@ -18,6 +18,9 @@ export interface StatementLine {
   suggested_description?: string | null;
   suggested_category_id?: string | null;
   suggested_tags?: string[] | null;
+  /** An open expense this incoming line may pay back, and why (readReason). */
+  suggested_repays_id?: string | null;
+  suggested_repays_reason?: import("@/lib/repaymentSuggest").RepayReason | null;
 }
 
 export interface StatementImport {
@@ -43,6 +46,13 @@ export interface StatementImport {
   model: string | null;
   match_window_days: number;
   created_at: string;
+}
+
+/** An import as the list shows it, with how far its lines are worked through. */
+export interface StatementImportListItem extends StatementImport {
+  line_count: number;
+  /** Lines still waiting for a decision (see isOpenLine). */
+  open_count: number;
 }
 
 /** A transaction (or summed split group) in the app that the statement did not cover. */

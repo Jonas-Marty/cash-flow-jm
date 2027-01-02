@@ -18,6 +18,8 @@ When one person owes you several entries, **All paid back** next to their name r
 
 Use when you **no longer expect the money** — or when you got back **more than you laid out**. The expense and every recorded repayment are assigned to a category, so the budget is charged what it actually cost you (expense minus repayments). **No** transaction is created and no real money moves.
 
+The dialog shows first what you write off: the original amount, what was already repaid, and the rest. Click *Already repaid* to list the single repayments. Closed scopes are not offered. To write off to one, reopen it first.
+
 ## Cancel [#cancel]
 
 Use when the IOU **shouldn't have existed at all** (mis-flagged, duplicate). Removes the IOU flag entirely; the transaction stays an ordinary transaction.

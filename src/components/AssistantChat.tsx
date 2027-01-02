@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   SendHorizonal,
@@ -60,6 +60,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { ChatChangeCard } from "@/components/ChatChangeCard";
+import { ChatWriteCard } from "@/components/ChatWriteCard";
 import { useI18n } from "@/i18n";
 
 type LocalMsg = {
@@ -128,6 +130,7 @@ export function AssistantChat({
 }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const chatFn = useServerFn(chat);
   const listFn = useServerFn(listAIEndpoints);
   const convFn = useServerFn(getConversation);
@@ -418,6 +421,11 @@ export function AssistantChat({
         });
         return next;
       });
+      // The assistant put something there: pages already open should show it.
+      if (r.message.action?.kind === "open_pending")
+        void qc.invalidateQueries({ queryKey: ["pending_transactions"] });
+      if (r.message.action?.kind === "open_statement")
+        void qc.invalidateQueries({ queryKey: ["statement_import"] });
       if (r.endpoint?.fell_back) toast.info(t("ai.conn.fell_back", { name: r.endpoint.name }));
       if (r.conversation_id && r.conversation_id !== conversationId)
         onConversationChange?.(r.conversation_id);
@@ -461,6 +469,8 @@ export function AssistantChat({
       navigate({ to: "/settings", hash: "recurring" });
     } else if (action.kind === "open_statement") {
       navigate({ to: "/statements", search: { import: action.import_id } as never });
+    } else if (action.kind === "open_pending") {
+      navigate({ to: "/pending" });
     }
   };
 
@@ -602,13 +612,21 @@ export function AssistantChat({
                   )}
                 </div>
               )}
-              {(m.action?.kind === "open_recurring" || m.action?.kind === "open_statement") && (
+              {(m.action?.kind === "book_entries" || m.action?.kind === "link_booked") && (
+                <ChatWriteCard action={m.action} />
+              )}
+              {m.action?.kind === "apply_changes" && <ChatChangeCard changes={m.action.changes} />}
+              {(m.action?.kind === "open_recurring" ||
+                m.action?.kind === "open_statement" ||
+                m.action?.kind === "open_pending") && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => runAction(m.action!)}>
                     <ExternalLink className="mr-1 h-3 w-3" />
                     {m.action.kind === "open_recurring"
                       ? t("ai.action.open_rule")
-                      : t("ai.attach.open")}
+                      : m.action.kind === "open_pending"
+                        ? t("ai.action.open_pending")
+                        : t("ai.attach.open")}
                   </Button>
                 </div>
               )}

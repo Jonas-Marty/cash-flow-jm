@@ -36,6 +36,8 @@ export interface RefundDecision {
 export interface RefundPick {
   amount: number;
   decision?: RefundDecision;
+  /** The amount was typed in the card: it no longer follows the income. */
+  manual?: boolean;
 }
 
 export type RefundPicks = Record<string, RefundPick>;
@@ -52,6 +54,26 @@ export function defaultDecision(expense: { category_id: string | null }): Refund
     budget: expense.category_id ? "remove" : "none",
     incomeCategoryId: expense.category_id,
   };
+}
+
+/**
+ * While an income repays one newly picked expense, that amount follows the
+ * income: 5 received means 5 repaid, never more than the expense has open.
+ * An amount typed in the card stays, and with several expenses the user
+ * spreads the income. Returns `picks` itself when nothing changes.
+ */
+export function followIncomeAmount(
+  picks: RefundPicks,
+  lineAmount: number,
+  openById: Map<string, number>,
+): RefundPicks {
+  const entries = Object.entries(picks);
+  if (entries.length !== 1 || !(lineAmount > 0)) return picks;
+  const [id, pick] = entries[0];
+  const open = openById.get(id);
+  if (!pick.decision || pick.manual || open == null || open <= 0.005) return picks;
+  const amount = r2(Math.min(lineAmount, open));
+  return Math.abs(amount - pick.amount) < 0.005 ? picks : { [id]: { ...pick, amount } };
 }
 
 /** What is left of an expense after this pick. */
@@ -187,62 +209,4 @@ export function rankRefundCandidates<T extends RankableExpense>(
       sameCp(b) - sameCp(a) ||
       (a.occurred_on < b.occurred_on ? 1 : a.occurred_on > b.occurred_on ? -1 : 0),
   );
-}
-
-export interface PreviewExpense {
-  id: string;
-  amount: number;
-  category_id: string | null;
-  occurred_on: string;
-  source_account_id: string;
-}
-
-/**
- * What the picks change on the expenses, as preview operations, so the impact
- * card shows the budgets they move. The repayment links are not part of it.
- */
-export function refundPreviewOps(
-  picks: RefundPicks,
-  expenses: Map<string, PreviewExpense>,
-  openById: Map<string, number>,
-): Array<
-  | { op: "insert"; row: Record<string, unknown> }
-  | { op: "update"; id: string; row: Record<string, unknown> }
-> {
-  const ops: Array<
-    | { op: "insert"; row: Record<string, unknown> }
-    | { op: "update"; id: string; row: Record<string, unknown> }
-  > = [];
-  for (const [id, pick] of Object.entries(picks)) {
-    const d = pick.decision;
-    const e = expenses.get(id);
-    if (!d || !e) continue;
-    const open = openById.get(id) ?? Number(e.amount);
-    if (isMyShare(open, pick)) {
-      if (!d.mineCategoryId) continue;
-      if (d.how === "writeoff") {
-        ops.push({ op: "update", id, row: { category_id: d.mineCategoryId } });
-      } else {
-        const rest = restOf(open, pick);
-        ops.push({
-          op: "update",
-          id,
-          row: { amount: r2(Number(e.amount) - rest), category_id: null },
-        });
-        ops.push({
-          op: "insert",
-          row: {
-            type: "expense",
-            amount: rest,
-            occurred_on: e.occurred_on,
-            source_account_id: e.source_account_id,
-            category_id: d.mineCategoryId,
-          },
-        });
-      }
-    } else if (d.budget === "remove" && e.category_id) {
-      ops.push({ op: "update", id, row: { category_id: null } });
-    }
-  }
-  return ops;
 }
