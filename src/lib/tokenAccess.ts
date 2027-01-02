@@ -2,10 +2,10 @@
  * What an API token may do. Each level includes the ones before it.
  *
  * - `read`: look up data.
- * - `propose`: also add entries to /pending, where the user confirms them.
+ * - `propose`: also add entries to /pending, where the user confirms them, and edit those.
  * - `book`: also book transactions directly.
- * - `full`: everything the public API offers, including deleting, attachments and
- *   statements. Tokens from before levels existed are `full`.
+ * - `full`: also change and delete what is booked, rules and budgets (agents), and
+ *   everything the public API offers. Tokens from before levels existed are `full`.
  */
 export const TOKEN_ACCESS = ["read", "propose", "book", "full"] as const;
 export type TokenAccess = (typeof TOKEN_ACCESS)[number];

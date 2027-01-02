@@ -2257,6 +2257,22 @@ export type Database = {
         };
         Returns: string[];
       };
+      save_split_group_for_user: {
+        Args: {
+          p_group_id: string;
+          p_location?: Json;
+          p_occurred_on: string;
+          p_slices: Json;
+          p_source_account_id: string;
+          p_type: string;
+          p_user_id: string;
+        };
+        Returns: string[];
+      };
+      set_month_budgets_for_user: {
+        Args: { p_amounts: Json; p_month: string; p_scope: string; p_user_id: string };
+        Returns: undefined;
+      };
       set_category_budgets_bulk: {
         Args: { p_edits: Json };
         Returns: number;

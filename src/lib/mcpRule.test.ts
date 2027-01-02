@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ruleSchedule, unknownPlaceholders } from "./mcpRule";
+import { ruleChange, ruleSchedule, unknownPlaceholders } from "./mcpRule";
 
 const TODAY = "2027-01-02";
 const ok = (t: Parameters<typeof ruleSchedule>[0]) => {
@@ -41,4 +41,50 @@ describe("ruleSchedule", () => {
 it("names placeholders the app cannot fill in", () => {
   expect(unknownPlaceholders("Lohn ${date:MMMM yyyy}", undefined)).toEqual([]);
   expect(unknownPlaceholders("Lohn ${month}")).toEqual(["${month}"]);
+});
+
+describe("ruleChange", () => {
+  const rule = {
+    starts_on: "2026-10-01",
+    ends_on: null,
+    recurrence_interval: 1,
+    execution_day_rule: "FixedDay" as const,
+    execution_day_of_month: 25,
+    execution_weekend_adjustment: "None" as const,
+    period_day_rule: "FixedDay" as const,
+    period_day_of_month: 1,
+    period_offset_months: 0,
+  };
+  const paid = [
+    { due_on: "2026-11-25", status: "posted" },
+    { due_on: "2026-12-25", status: "posted" },
+    { due_on: "2027-01-25", status: "pending" },
+  ];
+  const change = (t: Parameters<typeof ruleChange>[1], occurrences = paid) => {
+    const r = ruleChange(rule, t, occurrences, TODAY);
+    if (typeof r === "string") throw new Error(r);
+    return r;
+  };
+
+  it("plans on after the latest payment that is done", () => {
+    expect(change({ day_of_month: 5 })).toMatchObject({
+      past: [],
+      next: ["2027-01-05", "2027-02-05", "2027-03-05"],
+    });
+  });
+
+  it("says which payments of the past the new timing would catch up on", () => {
+    expect(change({ day_of_month: 28 }).past).toEqual(["2026-12-28"]);
+    expect(change({}, []).past).toEqual(["2026-10-25", "2026-11-25", "2026-12-25"]);
+  });
+
+  it("keeps what is not named, and null removes the end", () => {
+    expect(change({ every_months: 3 }).columns).toMatchObject({
+      recurrence_interval: 3,
+      execution_day_of_month: 25,
+    });
+    const ending = ruleChange({ ...rule, ends_on: "2027-06-30" }, { ends_on: null }, paid, TODAY);
+    expect(ending).toMatchObject({ columns: { ends_on: null } });
+    expect(ruleChange(rule, { ends_on: "2026-01-01" }, paid, TODAY)).toMatch(/before/);
+  });
 });

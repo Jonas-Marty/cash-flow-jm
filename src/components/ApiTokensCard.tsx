@@ -99,9 +99,9 @@ export function ApiTokensCard() {
               <SelectTrigger id="token-access">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-w-[min(24rem,calc(100vw-2rem))]">
                 {TOKEN_ACCESS.map((a) => (
-                  <SelectItem key={a} value={a}>
+                  <SelectItem key={a} value={a} hint={t(`apitokens.access_hint.${a}`)}>
                     {t(`apitokens.access.${a}`)}
                   </SelectItem>
                 ))}
@@ -129,7 +129,17 @@ export function ApiTokensCard() {
             </Select>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">{t(`apitokens.access_hint.${access}`)}</p>
+        <p className="text-xs text-muted-foreground">
+          {t(`apitokens.access_hint.${access}`)}{" "}
+          <a
+            className="underline"
+            href={helpUrl(lang, "api", "no-scopes")}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("apitokens.access_help")}
+          </a>
+        </p>
         <Button size="sm" onClick={onCreate} disabled={!name.trim()}>
           {t("apitokens.create")}
         </Button>
@@ -187,9 +197,9 @@ export function ApiTokensCard() {
                   >
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent align="end" className="max-w-[min(24rem,calc(100vw-2rem))]">
                     {TOKEN_ACCESS.map((a) => (
-                      <SelectItem key={a} value={a}>
+                      <SelectItem key={a} value={a} hint={t(`apitokens.access_hint.${a}`)}>
                         {t(`apitokens.access.${a}`)}
                       </SelectItem>
                     ))}

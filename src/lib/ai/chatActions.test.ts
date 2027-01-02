@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { addAction, MAX_CARD_ENTRIES, type PreparedBooking } from "./chatActions";
+import {
+  addAction,
+  MAX_CARD_ENTRIES,
+  type PreparedBooking,
+  type PreparedChange,
+} from "./chatActions";
 import type { AssistantAction } from "./types";
 
 const book = (...ids: string[]): AssistantAction => ({
@@ -14,6 +19,11 @@ const link = (expense: string, ...ids: string[]): AssistantAction => ({
   expense_id: expense,
   expense,
   incomes: ids.map((id) => ({ id, description: null, date: "2027-01-02", amount: 1 })),
+});
+const change = (...ids: string[]): AssistantAction => ({
+  kind: "apply_changes",
+  label: "Apply",
+  changes: ids.map((id) => ({ id }) as PreparedChange),
 });
 const pending: AssistantAction = { kind: "open_pending", label: "Pending" };
 
@@ -29,6 +39,11 @@ describe("addAction", () => {
     expect(addAction(book("a"), pending)).toEqual({ action: book("a"), added: false });
     expect(addAction(book("a"), link("x", "1"))).toEqual({ action: book("a"), added: false });
     expect(addAction(pending, book("a"))).toEqual({ action: book("a"), added: true });
+  });
+  it("keeps changes together, apart from bookings", () => {
+    expect(addAction(change("a"), change("b")).action).toEqual(change("a", "b"));
+    expect(addAction(change("a"), book("b"))).toEqual({ action: change("a"), added: false });
+    expect(addAction(change("a"), pending).added).toBe(false);
   });
   it("joins links to the same expense only", () => {
     expect(addAction(link("x", "1"), link("x", "1", "2")).action).toEqual(link("x", "1", "2"));

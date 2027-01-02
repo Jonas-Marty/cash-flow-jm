@@ -30,10 +30,52 @@ export interface PreparedLink {
   amount: number;
 }
 
+/** What a change does to one field; null is empty. */
+export interface FieldChange {
+  field: string;
+  from: string | null;
+  to: string | null;
+}
+
+/** One entry a change touches. Without `changes` the tool's name says what happens to it. */
+export interface ChangeItem {
+  title: string;
+  details: string[];
+  changes?: FieldChange[];
+}
+
+/** Side effects the user should know before agreeing. */
+export type ChangeWarning =
+  | "no_undo"
+  | "unlinks_repayments"
+  | "on_statement"
+  | "due_again"
+  | "whole_split";
+
+/** What a tool call would change, for the user to check. */
+export interface Change {
+  items: ChangeItem[];
+  warnings: ChangeWarning[];
+}
+
+/** A change the chat prepared. `args` is what the model asked for, as JSON. */
+export interface PreparedChange extends Change {
+  id: string;
+  tool: string;
+  args: string;
+}
+
+/** What the user saw and agreed to. A plan that reads differently by now is not carried out. */
+export const changeSeen = ({ items, warnings }: Change) => JSON.stringify([items, warnings]);
+
+/** As many changes as applyChatChanges takes in one press. */
+export const MAX_CARD_CHANGES = 50;
+
 /** As many as bookChatEntries takes in one press. */
 export const MAX_CARD_ENTRIES = 200;
 
-const waitsForUser = (a: AssistantAction) => a.kind === "book_entries" || a.kind === "link_booked";
+const waitsForUser = (a: AssistantAction) =>
+  a.kind === "book_entries" || a.kind === "link_booked" || a.kind === "apply_changes";
 
 /**
  * A reply has room for one card. Entries to book join the ones already on it, a
@@ -59,6 +101,10 @@ export function addAction(
     const had = new Set(shown.incomes.map((i) => i.id));
     const incomes = [...shown.incomes, ...next.incomes.filter((i) => !had.has(i.id))];
     return { action: { ...shown, incomes }, added: true };
+  }
+  if (shown.kind === "apply_changes" && next.kind === "apply_changes") {
+    const changes = [...shown.changes, ...next.changes];
+    if (changes.length <= MAX_CARD_CHANGES) return { action: { ...shown, changes }, added: true };
   }
   return { action: shown, added: false };
 }

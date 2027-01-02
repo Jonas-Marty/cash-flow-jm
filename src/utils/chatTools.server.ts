@@ -3,25 +3,24 @@
 // The tools are the same code (mcp.server.ts) and name the user in every query; the
 // user id comes from the session. The chat reads and proposes on its own. What changes
 // the books goes onto a card, and only the user's press on it (bookFromChat,
-// linkFromChat) writes.
+// linkFromChat, changeFromChat) writes.
 
 import { fromJsonSchema } from "@modelcontextprotocol/server";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { PreparedBooking } from "@/lib/ai/chatActions";
+import { changeSeen, type PreparedBooking } from "@/lib/ai/chatActions";
 import type { AssistantAction } from "@/lib/ai/types";
 import { log } from "@/lib/logger";
 import type { ToolDef } from "./ai.server";
+import { bookEntry, MCP_TOOLS, prepareEntry } from "./mcp.server";
+import { applyPlan } from "./mcpChanges.server";
 import {
-  bookEntry,
   ENTRY_PROPERTIES,
   ENTRY_REQUIRED,
-  MCP_TOOLS,
-  prepareEntry,
   ToolError,
   type Args,
   type ToolCaller,
-} from "./mcp.server";
+} from "./mcpShared.server";
 
 /** Shown as the sender of what the chat puts into Pending. */
 const SENDER = "AI chat";
@@ -51,6 +50,8 @@ const SHARED: Record<string, (args: Args) => AssistantAction | undefined> = {
 };
 
 const DESCRIPTIONS: Record<string, string> = {
+  delete_transactions:
+    "Deletes booked entries for good, with their attachments and repayment links, and changes account balances. There is no undo. Only when the user asked to delete; to correct an entry use update_transaction instead.",
   propose_transaction:
     "Put one entry into Pending, where the user confirms or rejects it. Nothing is booked. Call it once per entry. Use it when the user wants several entries added, or wants to look at them later. For a single purchase the user describes use prepare_add_transaction.",
 };
@@ -90,6 +91,11 @@ function chatTool(
   };
 }
 
+/** In the chat the card asks, not the model. */
+const ON_CARD =
+  "Shows a card with what would change and a button. Nothing happens until the user presses it, and you are not told when they do; do not ask for a yes in words as well. ";
+const ASKS = /^Risky: [^.]*\.\s*|\s*Ask first if [^.]*\./g;
+
 const LINK = MCP_TOOLS.find((t) => t.name === "link_repayments")!;
 
 export function chatTools(): ToolDef[] {
@@ -104,8 +110,37 @@ export function chatTools(): ToolDef[] {
       }),
     ),
   );
+  const changes = MCP_TOOLS.flatMap(({ plan, ...t }) =>
+    plan
+      ? chatTool(
+          t.name,
+          ON_CARD + (DESCRIPTIONS[t.name] ?? t.description.replace(ASKS, "")),
+          object(t.properties, t.required),
+          async (args, userId) => {
+            const { items, warnings } = await plan(args, caller(userId, "full"));
+            return {
+              data: { status: "the card waits for the user; nothing has changed yet", items },
+              action: {
+                kind: "apply_changes",
+                label: "Apply",
+                changes: [
+                  {
+                    id: crypto.randomUUID(),
+                    tool: t.name,
+                    args: JSON.stringify(args),
+                    items,
+                    warnings,
+                  },
+                ],
+              },
+            };
+          },
+        )
+      : [],
+  );
   return [
     ...shared,
+    ...changes,
     chatTool(
       "prepare_booking",
       "Show a card with entries and a button that books them. Nothing is booked until the user presses it, and you are not told when they do. Use it when the user asked to book; put all entries into one call.",
@@ -289,4 +324,57 @@ export async function linkFromChat(
     if (!(e instanceof ToolError)) throw e;
     return incomeIds.map((id) => ({ id, ok: false, error: e.message }));
   }
+}
+
+/** Changes carried out before, so that a second press does nothing. */
+async function changesDone(userId: string, ids: string[]): Promise<Set<string>> {
+  const { data, error } = await supabaseAdmin
+    .from("audit_logs")
+    .select("metadata")
+    .eq("user_id", userId)
+    .in("metadata->>change_id", ids);
+  if (error) throw new Error(error.message);
+  return new Set(data.map((r) => (r.metadata as { change_id: string }).change_id));
+}
+
+/** Carries out the changes of a card the user pressed, if they still are what the card showed. */
+export async function changeFromChat(
+  userId: string,
+  changes: { id: string; tool: string; args: string; seen: string }[],
+): Promise<ChatWriteResult[]> {
+  const done = await changesDone(
+    userId,
+    changes.map((c) => c.id),
+  );
+  const results: ChatWriteResult[] = [];
+  for (const { id, tool: name, args, seen } of changes) {
+    if (done.has(id)) {
+      results.push({ id, ok: true });
+      continue;
+    }
+    try {
+      const tool = MCP_TOOLS.find((t) => t.name === name);
+      if (!tool?.plan) throw new ToolError("No such action");
+      const schema = fromJsonSchema<Args>(object(tool.properties, tool.required) as never);
+      const checked = await schema["~standard"].validate(JSON.parse(args));
+      if (checked.issues) throw new ToolError(checked.issues.map((i) => i.message).join("; "));
+      const who = caller(userId, "full");
+      const plan = await tool.plan(checked.value, who);
+      if (changeSeen(plan) !== seen) {
+        throw new ToolError("This changed in the meantime. Ask the assistant again.");
+      }
+      const result = await applyPlan(name, plan, who, { change_id: id });
+      // Confirming Pending books each entry by itself, so one can fail alone.
+      const failed = (result as { results?: { error?: string }[] }).results?.find((r) => r.error);
+      results.push({ id, ok: !failed, error: failed?.error });
+    } catch (e) {
+      if (!(e instanceof ToolError)) log.error({ event: "chat.change_failed", userId, err: e });
+      results.push({
+        id,
+        ok: false,
+        error: e instanceof ToolError ? e.message : "Something went wrong in Cash-Flow",
+      });
+    }
+  }
+  return results;
 }
