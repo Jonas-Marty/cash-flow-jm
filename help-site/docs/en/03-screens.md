@@ -102,7 +102,7 @@ What you change in a row is saved as you go, so you can open a row in the bookin
 
 Description and remarks suggest what you have used before as you type, like the Add form: earlier descriptions, and after `#` your tags.
 
-When an entry arrives without a category, the app suggests how it could be booked: first from your bookings of the past year, otherwise through the AI task *Suggestions for pending transactions*. Suggestions sit as dashed chips under the fields, one each for description, category, remark, tags and place. The icon says where it came from: the clock for *Booked like this before*, ✨ for an AI guess (with its confidence in percent when you point at it). Tapping a chip takes just that value, **Apply suggestions** takes them all at once; the app changes nothing by itself. **Suggest details** checks every entry again.
+When an entry arrives without a category, the app suggests how it could be booked: first from your bookings of the past year, otherwise through the AI task *Suggestions for pending transactions*. Suggestions sit as dashed chips under the fields, one each for description, category, remark, tags and place. The icon says where it came from: the clock for *Booked like this before*, ✨ for an AI guess. Point at a chip to see its full text and, for an AI guess, the confidence in percent; on a phone the full text is always shown. Tapping a chip takes just that value, **Apply suggestions** takes them all at once; the app changes nothing by itself. **Suggest details** checks every entry again.
 
 ## Reconcile (/reconcile) [#reconcile-reconcile]
 

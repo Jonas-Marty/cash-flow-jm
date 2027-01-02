@@ -509,7 +509,7 @@ function PendingRow({
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
               )}
               <span className="font-medium">{t("pending.suggest.label")}:</span>
-              <span className="min-w-0 flex-1 truncate">
+              <span className="min-w-0 basis-full break-words sm:flex-1 sm:basis-0">
                 {[
                   suggestedCat?.name,
                   pending.suggested_description,
