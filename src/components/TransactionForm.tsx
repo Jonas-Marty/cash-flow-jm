@@ -45,7 +45,7 @@ import {
   type CategoryMonthRow,
 } from "@/lib/finance";
 import { fetchSavingsBalances, type CategorySavingsBalance } from "@/lib/finance";
-import { markPendingConfirmed } from "@/lib/finance";
+import { findDuplicates, markPendingConfirmed } from "@/lib/finance";
 import {
   fetchPreviewImpact,
   fetchTransactionsByIds,
@@ -1463,19 +1463,18 @@ export function TransactionForm({
     queryFn: () => fetchSavingsBalances(),
   });
 
-  // Duplicate-warning: same source account + same date + same amount.
-  // For splits, compare against the per-slice amount (skip — too noisy).
+  // Splits are skipped: comparing each slice would be too noisy.
   const duplicates = React.useMemo<Transaction[]>(() => {
     if (splitMode) return [];
     if (!sourceId || amountNum == null) return [];
-    const dateStr = format(date, "yyyy-MM-dd");
-    return (recentQ.data ?? []).filter((t) => {
-      if (isEdit && editId && t.id === editId) return false;
-      if (t.source_account_id !== sourceId) return false;
-      if (t.occurred_on !== dateStr) return false;
-      return Math.abs(Number(t.amount) - amountNum) < 0.005;
+    return findDuplicates(recentQ.data ?? [], {
+      id: isEdit ? editId : null,
+      type,
+      source_account_id: sourceId,
+      occurred_on: format(date, "yyyy-MM-dd"),
+      amount: amountNum,
     });
-  }, [splitMode, sourceId, amountNum, date, recentQ.data, isEdit, editId]);
+  }, [splitMode, type, sourceId, amountNum, date, recentQ.data, isEdit, editId]);
 
   const categoryById = React.useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 

@@ -10,6 +10,7 @@ import {
   endOfMonthISO,
   endOfYearISO,
   reimbursableSurplus,
+  findDuplicates,
   type PendingCategoryImpact,
 } from "./finance";
 
@@ -214,5 +215,36 @@ describe("reimbursableSurplus", () => {
       ]),
     );
     expect(s.has("o")).toBe(false);
+  });
+});
+
+describe("findDuplicates", () => {
+  const lunch = {
+    id: "lunch",
+    type: "expense" as const,
+    source_account_id: "card",
+    occurred_on: "2026-09-09",
+    amount: 8.7,
+  };
+  const ids = (entry: Partial<typeof lunch> | { type: "income" | "transfer" }) =>
+    findDuplicates([lunch], { ...lunch, id: undefined, ...entry }).map((t) => t.id);
+
+  it("finds an entry with the same account, date and amount", () => {
+    expect(ids({})).toEqual(["lunch"]);
+    expect(ids({ amount: 8.71 })).toEqual([]);
+    expect(ids({ occurred_on: "2026-09-10" })).toEqual([]);
+    expect(ids({ source_account_id: "cash" })).toEqual([]);
+  });
+
+  it("ignores the repayment of an expense on the same day", () => {
+    expect(ids({ type: "income" })).toEqual([]);
+  });
+
+  it("still finds an expense also entered as a transfer", () => {
+    expect(ids({ type: "transfer" })).toEqual(["lunch"]);
+  });
+
+  it("does not match the entry being edited with itself", () => {
+    expect(ids({ id: "lunch" })).toEqual([]);
   });
 });

@@ -202,6 +202,26 @@ export interface Transaction {
   location_source?: string | null;
 }
 
+type DuplicateKey = Pick<Transaction, "type" | "source_account_id" | "occurred_on" | "amount">;
+
+/**
+ * Entries that look like the one being typed: same account, date and amount, and
+ * money moving the same way. An expense paid back on the same day is no duplicate.
+ */
+export function findDuplicates<T extends DuplicateKey & { id: string }>(
+  existing: T[],
+  entry: DuplicateKey & { id?: string | null },
+): T[] {
+  return existing.filter(
+    (t) =>
+      t.id !== entry.id &&
+      t.source_account_id === entry.source_account_id &&
+      t.occurred_on === entry.occurred_on &&
+      (t.type === "income") === (entry.type === "income") &&
+      Math.abs(Number(t.amount) - entry.amount) < 0.005,
+  );
+}
+
 export type PendingTransactionStatus = "pending" | "confirmed" | "rejected";
 export interface PendingTransaction {
   id: string;

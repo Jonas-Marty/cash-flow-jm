@@ -119,3 +119,20 @@ test("paying back part of what you owe can be saved", async ({ page }) => {
     .poll(() => calls.writes.find((w) => w.table === "transaction_reimbursements")?.body)
     .toMatchObject({ original_transaction_id: "t-loan", amount: 5 });
 });
+
+test("a repayment on the day of the expense is no duplicate", async ({ page }) => {
+  // The form opens on today.
+  await page.clock.setFixedTime(new Date(`${DINNER.occurred_on}T12:00:00`));
+  await openForm(
+    page,
+    [DINNER],
+    "reimburse_for=t-dinner&type=income&amount=100.00&category=c-food",
+  );
+  await expect(repaid(page)).toHaveValue("100.00");
+  const warning = page.getByText(/Possible duplicate transaction|Mögliche doppelte Buchung/);
+  await expect(warning).toBeHidden();
+
+  // The same amount spent twice that day still warns.
+  await page.getByRole("button", { name: "Expense", exact: true }).click();
+  await expect(warning).toBeVisible();
+});
