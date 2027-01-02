@@ -254,7 +254,7 @@ async function enrich(userId: string, force: boolean): Promise<EnrichSummary> {
       .update({
         ...(s
           ? {
-              suggested_description: s.description,
+              suggested_description: inOwnSpelling(s.description, history),
               suggested_category_id: s.category_id,
               suggested_note: s.note,
               suggested_tags: same?.tags ?? [],
@@ -335,11 +335,18 @@ async function enrich(userId: string, force: boolean): Promise<EnrichSummary> {
     const similar = similarBookings(arrivedRows, history);
     const placeByRef = new Map(placeTable.map((p) => [p.ref, p.location]));
 
-    for (let from = 0; from < arrivedRows.length; from += ROWS_PER_CALL) {
-      const batch = arrivedRows.slice(from, from + ROWS_PER_CALL);
+    // One account per request: the model only sees bookings from the account
+    // the payment came in on.
+    const batches: (typeof arrivedRows)[] = [];
+    for (const accountId of new Set(arrivedRows.map((r) => r.source_account_id))) {
+      const own = arrivedRows.filter((r) => r.source_account_id === accountId);
+      for (let from = 0; from < own.length; from += ROWS_PER_CALL)
+        batches.push(own.slice(from, from + ROWS_PER_CALL));
+    }
+    for (const batch of batches) {
       const prompt = buildPendingPrompt({
         rows: batch,
-        past: history,
+        past: history.filter((t) => t.source_account_id === batch[0].source_account_id),
         similar,
         categories: categories.map((c) => {
           const g = c.group_id ? groupById.get(c.group_id) : undefined;
@@ -402,7 +409,7 @@ async function enrich(userId: string, force: boolean): Promise<EnrichSummary> {
               : hint
                 ? // The model had nothing better than the past bookings.
                   {
-                    suggested_description: hint.description,
+                    suggested_description: inOwnSpelling(hint.description, history),
                     suggested_category_id: hint.category_id,
                     suggested_note: hint.note,
                     suggested_location: hint.location ?? place?.location ?? null,

@@ -207,9 +207,10 @@ function sharedWeight(word: string, other: Set<string>): number {
 const MIN_SCORE = 0.3;
 
 /**
- * For each row, the past bookings most like it, best first, one per title and
- * category. Words count most; the same place, amount and account break ties
- * and carry a row whose text names no merchant at all.
+ * For each row, the past bookings on its account most like it, best first, one
+ * per title and category. A card is read into one account, so the others would
+ * only add noise. Words count most; the same place and amount break ties and
+ * carry a row whose text names no merchant at all.
  */
 export function similarBookings(
   rows: ArrivedRow[],
@@ -221,7 +222,7 @@ export function similarBookings(
     .filter((b) => (b.description ?? "").trim())
     .map((b) => ({
       b,
-      key: `${normalizeDescription(b.description)}|${b.category_id ?? ""}`,
+      key: `${b.source_account_id}|${normalizeDescription(b.description)}|${b.category_id ?? ""}`,
       title: new Set(words(b.description)),
       all: new Set(words(`${b.description ?? ""} ${b.arrived ?? ""} ${b.location_label ?? ""}`)),
       loc: locationFromRow(b),
@@ -240,7 +241,7 @@ export function similarBookings(
 
     const best = new Map<string, SimilarBooking>();
     for (const p of prepared) {
-      if (p.b.type !== row.type) continue;
+      if (p.b.type !== row.type || p.b.source_account_id !== row.source_account_id) continue;
       let score = 0;
       if (total > 0) {
         let shared = 0;
@@ -254,9 +255,8 @@ export function similarBookings(
       }
       if (here && p.loc && haversineMeters(here, p.loc) <= radius) score += 0.35;
       const off = Math.abs(p.b.amount - row.amount);
-      if (off < 0.005) score += 0.25;
+      if (off < 0.005) score += 0.3;
       else if (off <= Math.abs(row.amount) * 0.1) score += 0.08;
-      if (p.b.source_account_id === row.source_account_id) score += 0.05;
       if (score < MIN_SCORE) continue;
 
       const seen = best.get(p.key);
@@ -296,7 +296,7 @@ const TAG_LIMIT = 40;
 export const PENDING_SYSTEM = `You fill in payments that arrived from phone notifications or a bank, in a personal finance app, the way this user would have done it.
 The user has booked many payments before. Your job is to recognise this one, not to describe it.
 How to decide, per row:
-1. Look at "Similar past bookings" first. They are the user's own entries, best match first; "arrived as" is the text that payment came in with. If one is the same merchant or the same kind of purchase, copy its title exactly, with its category and its usual tags. Prefer a title used many times. The amount, the place and the account help to tell similar ones apart.
+1. Look at "Similar past bookings" first. They are the user's own entries, best match first; "arrived as" is the text that payment came in with. If one is the same merchant or the same kind of purchase, copy its title exactly, with its category and its usual tags. Prefer a title used many times. The amount and the place help to tell similar ones apart.
 2. Otherwise, if a title under "Titles the user uses" fits, use that one exactly as written.
 3. Only if nothing fits, write a new short title in the same language and style. Name the merchant readably ("Bäckerei Hug", not "BAECKEREI HUG AG 6003 LUZERN").
 A similar booking can be a coincidence (same amount, different shop). Ignore it when the text names another merchant.
@@ -313,6 +313,7 @@ Return strict JSON: {"suggestions":[{"pending_id":"r1","description":null|"...",
 
 export interface PromptInput {
   rows: ArrivedRow[];
+  /** Bookings on the rows' account: where the titles and tags come from. */
   past: PastBooking[];
   similar: Map<string, SimilarBooking[]>;
   categories: { id: string; name: string; group: string | null; kind: string | null }[];
@@ -374,13 +375,12 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
   }
   if (titles.size) {
     out.push("\n### Titles the user uses (title | times | usual category)");
-    // `past` is newest first, so the first of each is the latest spelling.
     [...titles.values()]
       .sort((a, b) => b.length - a.length || b[0].occurred_on.localeCompare(a[0].occurred_on))
       .slice(0, input.titleLimit)
       .forEach((list) =>
         out.push(
-          `${oneLine(list[0].description, TITLE_CHARS)} | ${list.length} | ${category(
+          `${oneLine(usualSpelling(list.map((b) => b.description)), TITLE_CHARS)} | ${list.length} | ${category(
             mostCommon(list.map((b) => b.category_id))?.[0] ?? null,
           )}`,
         ),
@@ -428,25 +428,27 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
   return { text: out.join("\n"), rowIds, categoryIds };
 }
 
+/** The spelling used most; `own` is newest first, so the latest wins a tie. */
+function usualSpelling(own: (string | null)[]): string | null {
+  return mostCommon(own.map((d) => (d ?? "").trim()).filter(Boolean))?.[0] ?? null;
+}
+
 /**
- * A title the user already has, in the user's own spelling. Models are told to
- * copy titles exactly and mostly do; when one changes the capitals, umlauts or
- * punctuation, this puts them back. A title the user has never used is kept as
- * the model wrote it. `past` is newest first, so the latest spelling wins.
+ * A title the user already has, the way the user usually writes it. There is
+ * no right spelling to look up, only a habit: the one used most often, and the
+ * latest of those used equally often. That way one typo does not spread, and a
+ * model that changes capitals, umlauts or punctuation is put right. A title
+ * the user has never used is kept as it is. `past` is newest first.
  */
 export function inOwnSpelling(title: string, past: PastBooking[]): string {
   const key = normalizeDescription(title);
   if (!key) return title;
-  let same: string | null = null;
-  let alike: string | null = null;
-  for (const b of past) {
-    const own = (b.description ?? "").trim();
-    if (own === title) return title;
-    const ownKey = normalizeDescription(own);
-    if (!same && ownKey === key) same = own;
-    if (!alike && ownKey && foldUmlauts(ownKey) === foldUmlauts(key)) alike = own;
-  }
-  return same ?? alike ?? title;
+  const keyed = past.map((b) => ({ own: b.description, key: normalizeDescription(b.description) }));
+  const same = keyed.filter((b) => b.key === key);
+  const alike = same.length
+    ? same
+    : keyed.filter((b) => b.key && foldUmlauts(b.key) === foldUmlauts(key));
+  return usualSpelling(alike.map((b) => b.own)) ?? title;
 }
 
 /** The model's answer with its refs turned back into ids; unknown refs stay out. */

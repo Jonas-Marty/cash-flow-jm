@@ -154,6 +154,11 @@ describe("similarBookings", () => {
     expect(found.filter((s) => s.booking.description === "Wocheneinkauf")).toHaveLength(1);
   });
 
+  it("only looks at the account the payment came in on", () => {
+    const text = card("BAECKEREI HUG AG LUZERN", "6.80");
+    expect(titles(row(text, { source_account_id: "other" }))).toEqual([]);
+  });
+
   it("does not offer a booking that only shares the bank's boilerplate", () => {
     expect(titles(row(card("DECATHLON EMMEN", "333.00")))).toEqual([]);
   });
@@ -183,9 +188,15 @@ describe("inOwnSpelling", () => {
     expect(inOwnSpelling("sbb-ticket", books)).toBe("SBB Ticket");
   });
 
-  it("takes the latest of several spellings, unless the title is one of them", () => {
+  it("takes the spelling used most, and the latest when used equally", () => {
     expect(inOwnSpelling("COOP PRONTO", books)).toBe("Coop-Pronto");
-    expect(inOwnSpelling("coop pronto", books)).toBe("coop pronto");
+    // One typo, even the latest, does not become the spelling.
+    expect(inOwnSpelling("migors", [past("migros"), past("Migros"), past("Migros")])).toBe(
+      "migors",
+    );
+    expect(inOwnSpelling("migros", [past("migros"), past("Migros"), past("Migros")])).toBe(
+      "Migros",
+    );
   });
 
   it("leaves a new title alone", () => {

@@ -116,6 +116,25 @@ describe("enrichPending", () => {
     });
   });
 
+  it("asks per account, and shows each only its own bookings", async () => {
+    db.tables.transactions = [
+      booked("t1", "Znüni"),
+      { ...booked("t2", "Firmenessen"), source_account_id: "biz" },
+    ];
+    db.tables.pending_transactions = [
+      pending(),
+      pending({ id: "new2", source_account_id: "biz", external_info: "CHF 30.00 HIRSCHEN" }),
+    ];
+    callJsonModel.mockResolvedValue({ suggestions: [] });
+    await enrichPending("u");
+    const prompts = callJsonModel.mock.calls.map((c) => c[2] as string);
+    expect(prompts).toHaveLength(2);
+    expect(prompts[0]).toContain("Znüni");
+    expect(prompts[0]).not.toContain("Firmenessen");
+    expect(prompts[1]).toContain("Firmenessen");
+    expect(prompts[1]).not.toContain("Znüni");
+  });
+
   // One booking whose title is in the text: a hint, not an answer.
   const hinted = () => {
     db.tables.transactions = [booked("t1", "Baeckerei Hug")];
