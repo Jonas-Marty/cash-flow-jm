@@ -414,8 +414,8 @@ export function PendingLineTable({
           }
           aria-label={t("statements.table.select_all")}
         />
-        <span>{t("pending.table.hint")}</span>
-        <div className="ml-auto flex items-center gap-2">
+        <span className="min-w-0 flex-1 basis-56">{t("pending.table.hint")}</span>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {suggested.length > 0 ? (
             <Button size="sm" variant="ghost" disabled={busy} onClick={applyAllSuggestions}>
               <Sparkles className="mr-1 h-3.5 w-3.5" />

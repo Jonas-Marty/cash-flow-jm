@@ -121,4 +121,13 @@ test.describe("place suggestion on a pending row", () => {
     await expect(text).toBeVisible();
     expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
+
+  test("a phone keeps the bulk buttons on the screen", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openPending(page, longRow());
+    // With a suggestion on offer there are three buttons, too wide for one line.
+    await expect(page.getByRole("button", { name: /Apply suggestions/ })).toBeVisible();
+    const box = (await page.getByRole("button", { name: "Confirm (0)" }).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  });
 });
