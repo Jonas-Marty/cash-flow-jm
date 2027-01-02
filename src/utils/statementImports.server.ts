@@ -9,6 +9,7 @@ import { isReconnectError } from "@/lib/nextcloudAuth";
 import { importState } from "@/lib/statementImportState";
 import { normalizeStatementName } from "@/lib/statementName";
 import { downloadFile, filesById, getConnection, trimBaseUrl } from "./nextcloud.server";
+import { suggestStatementRepayments } from "./repaymentSuggest.server";
 import { classifyOpenStatementLines } from "./statements.classify.server";
 import { runStatementExtraction } from "./statements.detail.server";
 
@@ -246,5 +247,10 @@ export async function readImport(userId: string, imp: QueuedImport): Promise<voi
   } catch (e) {
     // Suggested fields are a bonus; the import itself is complete.
     log.warn({ event: "statements.import.classify_failed", userId, err: String(e) });
+  }
+  try {
+    await suggestStatementRepayments(supabaseAdmin, userId, imp.id);
+  } catch (e) {
+    log.warn({ event: "statements.import.repayments_failed", userId, err: String(e) });
   }
 }

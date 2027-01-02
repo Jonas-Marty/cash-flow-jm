@@ -35,7 +35,7 @@ function storageExt(fileName: string, mime: string): string {
   return "bin";
 }
 const LINE_COLS =
-  "id, line_no, booking_date, value_date, description, amount, raw_text, match_status, matched_transaction_id, match_score, decision, suggested_description, suggested_category_id, suggested_tags";
+  "id, line_no, booking_date, value_date, description, amount, raw_text, match_status, matched_transaction_id, match_score, decision, suggested_description, suggested_category_id, suggested_tags, suggested_repays_id, suggested_repays_reason";
 
 function addDays(iso: string, days: number): string {
   const d = new Date(iso + "T00:00:00Z");
@@ -412,6 +412,15 @@ export async function statementRefsFor(
   return out;
 }
 
+export interface CommitResult {
+  line_id: string;
+  ok: boolean;
+  transaction_id?: string;
+  error?: string;
+  /** Booked, but the expense it was to pay back could not be linked. */
+  unlinked?: boolean;
+}
+
 /**
  * Book several statement lines as real transactions in one go (tabular entry).
  * Each row is inserted independently so one failure does not block the rest;
@@ -434,15 +443,15 @@ export async function commitStatementLines(
       longitude?: number | null;
       location_label?: string | null;
       location_source?: string | null;
+      repays_transaction_id?: string | null;
     }>;
   },
 ): Promise<{
-  results: Array<{ line_id: string; ok: boolean; transaction_id?: string; error?: string }>;
+  results: CommitResult[];
   detail: StatementImportDetail;
 }> {
   const imp = await loadImport(sb, input.import_id);
-  const results: Array<{ line_id: string; ok: boolean; transaction_id?: string; error?: string }> =
-    [];
+  const results: CommitResult[] = [];
 
   for (const row of input.rows) {
     try {
@@ -469,7 +478,18 @@ export async function commitStatementLines(
       if (error) throw new Error(error.message);
       const txId = (data as { id: string }).id;
       await applyLineDecision(sb, { line_id: row.line_id, decision: "link", transaction_id: txId });
-      results.push({ line_id: row.line_id, ok: true, transaction_id: txId });
+      // Booked by now, so a link that fails must not read as "not booked": the
+      // line then offers the link again among the matched ones.
+      let unlinked = false;
+      if (row.repays_transaction_id && row.type === "income") {
+        const { data: linked, error: linkErr } = await sb.rpc("link_repayment", {
+          p_user_id: userId,
+          p_original_id: row.repays_transaction_id,
+          p_settling_id: txId,
+        });
+        unlinked = !!linkErr || !(Number(linked) > 0);
+      }
+      results.push({ line_id: row.line_id, ok: true, transaction_id: txId, unlinked });
     } catch (e) {
       results.push({
         line_id: row.line_id,

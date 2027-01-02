@@ -47,11 +47,24 @@ Der Abgleich passiert im Code, nicht in der KI:
 
 Ein Klick auf den unterstrichenen Titel öffnet die Buchung dahinter zum Ansehen oder Bearbeiten; Speichern und Abbrechen führen zum selben Auszug zurück. Fehlende und ignorierte Zeilen haben keine Buchung.
 
+## Wer hat mir zurückgezahlt? [#repayments]
+
+Du hast für die Gruppe bezahlt, und die anderen überweisen dir ihren Anteil. Ist die Ausgabe als _rückzahlbar_ markiert und noch offen, schlägt die App vor, welche Eingänge dazugehören, und sagt warum: der Name der Person, die dir etwas schuldet, derselbe Betrag wie bei anderen, die schon gezahlt haben, oder was die KI im Text gelesen hat.
+
+- **Verknüpfen** kreuzt die Zeile an und zeigt **Zahlt beim Buchen zurück: …**. Gebucht ist noch nichts; verknüpft wird zusammen mit der Buchung, über **Ausgewählte buchen** oder **Erfassen**. Die Zeile übernimmt die Kategorie der Ausgabe, ausser du hast eine andere gewählt.
+- **Alle verknüpfen** erscheint, wenn zwei oder mehr Zahlungen zur selben Ausgabe passen, und zeigt, was danach noch offen ist.
+- **Andere Ausgabe wählen** und **Mit Ausgabe verknüpfen** zeigen alle offenen Ausgaben in der Währung des Kontos.
+- **Jetzt verknüpfen** gilt für Zahlungen, die schon gebucht sind; die Verknüpfung entsteht sofort.
+- **×** verwirft einen Vorschlag. **Neu abgleichen** sucht noch einmal.
+
+Verknüpft wird höchstens, was noch offen ist. Ohne deinen Tipp wird nichts verknüpft.
+
 ## Was wird an den KI-Provider gesendet? [#what-is-sent-to-my-ai-provider]
 
 Das hängt vom Dateityp ab. **CSV und TSV werden vollständig lokal gelesen — dabei geht gar nichts an einen Provider.** Bei einem PDF wird die enthaltene Textebene ausgelesen und in Stücken verschickt; bei einem Bild das Bild selbst.
 
 Danach läuft automatisch ein zweiter Durchgang, der Zeilen zu kategorisieren versucht, die der Abgleich keiner Buchung zuordnen konnte. Dieser Durchgang schickt zusätzlich einen **Überblick über dein Kontenbuch** mit — Konten, Kategorien und deine jüngsten Buchungen —, weil er ohne diesen Kontext nicht raten kann, wohin eine Zeile gehört. Der Abgleich selbst läuft ohne KI auf dem Server.
 
-Verbindungen wählst du unter **Einstellungen → KI-Assistent**, getrennt für *Auszug auslesen* und *Zeilen kategorisieren*; der übliche Fallback auf die nächste aktive Verbindung gilt.
+Hast du offene rückzahlbare Ausgaben, gehen die Eingänge, die sich nicht aus deinen Buchungen erklären lassen, zusammen mit diesen Ausgaben mit, **samt den Namen der Personen, die dir etwas schulden**, um Rückzahlungen zu finden. Kontonummern in den Texten werden vorher unkenntlich gemacht. Das gilt auch für CSV-Dateien.
 
+Verbindungen wählst du unter **Einstellungen → KI-Assistent**, getrennt für *Auszug auslesen* und *Zeilen kategorisieren*; der übliche Fallback auf die nächste aktive Verbindung gilt.

@@ -252,6 +252,9 @@ export interface PendingTransaction {
   /** The expense this income repays, booked or still pending. Linked on confirm. */
   repays_transaction_id: string | null;
   repays_pending_id: string | null;
+  /** An open expense this income looks like repaying, and why; see lib/repaymentSuggest. */
+  suggested_repays_id: string | null;
+  suggested_repays_reason: unknown;
   confirmed_transaction_id: string | null;
   confirmed_at: string | null;
   rejected_at: string | null;

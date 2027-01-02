@@ -32,6 +32,7 @@ import {
 import type { TxLocation } from "@/lib/location";
 import { buildPlaceTable, refsNear, renderPlaceTable } from "@/lib/locationSuggest";
 import { resolveEndpoint } from "./ai.server";
+import { suggestPendingRepayments } from "./repaymentSuggest.server";
 import { callJsonModel } from "./statements.server";
 
 export interface EnrichSummary {
@@ -41,6 +42,8 @@ export interface EnrichSummary {
   history: number;
   /** Rows the model placed. */
   ai: number;
+  /** Incoming rows that may pay back an open expense. */
+  repayments: number;
   /** What happened to the rows history could not place. */
   ai_status: "ok" | "not_needed" | "unavailable" | "error";
   error?: string;
@@ -114,13 +117,27 @@ export function enrichPending(
 ): Promise<EnrichSummary> {
   const inFlight = running.get(userId);
   if (inFlight) return inFlight;
-  const run = enrich(userId, !!opts.force).finally(() => running.delete(userId));
+  const run = Promise.all([
+    enrich(userId, !!opts.force),
+    suggestPendingRepayments(supabaseAdmin, userId, opts.force).catch((e: unknown) => {
+      log.warn({ event: "pending.repayments_failed", userId, err: String(e) });
+      return 0;
+    }),
+  ])
+    .then(([summary, repayments]) => ({ ...summary, repayments }))
+    .finally(() => running.delete(userId));
   running.set(userId, run);
   return run;
 }
 
 async function enrich(userId: string, force: boolean): Promise<EnrichSummary> {
-  const summary: EnrichSummary = { rows: 0, history: 0, ai: 0, ai_status: "not_needed" };
+  const summary: EnrichSummary = {
+    rows: 0,
+    history: 0,
+    ai: 0,
+    repayments: 0,
+    ai_status: "not_needed",
+  };
 
   let q = supabaseAdmin
     .from("pending_transactions")

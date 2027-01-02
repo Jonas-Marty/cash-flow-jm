@@ -52,13 +52,13 @@ async function open(page: Page) {
 test("says what is paid back, and by whom", async ({ page }) => {
   await open(page);
   await expect(page.getByText("Will be paid back by Scouts")).toBeVisible();
-  await expect(page.getByText("Repays: Camp bus")).toBeVisible();
+  await expect(page.getByText("Will repay: Camp bus")).toBeVisible();
 });
 
 test("the link can be removed before confirming", async ({ page }) => {
   const calls = await open(page);
-  const badge = page.getByText("Repays: Camp bus");
-  await badge.locator("..").getByRole("button", { name: "Remove link" }).click();
+  const badge = page.locator("li").filter({ hasText: "Will repay: Camp bus" });
+  await badge.getByRole("button", { name: "Remove link" }).click();
   await expect
     .poll(() => calls.writes.filter((w) => w.table === "pending_transactions").at(-1)?.body)
     .toMatchObject({ is_reimbursable: false, repays_transaction_id: null });

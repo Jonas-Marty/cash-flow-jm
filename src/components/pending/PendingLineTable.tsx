@@ -40,6 +40,7 @@ import {
 import { StatementPlaceDialog } from "@/components/statements/StatementPlaceDialog";
 import { DescriptionAutocomplete } from "@/components/DescriptionAutocomplete";
 import { TagAutocompleteInput } from "@/components/TagAutocomplete";
+import { usePendingRepay } from "@/hooks/usePendingRepay";
 import { useRecentLocations } from "@/hooks/useRecentLocations";
 import { useRecentTransactions } from "@/hooks/useRecentTransactions";
 import { useI18n } from "@/i18n";
@@ -65,8 +66,12 @@ import {
   type PendingValues,
 } from "@/lib/pendingEdits";
 import { PendingOriginalPopover } from "@/components/pending/PendingOriginalPopover";
+import { PendingRepaySuggestion } from "@/components/pending/PendingRepaySuggestion";
 import { PendingRepayment } from "@/components/pending/PendingRepayment";
 import { PendingTypeMenu } from "@/components/pending/PendingTypeMenu";
+import { RepaymentBanner } from "@/components/repayments/RepaymentLink";
+import type { OpenExpense } from "@/lib/openExpenses";
+import { groupByExpense } from "@/lib/repaymentSuggest";
 import { TYPE_TEXT } from "@/lib/txTypeStyle";
 import { rankLocationCandidates } from "@/lib/locationSuggest";
 import {
@@ -171,7 +176,9 @@ function TransferTargetCell({
 /** The last failed save of a row, under it where confirm errors show. */
 function RowSaveError({ id }: { id: string }) {
   const err = usePendingSaveError(id);
-  return err ? <p className="text-xs text-destructive lg:col-span-full">{err}</p> : null;
+  return err ? (
+    <p className="text-xs text-destructive lg:order-last lg:col-span-full">{err}</p>
+  ) : null;
 }
 
 /** Tick (and the changed mark) · type and amount · date · description · remarks · category · account · place · edit · confirm. */
@@ -399,6 +406,26 @@ export function PendingLineTable({
     });
   };
 
+  const repay = usePendingRepay(accounts);
+  /** The link is on the row already: tick it, and take the expense's budget if it has none. */
+  const linked = (id: string, e: OpenExpense) =>
+    patch(id, {
+      checked: true,
+      ...(!drafts[id]?.category_id && categories.some((c) => c.id === e.category_id && !c.archived)
+        ? { category_id: e.category_id! }
+        : {}),
+    });
+  const repayGroups = groupByExpense(
+    items.flatMap((p) => {
+      const d = drafts[p.id];
+      const e = d && repay.suggestedFor(p, d.type, d.source_account_id);
+      return e
+        ? [{ id: p.id, expense: e, expense_id: e.id, amount: parseAmount(d.amount) ?? 0 }]
+        : [];
+    }),
+    (id) => repay.openOf(id),
+  );
+
   if (items.length === 0) return null;
 
   return (
@@ -446,6 +473,26 @@ export function PendingLineTable({
           </Button>
         </div>
       </div>
+
+      {repayGroups.map((g) => (
+        <RepaymentBanner
+          key={g.expense_id}
+          n={g.rows.length}
+          more={items.some((p) => p.repays_transaction_id === g.expense_id)}
+          what={g.rows[0].expense.description}
+          open={g.open}
+          after={g.after}
+          symbol={
+            accounts.find((a) => a.currency_code === g.rows[0].expense.currency)?.currency_symbol ??
+            symbol
+          }
+          onLinkAll={async () => {
+            const { expense } = g.rows[0];
+            const ids = g.rows.map((r) => r.id);
+            if (await repay.link(ids, expense)) ids.forEach((id) => linked(id, expense));
+          }}
+        />
+      ))}
 
       {/* On the wide layout the rows scroll under a pinned header, so the
           column labels and the bulk actions stay put however long the list
@@ -556,6 +603,17 @@ export function PendingLineTable({
                     </Badge>
                   ) : null}
                   <PendingRepayment p={p} />
+                </div>
+                {/* Under the description on a phone, a line of its own in the table. */}
+                <div className="my-2 min-w-0 empty:hidden lg:order-last lg:col-start-4 lg:col-end-[-1] lg:my-0">
+                  <PendingRepaySuggestion
+                    p={p}
+                    type={d.type}
+                    accountId={d.source_account_id}
+                    symbol={sym}
+                    repay={repay}
+                    onLinked={(e) => linked(p.id, e)}
+                  />
                 </div>
                 <div className="mb-1 lg:mb-0">
                   {/* Tags live in the note as #tag, as in the Add form. */}
@@ -730,7 +788,9 @@ export function PendingLineTable({
                   </div>
                 </div>
                 {d.error ? (
-                  <p className="text-xs text-destructive lg:col-span-full">{d.error}</p>
+                  <p className="text-xs text-destructive lg:order-last lg:col-span-full">
+                    {d.error}
+                  </p>
                 ) : null}
                 <RowSaveError id={p.id} />
               </li>
