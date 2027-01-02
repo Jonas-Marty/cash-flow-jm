@@ -36,12 +36,13 @@ const WARNINGS: Record<ChangeWarning, string> = {
   on_statement: "An imported statement line is matched to it; the two may no longer agree.",
   due_again: "It was a payment of a recurring rule, which is due again now.",
   whole_split: "It is a split purchase: all its parts are affected.",
+  loses_category: "Transactions in it have no category afterwards.",
 };
 
-const ASK = "Risky: tell the user exactly what this affects and get a clear yes first.";
+export const ASK = "Risky: tell the user exactly what this affects and get a clear yes first.";
 
 /** A tool made of a plan; running it carries the plan out and records it. */
-function changeTool(
+export function changeTool(
   tool: Omit<McpTool, "run" | "plan" | "risky"> & {
     plan: (args: Args, caller: ToolCaller) => Promise<PlannedChange>;
   },
@@ -73,23 +74,23 @@ export async function applyPlan(
 }
 
 /** Like must(), but a rule of the database is something the agent can act on. */
-function saved<R extends { data: unknown; error: { message: string; code?: string } | null }>(
-  result: R,
-): NonNullable<R["data"]> {
+export function saved<
+  R extends { data: unknown; error: { message: string; code?: string } | null },
+>(result: R): NonNullable<R["data"]> {
   // P0001: raised by our own triggers and functions.
   if (result.error?.code === "P0001") throw new ToolError(`Not saved: ${result.error.message}`);
   return must(result);
 }
 
-const cents = (n: number) => Math.round(n * 100) / 100;
-const has = (a: Args, key: string) => a[key] !== undefined;
+export const cents = (n: number) => Math.round(n * 100) / 100;
+export const has = (a: Args, key: string) => a[key] !== undefined;
 /** A property that `null` empties. */
-const clearable = (schema: Record<string, unknown>) => ({
+export const clearable = (schema: Record<string, unknown>) => ({
   ...schema,
   type: [schema.type, "null"],
   description: [schema.description, "null empties it."].filter(Boolean).join(" "),
 });
-const IDS = { type: "array", minItems: 1, maxItems: 50, items: UUID };
+export const IDS = { type: "array", minItems: 1, maxItems: 50, items: UUID };
 
 // ───────── Booked and pending entries ─────────
 
@@ -113,7 +114,7 @@ interface EntryRow {
   reimbursable_counterparty: string | null;
 }
 
-async function bookedRows(userId: string, ids: string[]) {
+export async function bookedRows(userId: string, ids: string[]) {
   const rows = must(
     await supabaseAdmin.from("transactions").select(TX_COLUMNS).eq("user_id", userId).in("id", ids),
   );
@@ -141,7 +142,7 @@ async function pendingRows(userId: string, ids: string[]) {
 }
 
 /** Accounts and categories of the user, to check a change and to describe entries. */
-async function loadBook(userId: string) {
+export async function loadBook(userId: string) {
   const [accounts, categories] = await Promise.all([ownAccounts(userId), ownCategories(userId)]);
   const names = new Map([...accounts, ...categories].map((r) => [r.id, r.name]));
   const currency = (accountId: string | null) =>
@@ -731,7 +732,7 @@ async function planConfirm(a: Args, { userId }: ToolCaller): Promise<PlannedChan
 
 // ───────── Recurring rules ─────────
 
-const RULE_COLUMNS =
+export const RULE_COLUMNS =
   "id, name, type, amount, estimated_amount, is_variable_amount, is_variable_date, is_split, source_account_id, destination_account_id, category_id, description, note, recurrence_interval, execution_day_rule, execution_day_of_month, execution_weekend_adjustment, period_day_rule, period_day_of_month, period_offset_months, starts_on, ends_on, auto_post, archived";
 
 async function ownRule(userId: string, id: string) {

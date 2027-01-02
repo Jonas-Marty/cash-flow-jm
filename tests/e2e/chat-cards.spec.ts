@@ -125,15 +125,33 @@ test("a change shows old and new values, and a deletion says it is final", async
         items: [{ ...item, title: "Coop twice" }],
         warnings: ["no_undo"],
       },
+      {
+        id: "00000000-0000-4000-8000-0000000000cc",
+        tool: "save_account",
+        args: "{}",
+        items: [
+          {
+            title: "Visa",
+            details: [],
+            changes: [
+              { field: "type", from: null, to: "liability" },
+              { field: "archived", from: "yes", to: "no" },
+            ],
+          },
+        ],
+        warnings: [],
+      },
     ],
   });
   await expect(page.getByText("Nothing changed yet. Check what would happen:")).toBeVisible();
   await expect(page.getByText("CHF 54.00")).toBeVisible();
   await expect(page.getByText("This cannot be undone.")).toBeVisible();
+  await expect(page.getByText("Type: Liability")).toBeVisible();
+  await expect(page.getByText("Archived: yes → no")).toBeVisible();
   expect(sent).toHaveLength(0);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 
-  await page.getByRole("button", { name: "Apply (2)" }).click();
+  await page.getByRole("button", { name: "Apply (3)" }).click();
   await expect(page.getByText("This changed in the meantime.")).toBeVisible();
   expect(sent.join("")).toContain("delete_transactions");
 });

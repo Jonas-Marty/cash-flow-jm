@@ -12,6 +12,10 @@ import { changeSeen, type FieldChange, type PreparedChange } from "@/lib/ai/chat
 import { useDateFormat } from "@/lib/dateFormat";
 import { applyChatChanges } from "@/utils/ai.functions";
 
+const YES_NO = ["reimbursable", "book_automatically", "archived", "savings", "closed"];
+/** Fields whose value is one of a few words, translated as ai.card.value.*. */
+const WORDS = ["type", "kind", "iou", "line"];
+
 /** Changes the user carried out already, so that a reopened chat does not offer them again. */
 async function fetchDone(ids: string[]): Promise<string[]> {
   const { data, error } = await supabase
@@ -60,9 +64,10 @@ export function ChatChangeCard({ changes }: { changes: PreparedChange[] }) {
     /^\d{4}-\d{2}-\d{2}$/.test(v) ? format(parseISO(v), dateFmt, { locale }) : v;
   const value = ({ field }: FieldChange, v: string | null) => {
     if (v === null) return t("ai.card.change.empty");
-    if (field === "reimbursable" || field === "book_automatically") {
+    if (YES_NO.includes(field)) {
       return t(v === "yes" ? "ai.card.change.yes" : "ai.card.change.no");
     }
+    if (WORDS.includes(field)) return t(`ai.card.value.${v}`);
     return day(v);
   };
   const deletes = open.some((c) => c.warnings.includes("no_undo"));
@@ -83,7 +88,7 @@ export function ChatChangeCard({ changes }: { changes: PreparedChange[] }) {
                 {item.changes?.map((f, j) => (
                   <div key={j} className="break-words text-xs">
                     <span className="text-muted-foreground">{t(`ai.card.field.${f.field}`)}: </span>
-                    {f.field !== "part" && (
+                    {f.from !== null && (
                       <>
                         <span className="text-muted-foreground line-through">
                           {value(f, f.from)}

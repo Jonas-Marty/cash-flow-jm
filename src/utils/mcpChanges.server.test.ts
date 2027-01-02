@@ -23,7 +23,16 @@ describe("tools that change or delete", () => {
 
   it("need the highest level once they touch what is booked", () => {
     const lower = tools.filter((t) => t.plan && t.needs !== "full").map((t) => t.name);
-    expect(lower).toEqual(["update_pending", "reject_pending", "confirm_pending"]);
+    expect(lower).toEqual([
+      "update_pending",
+      "reject_pending",
+      "confirm_pending",
+      "book_due_payment",
+      "skip_due_payments",
+      "book_statement_lines",
+      "decide_statement_lines",
+      "record_balance",
+    ]);
   });
 
   it("have a title for the card in the chat", () => {

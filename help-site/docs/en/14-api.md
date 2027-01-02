@@ -33,8 +33,8 @@ You choose this when you create a token, along with how long it is valid, and ca
 | --- | --- |
 | **Read** | look up everything in your account |
 | **Read and propose** | also submit pending transactions, and amounts for recurring bills; an agent can also change and reject pending ones |
-| **Read and book** | also book directly; through an agent also confirm pending entries, link repayments and create recurring rules |
-| **Everything** | through an agent also change and delete booked transactions, rules and budgets; through the API also delete pending transactions, attach files, and record and import statements |
+| **Read and book** | also book directly; through an agent also book pending entries, due payments and statement lines, link repayments and create recurring rules |
+| **Everything** | through an agent also change and delete booked transactions, rules, budgets, accounts, categories and scopes; through the API also delete pending transactions, attach files, and record and import statements |
 
 A call the level does not cover gets status **403**. Tokens from before there were levels can do everything and have no end date.
 
@@ -77,7 +77,7 @@ A transaction sent to `/api/public/pending-transactions` lands under **Pending**
 
 ## Connecting your own AI agent [#agents]
 
-An agent such as Claude Code, Hermes or OpenCode can use Cash-Flow through MCP, a common standard for this. The address is `https://cash-flow.wi-wo.ch/mcp`, and it signs in with a token as above. The agent can look up accounts, budgets, transactions, totals, IOUs, recurring rules, pending entries and imported statements. Depending on the token it can also propose or book transactions. It can link repayments to an expense and, with *Read and book*, create recurring rules. With *Everything* it can also change, split and delete booked transactions, remove repayment links, change or stop rules, set budgets and move savings.
+An agent such as Claude Code, Hermes or OpenCode can use Cash-Flow through MCP, a common standard for this. The address is `https://cash-flow.wi-wo.ch/mcp`, and it signs in with a token as above. The agent can look up accounts, budgets, transactions, totals, IOUs, recurring rules, pending entries and imported statements. Depending on the token it can also propose or book transactions. It can link repayments to an expense and, with *Read and book*, create recurring rules. With *Everything* it can also change, split and delete booked transactions, remove repayment links, change or stop rules, set budgets, move savings, write off IOUs, delete imported statements, and add, change, archive or delete accounts, categories, groups and scopes. It can never change tokens, AI connections, webhooks or how you sign in.
 
 An example: "Check my latest Visa statement for missing transactions and propose them." The agent compares the lines with your transactions and fills in description, category and tags, or suggests an existing transaction as the match. You see this under [Statements](/statements) and book or confirm it there. The statement has to be imported first.
 

@@ -1973,6 +1973,33 @@ export type Database = {
         Returns: undefined;
       };
       account_balance: { Args: { p_account_id: string }; Returns: number };
+      account_balances_as_of_for_user: {
+        Args: { p_date: string; p_user_id: string };
+        Returns: { balance: number; id: string }[];
+      };
+      archive_account_for_user: {
+        Args: {
+          p_account_id: string;
+          p_category_id: string | null;
+          p_counter_account_id: string | null;
+          p_description: string | null;
+          p_on: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
+      };
+      archive_savings_envelope_for_user: {
+        Args: { p_id: string; p_move_remaining_to: string | null; p_user_id: string };
+        Returns: undefined;
+      };
+      close_scope_for_user: {
+        Args: { p_note: string | null; p_scope_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      reopen_scope_for_user: {
+        Args: { p_scope_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       archive_account: {
         Args: {
           p_account_id: string;
