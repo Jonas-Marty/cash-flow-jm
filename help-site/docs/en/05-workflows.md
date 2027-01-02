@@ -14,6 +14,8 @@ sidebar:
 
 **Didn't know beforehand that you'd be repaid?** Just record the income and, under **Repays expenses**, search for the expense or expenses it settles. The search covers every open expense in the income's currency, including parts of a split, and suggests combinations that add up. Picking an expense makes it reimbursable; it takes the counterparty from **From whom** if it has none. Untick it later and it becomes a normal expense again, with its earlier category.
 
+**Got too much back?** Split the income: one item repays the expense, and for the other you turn on **Lent to me / to pay back** and name the person. It shows as money you owe and never counts as *Unallocated*. When you send it back, use **Add repayment** on that entry.
+
 For each expense you decide:
 
 - **Rest** (when the income doesn't cover all of it): *still to come* keeps it open. *My share* keeps it with you — either **write it off** (expense and income both go to the chosen category) or **split the expense** (your share stays in the category; the repaid part and the income have none).

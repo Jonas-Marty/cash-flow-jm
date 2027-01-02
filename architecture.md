@@ -130,7 +130,7 @@ returns each term and a `residual` that **must read 0.00 at any date**:
 accounts_total = rollover_total          -- envelopes that carry forward, scopes included
                + expense_open            -- this month's remainder on envelopes that reset
                + income_open             -- income received this month minus income planned
-               + outstanding_reimbursements
+               + outstanding_reimbursements -- lent out: negative; lent to you: positive
                + unallocated             -- unassigned openings, uncategorised flow, FX, plan gap
                + residual                -- 0.00
 ```
@@ -527,7 +527,7 @@ same way. The dashboard's net worth is separate: it uses today's rate.
 | `set_month_budgets(p_month DATE, p_scope TEXT, p_amounts JSONB)` | function | Saves several envelopes' budgets for one month in one transaction, each through `set_category_budget` with the same scope. Used by the month editor on `/envelopes`. |
 | `ensure_month_budgets(p_month DATE)` | function | Idempotently copies the most recent prior budget into the given month for every active non-scope category. Called by the UI before reading month rows. |
 | `envelope_reconciliation(p_as_of DATE)` | function | Every term of the balance-sheet identity (§3.3.1) plus `residual`, which must be 0.00. Shown under *Nicht zugeordnet* on `/envelopes` and in Settings → Savings & sweeps, not on `/reconcile`. |
-| `preview_transaction_impact(p_ops JSONB, p_entry_ids UUID[])` | function | Trial run behind the Auswirkung card on the transaction form: three snapshots (now, without the edited rows, after saving) of balances, net worth, budgets, open reimbursables and closed months' sweeps, rolled back. A refusal comes back as an `error` row; the form blocks saving only for refusals it recognises. |
+| `preview_transaction_impact(p_ops JSONB, p_entry_ids UUID[])` | function | Trial run behind the Auswirkung card on the transaction form: three snapshots (now, without the edited rows, after saving) of balances, net worth, budgets, open reimbursables and closed months' sweeps, rolled back. An operation may carry `links` and `counterparty`; they go through `apply_refund_links` in the trial, so repayments and their decisions show too. A refusal comes back as an `error` row; the form blocks saving only for refusals it recognises. |
 | `account_history(p_account_id, p_from, p_to)` | function | One account's posted entries in a range, its posted balance before it, every unposted item (pending confirmations, due recurring occurrences) up to `p_to`, and recorded statements. Feeds the Verlauf tab on `/reconcile` (day-end balances vs. e-banking). |
 | `set_base_amount()` | trigger function | Gives a booking on a foreign account its value in the main currency (§3.14). Runs last among the BEFORE triggers. |
 | `suggest_base_amount(p_account_id, p_type, p_on, p_amount, p_skip)` | function | The value a booking would get, its source, and whether the account is converted. Shown on the transaction form. |

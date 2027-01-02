@@ -14,6 +14,8 @@ sidebar:
 
 **Nicht vorher gewusst, dass du etwas zurückbekommst?** Erfasse einfach die Einnahme und such unter **Zahlt Ausgaben zurück** die Ausgabe oder Ausgaben, die sie begleicht. Die Suche umfasst alle offenen Ausgaben in der Währung der Einnahme, auch Teile einer Aufteilung, und schlägt passende Kombinationen vor. Eine gewählte Ausgabe wird dabei zur Auslage; die Gegenpartei kommt aus **Von wem**, falls sie noch keine hat. Hebst du die Auswahl später wieder auf, wird sie wieder eine normale Ausgabe mit ihrer früheren Kategorie.
 
+**Zu viel zurückbekommen?** Teile die Einnahme auf: Ein Posten zahlt die Ausgabe zurück, beim anderen schaltest du **Geliehen / muss ich zurückgeben** ein und nennst die Person. Er steht dann als Geld da, das du schuldest, und zählt nie zu *Nicht zugeordnet*. Gibst du es zurück, nimm bei diesem Eintrag **Rückzahlung erfassen**.
+
 Pro Ausgabe entscheidest du:
 
 - **Rest** (wenn die Einnahme nicht alles deckt): *noch ausstehend* lässt ihn offen. *Mein Anteil* behält ihn bei dir — entweder **abschreiben** (Ausgabe und Einnahme gehen auf die gewählte Kategorie) oder **Ausgabe aufteilen** (dein Anteil bleibt in der Kategorie, der erstattete Teil und die Einnahme haben keine).

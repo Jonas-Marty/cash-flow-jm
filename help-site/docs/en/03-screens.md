@@ -23,7 +23,7 @@ Transfers between your accounts are marked in the table: *Transfer* stands where
 
 The form to record a new transaction. Pick type (expense / income / transfer), amount, date, account and category. Optional fields: counterparty, scope, tags, attachments, notes, and the *reimbursable* flag for IOUs. Smart suggestions pre-fill based on past entries.
 
-The **Impact** card shows what saving will change before you save: the account balance, net worth, the category's budget (remaining or saved up) and, for a reimbursable, what someone owes you. The database works the figures out in a trial run, and only what moves is shown. When a booking falls into a closed month, that month gets its own row and, indented below it, the leftover that now flows differently into its savings target.
+The **Impact** card shows what saving will change before you save: the account balance, net worth, the category's budget (remaining or saved up) and, when a debt is involved, what someone owes you or you owe them, including what a repayment settles. The database works the figures out in a trial run, and only what moves is shown. When a booking falls into a closed month, that month gets its own row and, indented below it, the leftover that now flows differently into its savings target.
 
 When **editing**, the card has two blocks: **This edit** is what saving changes compared with now (*No changes yet* before your first change), **This entry** is its whole effect, as if you were recording it new. When the app knows why it can't be saved like this, the reason replaces the figures and saving waits. When the impact can't be calculated for any other reason, that is most likely the app's fault: you can still save.
 
