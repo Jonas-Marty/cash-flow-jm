@@ -26,7 +26,7 @@ Schritt 5 lässt sich nicht überspringen. Nichts, was von aussen kommt, landet 
 3. FinReader die Android-Berechtigung *Benachrichtigungszugriff* geben — ohne sie kann sie nichts lesen.
 4. Auswählen, welche Apps mitgelesen werden sollen.
 
-Leg für FinReader ein **eigenes** Token an. Wird das Handy verloren, ziehst du dieses eine zurück, und alles andere läuft weiter. Ein Token kann allerdings alles — siehe [Ein Token kann alles](/api#no-scopes).
+Leg für FinReader ein **eigenes** Token an. Wird das Handy verloren, ziehst du dieses eine zurück, und alles andere läuft weiter. Als Stufe reicht **Lesen und vorschlagen**: damit kann FinReader offene Buchungen schicken, aber nichts buchen und nichts Gebuchtes ändern. Ein Token von früher hat noch *Alles*; du kannst es in der Token-Liste herabstufen, ohne am Handy etwas zu ändern — siehe [Was ein Token darf](/api#no-scopes).
 
 ## Doppelte Meldungen [#duplicates]
 

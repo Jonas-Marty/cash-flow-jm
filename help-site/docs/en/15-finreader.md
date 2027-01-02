@@ -27,7 +27,7 @@ Step 5 cannot be skipped. Nothing that comes in from outside ends up in your led
 3. Give FinReader the Android *notification access* permission — without it, it cannot read anything.
 4. Select which apps it should read.
 
-Create a **separate** token for FinReader. If you lose the phone, you revoke that one and everything else carries on. A token can do everything, though — see [A token can do everything](/api#no-scopes).
+Create a **separate** token for FinReader. If you lose the phone, you revoke that one and everything else carries on. The level **Read and propose** is enough: FinReader can then submit pending transactions, but not book anything or change what is booked. A token from earlier still has *Everything*; you can lower it in the list of tokens without touching the phone — see [What a token may do](/api#no-scopes).
 
 ## Duplicate notifications [#duplicates]
 
