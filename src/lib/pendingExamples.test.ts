@@ -209,6 +209,26 @@ describe("buildPendingPrompt", () => {
     expect(prompt.text).not.toMatch(/47\.05|8\.309/);
   });
 
+  it("leaves account, card and reference numbers out, and keeps the rest", () => {
+    const r = row(
+      "CHF 1250.00 28.12.2026 IKEA 6023 ROTHENBURG IBAN AT61 1904 3002 3457 3201 COOP Karte XXXX4821 Ref 210000000003139471430009017",
+    );
+    const text = buildPendingPrompt({
+      rows: [r],
+      past: [],
+      similar: new Map(),
+      categories: [],
+      accountName: () => "-",
+      currencyCode: "CHF",
+      titleLimit: 1,
+      places: "",
+      nearRefs: new Map(),
+    }).text;
+    expect(text).toContain(
+      "CHF 1250.00 28.12.2026 IKEA 6023 ROTHENBURG IBAN [iban] COOP Karte [card] Ref [number]",
+    );
+  });
+
   it("turns the refs of an answer back into ids, and drops unknown ones", () => {
     const parse = (category: string) =>
       parseModelSuggestions(

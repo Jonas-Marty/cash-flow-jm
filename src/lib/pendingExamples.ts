@@ -51,7 +51,11 @@ export interface SimilarBooking {
   times: number;
 }
 
-/** The title and notification as they came in, before the user edited the title. */
+/**
+ * The title and notification as they came in, before the user edited the title.
+ * A row without a snapshot is older than edits being saved onto the row, so
+ * its description is still what arrived.
+ */
 export function arrivalText(p: {
   description: string | null;
   external_info: string | null;
@@ -388,7 +392,7 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
     if (r.location_label) out.push(`place: ${oneLine(r.location_label, 120)}`);
     const near = input.nearRefs.get(r.id);
     if (near?.length) out.push(`near: ${near.join(", ")}`);
-    out.push(`notification: ${oneLine(r.external_info, NOTIFICATION_CHARS)}`);
+    out.push(`notification: ${oneLine(maskNumbers(r.external_info), NOTIFICATION_CHARS)}`);
     const similar = input.similar.get(r.id) ?? [];
     if (!similar.length) {
       out.push("Similar past bookings: none");
@@ -400,7 +404,7 @@ export function buildPendingPrompt(input: PromptInput): PendingPrompt {
         noteTags(b.note).length ? `tags: ${noteTags(b.note).join(", ")}` : null,
         noteText(b.note) ? `note: ${oneLine(noteText(b.note), NOTE_CHARS)}` : null,
         b.location_label ? `place: ${oneLine(b.location_label, 80)}` : null,
-        b.arrived ? `arrived as: ${oneLine(b.arrived, EXAMPLE_TEXT_CHARS)}` : null,
+        b.arrived ? `arrived as: ${oneLine(maskNumbers(b.arrived), EXAMPLE_TEXT_CHARS)}` : null,
       ].filter(Boolean);
       out.push(
         `- ${[
@@ -434,6 +438,20 @@ export function resolvePromptRefs(json: unknown, prompt: PendingPrompt): unknown
         };
       }),
   };
+}
+
+/**
+ * Account, card and reference numbers say nothing about what was bought, so
+ * they stay here. Amounts, dates and postcodes are shorter and survive.
+ */
+function maskNumbers(text: string | null): string | null {
+  return (
+    text
+      ?.replace(/\b[A-Z]{2}\d{2}(?: ?(?=[A-Z]{0,3}\d)[A-Z0-9]{4}){2,7}(?: ?\d{1,3})?\b/g, "[iban]")
+      .replace(/[Xx*•]{2,}[ -]?\d{2,}/g, "[card]")
+      .replace(/\b\d{9,}\b/g, "[number]")
+      .replace(/\b\d{4}(?:[ -]\d{4}){2,}\b/g, "[number]") ?? null
+  );
 }
 
 /** Text on one line, so a row stays a row in the prompt. */
